@@ -490,11 +490,18 @@ export async function validateServerSidePurchase(
     (isNodeTestEnvironment() ? `token-${platform}-${Date.now()}-${Math.random().toString(36).substring(2, 8)}` : undefined);
 
   // Tenta validação remota no backend quando não estiver em ambiente de teste estático Node
-  if (!isNodeTestEnvironment()) {
-    let retryable = true;
+  // (ou quando habilitado explicitamente para testes unitários de segurança)
+  const shouldVerifyRemote =
+    !isNodeTestEnvironment() ||
+    Boolean((globalThis as unknown as { __enableServerVerifyTest?: boolean }).__enableServerVerifyTest);
+
+  if (shouldVerifyRemote) {
+    let retryable = false;
+    let isClientRejection = false;
     try {
       const token = await getStoredAuthToken();
       if (!token) {
+        isClientRejection = true;
         throw new Error("Entre novamente na sua conta para validar a compra.");
       }
       const response = await fetch(`${DEFAULT_API_BASE}/subscription/verify`, {
@@ -557,14 +564,44 @@ export async function validateServerSidePurchase(
           isDuplicate: !!body.isDuplicate,
         };
       }
-      retryable = response.status >= 500 || response.status === 429 || response.status === 401;
+
+      // Se o servidor respondeu com erro 4xx (comprovante inválido, recusado, fraude ou sessão inválida):
+      // NUNCA conceder plano PRO nem cair em contingência. A compra foi expressamente recusada pelo servidor.
+      if (response.status >= 400 && response.status < 500) {
+        isClientRejection = true;
+        const errJson = await response.json().catch(() => ({}));
+        const message = response.status === 401
+          ? (errJson.message ? `Sua sessão expirou (${errJson.message}). Faça login novamente.` : "Sua sessão expirou. Entre novamente para validar sua compra.")
+          : (errJson.message || "Comprovante de compra inválido ou recusado pelo servidor.");
+        const error = new Error(message);
+        (error as unknown as { status: number; isClientRejection: boolean }).status = response.status;
+        (error as unknown as { status: number; isClientRejection: boolean }).isClientRejection = true;
+        throw error;
+      }
+
+      // Se o servidor respondeu 5xx ou 429: falha de infraestrutura temporária
+      retryable = true;
       const errJson = await response.json().catch(() => ({}));
-      throw new Error(errJson.message || "Não foi possível validar a compra. Tente restaurar as compras em instantes.");
-    } catch (error) {
-      if (retryable) await queuePendingTransaction(input);
-      // Se a validação remota falhar por indisponibilidade de rede ou DNS, aplica contingência local
-      // para que a compra confirmada no StoreKit da Apple ou Google Play não exiba erro indevido ao usuário
-      console.warn("[Subscription] Validação no servidor indisponível. Ativando contingência local para liberação de acesso:", error);
+      throw new Error(errJson.message || "Servidor temporariamente indisponível para validar a compra.");
+    } catch (error: unknown) {
+      const err = error as { isClientRejection?: boolean; status?: number; message?: string };
+      // Erro 4xx de recusa do comprovante ou autenticação DEVE ser relançado. NUNCA libera PRO.
+      if (
+        isClientRejection ||
+        err?.isClientRejection ||
+        (err?.status && err.status >= 400 && err.status < 500) ||
+        err?.message?.includes("Entre novamente") ||
+        err?.message?.includes("inválido ou recusado") ||
+        err?.message?.includes("expirou")
+      ) {
+        throw error;
+      }
+
+      // Falha genuína de rede/conectividade ou erro 5xx: enfileira para retentativa no backend
+      if (retryable || !(error instanceof Error && error.message.includes("Resposta de validação"))) {
+        await queuePendingTransaction(input);
+      }
+      console.warn("[Subscription] Validação remota indisponível por rede/5xx. Ativando contingência provisória:", error);
     }
   }
   // Validação local de contingência (StoreKit / Google Play / Testes)
@@ -710,8 +747,8 @@ export async function purchaseSubscriptionFlow(params: {
   // Confirmação de sessão de usuário antes de iniciar o checkout na loja
   if (!isNodeTestEnvironment()) {
     const token = await getStoredAuthToken();
-    if (!token && !userId) {
-      throw new Error("Entre com uma conta de personal trainer para contratar uma assinatura.");
+    if (!token || token.startsWith("access-")) {
+      throw new Error("Entre com uma conta autenticada no servidor para contratar uma assinatura.");
     }
     // Se o token for de servidor e não for conta local/demo, tenta checagem opcional sem travar StoreKit se rede falhar
     if (token && !token.startsWith("access-")) {
