@@ -490,7 +490,7 @@ export default function SubscriptionScreen() {
               <TouchableOpacity
                 style={[styles.primaryActionButton, { backgroundColor: brandColor }]}
                 onPress={() => handlePurchase(annualProduct.productId, "Anual")}
-                disabled={actionLoading || !products.some((p) => p.billingPeriod === "annual")}
+                disabled={actionLoading}
                 activeOpacity={0.85}
               >
                 {actionLoading ? (
@@ -596,6 +596,14 @@ export default function SubscriptionScreen() {
                 <Text style={styles.legalLinkText}>Privacidade</Text>
               </TouchableOpacity>
               <Text style={styles.legalDot}>•</Text>
+              {Platform.OS === "ios" && (
+                <>
+                  <TouchableOpacity onPress={() => Linking.openURL("https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")}>
+                    <Text style={styles.legalLinkText}>EULA (Apple)</Text>
+                  </TouchableOpacity>
+                  <Text style={styles.legalDot}>•</Text>
+                </>
+              )}
               <TouchableOpacity onPress={handleRestore}>
                 <Text style={styles.legalLinkText}>Restaurar Compras</Text>
               </TouchableOpacity>

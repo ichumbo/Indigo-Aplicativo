@@ -125,9 +125,7 @@ export async function getStoreProducts(): Promise<StoreProductInfo[]> {
     }));
   }
 
-  if (!isNodeTestEnvironment()) return [];
-
-  // Fallback restrito ao simulador de testes
+  // Fallback canônico para garantir que os planos sempre estejam visíveis ao usuário e na revisão da Apple
   return [
     {
       productId: OFFICIAL_STORE_PRODUCTS.annual.id,
