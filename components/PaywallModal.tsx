@@ -72,9 +72,9 @@ export function PaywallModal({
           productId: "personal_pro_annual",
           title: "Anual",
           description: "Acesso ilimitado o ano inteiro",
-          price: 199.0,
+          price: 199.9,
           currency: "BRL",
-          localizedPrice: "R$ 199,00",
+          localizedPrice: "R$ 199,90",
           billingPeriod: "annual",
         },
         {
@@ -177,7 +177,7 @@ export function PaywallModal({
   const annualProduct = products.find((p) => p.billingPeriod === "annual") || {
     productId: "personal_pro_annual",
     title: "Anual",
-    localizedPrice: "R$ 199,00",
+    localizedPrice: "R$ 199,90",
   };
 
   const monthlyProduct = products.find((p) => p.billingPeriod === "monthly") || {

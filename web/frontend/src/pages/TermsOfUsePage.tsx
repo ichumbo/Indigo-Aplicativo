@@ -36,7 +36,7 @@ export const TermsOfUsePage: React.FC = () => {
           <p>O DragonCorp oferece uma versão gratuita com limite de alunos e planos por assinatura auto-renováveis:</p>
           <ul style={{ paddingLeft: '20px', marginTop: '8px' }}>
             <li><strong>Plano Mensal Pro:</strong> R$ 19,90/mês, com renovação automática mensal.</li>
-            <li><strong>Plano Anual Pro:</strong> R$ 199,00/ano (equivalente a 2 meses grátis), com renovação anual.</li>
+            <li><strong>Plano Anual Pro:</strong> R$ 199,90/ano (equivalente a 2 meses grátis), com renovação anual.</li>
           </ul>
           <p style={{ marginTop: '10px' }}>
             As cobranças são processadas pela <strong>Apple App Store</strong> ou <strong>Google Play Store</strong>. O usuário pode cancelar a renovação a qualquer momento através das configurações de sua conta na loja de aplicativos.

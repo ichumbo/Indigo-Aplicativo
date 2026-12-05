@@ -107,7 +107,7 @@ test("Catálogo e IDs Oficiais: StoreKit (iOS) e Google Play Billing (Android)",
 
   // Preços oficiais
   assert.equal(OFFICIAL_STORE_PRODUCTS.monthly.referencePrice, 19.9);
-  assert.equal(OFFICIAL_STORE_PRODUCTS.annual.referencePrice, 199.0);
+  assert.equal(OFFICIAL_STORE_PRODUCTS.annual.referencePrice, 199.9);
 });
 
 test("Mapeamento Profissional de Erros de Faturamento das Lojas", () => {
