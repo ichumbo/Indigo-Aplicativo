@@ -44,7 +44,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <View style={styles.container}>
-          <StatusBar barStyle="light-content" backgroundColor="#0B0B0E" />
+          <StatusBar barStyle="light-content" />
           <View style={styles.card}>
             <View style={styles.iconCircle}>
               <Ionicons name="warning-outline" size={48} color="#D90000" />

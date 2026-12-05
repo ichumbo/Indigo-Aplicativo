@@ -67,7 +67,6 @@ export default function RootLayout() {
         <GestureHandlerRootView style={[styles.root, { backgroundColor: theme.background }]}>
           <StatusBar
             barStyle={isDark ? 'light-content' : 'dark-content'}
-            backgroundColor={theme.background}
           />
       <Stack
         screenOptions={{

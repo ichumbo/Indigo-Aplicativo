@@ -414,7 +414,7 @@ export default function HomeScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={theme.background} />
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
       <FlatList
         style={[styles.list, { backgroundColor: theme.background }]}

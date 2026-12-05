@@ -498,7 +498,7 @@ export default function ExercisePerformanceDetailScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={theme.background} />
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
       {/* CABEÇALHO PADRONIZADO */}
       <StandardScreenHeader

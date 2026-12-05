@@ -396,7 +396,7 @@ export default function ExercisesScreen() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={["left", "right", "bottom"]}>
-      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={theme.background} />
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
       {/* CABEÇALHO PADRONIZADO */}
       <StandardScreenHeader
@@ -698,7 +698,7 @@ export default function ExercisesScreen() {
         presentationStyle="fullScreen"
         onRequestClose={() => setShowFormModal(false)}
       >
-        <StatusBar barStyle="light-content" backgroundColor={BG_DARK} />
+        <StatusBar barStyle="light-content" />
         <SafeAreaView style={styles.formContainer} edges={["left", "right", "bottom"]}>
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}

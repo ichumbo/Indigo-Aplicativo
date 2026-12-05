@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   ActivityIndicator,
   Alert,
@@ -941,7 +942,7 @@ export default function ProfileScreen() {
   if (canManageStudent && profile) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle="light-content" backgroundColor="#161616" />
+        <StatusBar barStyle="light-content" />
         <TrainerStudentHubView
           profile={profile}
           saving={saving}
@@ -1115,7 +1116,7 @@ export default function ProfileScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={theme.background} />
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
       <Animated.ScrollView
         ref={scrollViewRef}
@@ -1889,7 +1890,7 @@ function TrainerAccountProfile({
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#000" />
+      <StatusBar barStyle="light-content" />
       <ScrollView
         contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[

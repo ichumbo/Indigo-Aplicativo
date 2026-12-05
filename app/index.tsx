@@ -55,7 +55,7 @@ export default function Index() {
   if (!targetRoute) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle="light-content" backgroundColor="#000000" />
+        <StatusBar barStyle="light-content" />
         <Image
           source={require("@/assets/images/logo-principal.png")}
           style={styles.logoImage}

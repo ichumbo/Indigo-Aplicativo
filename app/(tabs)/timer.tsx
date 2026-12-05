@@ -157,7 +157,7 @@ export default function TimerScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#000" />
+      <StatusBar barStyle="light-content" />
       
       <ScrollView
         style={styles.scrollView}

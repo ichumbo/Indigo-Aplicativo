@@ -710,7 +710,7 @@ export default function TrainingScreen() {
 
     return (
       <View style={[styles.container, { flex: 1 }]}>
-        <StatusBar barStyle="light-content" backgroundColor="#0f0f0f" />
+        <StatusBar barStyle="light-content" />
 
         {/* 1. TOP BAR PADRONIZADA */}
         <View style={[styles.headerBar, { paddingTop: topInsetScreen, paddingHorizontal: layout.horizontalPadding }]}>
@@ -905,7 +905,7 @@ export default function TrainingScreen() {
     if (trainerEditorOpen) {
       return (
         <View style={[styles.container, { flex: 1 }]}>
-          <StatusBar barStyle="light-content" backgroundColor="#121212" />
+          <StatusBar barStyle="light-content" />
           {/* TELA DIRETA DE GESTÃO, CRIAÇÃO, ARRASTAR E IMAGENS DO TREINO */}
           <TrainerWorkoutEditor
             visible={true}
@@ -958,7 +958,7 @@ export default function TrainingScreen() {
 
     return (
       <View style={[styles.container, { paddingHorizontal: layout.horizontalPadding }]}>
-        <StatusBar barStyle="light-content" backgroundColor="#000" />
+        <StatusBar barStyle="light-content" />
         <ScrollView
           contentContainerStyle={[
             styles.scrollContent,
@@ -1164,7 +1164,7 @@ export default function TrainingScreen() {
 
   return (
     <View style={[styles.container, { paddingHorizontal: layout.horizontalPadding, backgroundColor: theme.background }]}>
-      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={theme.background} />
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
       <ScrollView
         contentContainerStyle={[
@@ -1789,7 +1789,7 @@ function TrainerSessionsListScreen({
 
   return (
     <View style={[styles.container, { flex: 1 }]}>
-      <StatusBar barStyle="light-content" backgroundColor="#0f0f0f" />
+      <StatusBar barStyle="light-content" />
 
       {/* 1. TOP BAR PADRONIZADA */}
       <View style={[styles.headerBar, { paddingTop: topInset, paddingHorizontal: layout.horizontalPadding }]}>

@@ -811,7 +811,7 @@ export function TrainerProfileToolScreen({ mode }: { mode: TrainerToolMode }) {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={["left", "right", "bottom"]}>
-      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={theme.background} />
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
       {/* HEADER FIXO PROFISSIONAL PADRONIZADO */}
       <StandardScreenHeader

@@ -88,7 +88,7 @@ export function AppScreen({
       style={[styles.safeArea, { backgroundColor: screenBg }]}
       edges={edges}
     >
-      <StatusBar barStyle={barStyle} backgroundColor={screenBg} />
+      <StatusBar barStyle={barStyle} />
       {wrappedContent}
     </SafeAreaView>
   );

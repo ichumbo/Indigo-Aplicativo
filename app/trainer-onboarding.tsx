@@ -217,7 +217,7 @@ export default function TrainerOnboardingScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-      <StatusBar barStyle="light-content" backgroundColor="#0f0f0f" />
+      <StatusBar barStyle="light-content" />
 
       {/* TOPO CENTRALIZADO COM IDENTIDADE DRAGONCORP */}
       <View style={styles.topHeaderContainer}>

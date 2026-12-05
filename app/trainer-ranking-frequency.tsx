@@ -403,7 +403,7 @@ export default function TrainerRankingFrequencyScreen() {
   if (loadingSession || (loading && !refreshing)) {
     return (
       <View style={styles.centerContainer}>
-        <StatusBar barStyle="light-content" backgroundColor={BG_DARK} />
+        <StatusBar barStyle="light-content" />
         <ActivityIndicator size="large" color={ACCENT_RED} />
         <Text style={styles.loadingText}>Carregando ranking de frequência...</Text>
       </View>
@@ -419,7 +419,7 @@ export default function TrainerRankingFrequencyScreen() {
 
     return (
       <View style={styles.container}>
-        <StatusBar barStyle="light-content" backgroundColor={BG_DARK} />
+        <StatusBar barStyle="light-content" />
 
         {/* CABEÇALHO PADRONIZADO COM O NOME DO ALUNO */}
         <StandardScreenHeader
@@ -619,7 +619,7 @@ export default function TrainerRankingFrequencyScreen() {
   // =========================================================================
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={BG_DARK} />
+      <StatusBar barStyle="light-content" />
 
       {/* TOP BAR / CABEÇALHO PADRONIZADO */}
       <StandardScreenHeader

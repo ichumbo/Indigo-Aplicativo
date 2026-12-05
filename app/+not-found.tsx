@@ -37,7 +37,7 @@ export default function NotFoundScreen() {
     <>
       <Stack.Screen options={{ headerShown: false }} />
       <View style={styles.container}>
-        <StatusBar barStyle="light-content" backgroundColor="#0a0a0a" />
+        <StatusBar barStyle="light-content" />
 
         <View style={styles.content}>
           {/* ÍCONE 404 DE ALTO PADRÃO */}

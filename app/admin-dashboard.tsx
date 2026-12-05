@@ -317,7 +317,7 @@ export default function AdminDashboardScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#0a0a0a" />
+      <StatusBar barStyle="light-content" />
 
       {/* HEADER EXECUTIVO DE ALTO PADRÃO (SEM GRADIENTE) */}
       <View style={[styles.header, { paddingTop: layout.safeHeaderTop }]}>

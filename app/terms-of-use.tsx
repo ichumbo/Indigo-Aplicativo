@@ -18,7 +18,7 @@ export default function TermsOfUseScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#0A0A0A" />
+      <StatusBar barStyle="light-content" />
 
       {/* HEADER PADRONIZADO */}
       <StandardScreenHeader

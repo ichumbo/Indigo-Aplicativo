@@ -105,7 +105,7 @@ export default function GenerateCodeScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["left", "right", "bottom"]}>
-      <StatusBar barStyle="light-content" backgroundColor="#0D0D0D" />
+      <StatusBar barStyle="light-content" />
 
       {/* HEADER PADRONIZADO */}
       <StandardScreenHeader

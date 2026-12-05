@@ -496,7 +496,7 @@ export default function AssessmentEditorScreen() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={["left", "right", "bottom"]}>
-      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={theme.background} />
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
       {/* CABEÇALHO PADRONIZADO */}
       <StandardScreenHeader
         title={showSectionForm ? activeStepPresentation.title : "Cadastro da Avaliação"}

@@ -19,7 +19,7 @@ export default function PrivacyPolicyScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#0D0D0D" />
+      <StatusBar barStyle="light-content" />
 
       {/* HEADER PADRONIZADO */}
       <StandardScreenHeader

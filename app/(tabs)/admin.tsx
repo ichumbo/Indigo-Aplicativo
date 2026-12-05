@@ -120,7 +120,7 @@ export default function AdminScreen() {
 
   return (
     <View style={[styles.container, { paddingHorizontal: layout.horizontalPadding }]}>
-      <StatusBar barStyle="light-content" backgroundColor="#000" />
+      <StatusBar barStyle="light-content" />
 
       <ScrollView
         contentContainerStyle={[

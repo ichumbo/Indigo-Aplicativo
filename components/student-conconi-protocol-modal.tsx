@@ -147,7 +147,7 @@ export function StudentConconiProtocolModal({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={theme.background} />
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
       <View
         style={[styles.container, { backgroundColor: theme.background, paddingTop: topInset }]}
       >

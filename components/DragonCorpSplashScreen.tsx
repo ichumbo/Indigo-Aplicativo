@@ -79,7 +79,7 @@ export function DragonCorpSplashScreen({ onFinish }: DragonCorpSplashScreenProps
       ]}
       pointerEvents="none"
     >
-      <StatusBar barStyle="light-content" backgroundColor="#FF0303" />
+      <StatusBar barStyle="light-content" />
 
       {/* CENTRO: EXCLUSIVAMENTE A LOGO PRETA DO DRAGONCORP */}
       <View style={styles.centerContainer}>

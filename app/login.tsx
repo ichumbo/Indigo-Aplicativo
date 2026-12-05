@@ -83,7 +83,7 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.rootContainer}>
-      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+      <StatusBar barStyle="light-content" />
 
       <KeyboardAvoidingView
         style={styles.keyboardView}

@@ -194,7 +194,7 @@ export default function TrainerRankingEvolutionScreen() {
   if (loadingSession || (loading && !refreshing)) {
     return (
       <View style={styles.centerContainer}>
-        <StatusBar barStyle="light-content" backgroundColor={BG_DARK} />
+        <StatusBar barStyle="light-content" />
         <ActivityIndicator size="large" color={ACCENT_RED} />
         <Text style={styles.loadingText}>Carregando ranking de evolução...</Text>
       </View>
@@ -203,7 +203,7 @@ export default function TrainerRankingEvolutionScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={BG_DARK} />
+      <StatusBar barStyle="light-content" />
 
       {/* TOP BAR / CABEÇALHO PADRONIZADO */}
       <StandardScreenHeader

@@ -348,7 +348,7 @@ export default function TrainerAgendaScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={theme.background} />
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
       <StandardScreenHeader
         title="Agenda do Personal"
         onBack={goBack}

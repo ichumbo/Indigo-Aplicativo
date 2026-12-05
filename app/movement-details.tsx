@@ -164,7 +164,7 @@ export default function MovementDetailsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={theme.background} />
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
       
       <ScrollView contentContainerStyle={{ paddingBottom: 100 }}>
         {/* Header com imagem */}

@@ -124,7 +124,7 @@ export default function DeleteAccountScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["left", "right", "bottom"]}>
-      <StatusBar barStyle="light-content" backgroundColor="#000000" />
+      <StatusBar barStyle="light-content" />
 
       {/* CABEÇALHO PADRONIZADO */}
       <StandardScreenHeader

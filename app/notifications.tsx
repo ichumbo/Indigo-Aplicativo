@@ -291,7 +291,7 @@ export default function NotificationsScreen() {
   if (loadingSession || (loading && !refreshing)) {
     return (
       <View style={styles.centerState}>
-        <StatusBar barStyle="light-content" backgroundColor="#0F0F0F" />
+        <StatusBar barStyle="light-content" />
         <ActivityIndicator color={brandColor} size="large" />
         <Text style={styles.centerText}>Carregando notificações...</Text>
       </View>
@@ -300,7 +300,7 @@ export default function NotificationsScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["left", "right", "bottom"]}>
-      <StatusBar barStyle="light-content" backgroundColor="#0F0F0F" />
+      <StatusBar barStyle="light-content" />
 
       {/* CABEÇALHO PADRONIZADO */}
       <StandardScreenHeader
