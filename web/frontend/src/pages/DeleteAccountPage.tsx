@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ShieldAlert, CheckCircle, AlertTriangle, ArrowLeft, Mail, ExternalLink, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { DevstepCredit } from '../components/common/DevstepCredit';
 
 export const DeleteAccountPage: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -176,6 +177,10 @@ export const DeleteAccountPage: React.FC = () => {
             <Mail size={14} /> Dúvidas do titular e contato do Encarregado DPO: <strong>privacidade@dragoncorp.app</strong>
           </p>
         </div>
+
+        <footer className="devstep-credit-wrap" style={{ marginTop: '24px' }}>
+          <DevstepCredit />
+        </footer>
       </main>
     </div>
   );

@@ -1,0 +1,110 @@
+/* =========================================================
+   DEVSTEP OFFICIAL FOOTER SIGNATURE (GLOBAL STANDARD)
+   Reference: https://nutrileonery.com.br/ -> https://devstep.com.br/
+   Primary color: #6d46fa
+   ========================================================= */
+.devstep-credit-wrap {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+a.devstep-credit,
+.devstep-credit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 7px 16px;
+  min-height: 32px;
+  border-radius: 9999px;
+  background-color: #6d46fa;
+  color: #ffffff !important;
+  text-decoration: none !important;
+  border: none;
+  box-shadow: 0 4px 14px rgba(109, 70, 250, 0.34);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease,
+    filter 0.2s ease;
+}
+
+a.devstep-credit:hover,
+.devstep-credit:hover {
+  transform: translateY(-2px);
+  background-color: #7752ff;
+  box-shadow: 0 6px 20px rgba(109, 70, 250, 0.48);
+  filter: brightness(1.05);
+  color: #ffffff !important;
+  text-decoration: none !important;
+}
+
+a.devstep-credit:active,
+.devstep-credit:active {
+  transform: translateY(0);
+}
+
+a.devstep-credit:focus-visible,
+.devstep-credit:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 3px;
+}
+
+.devstep-credit__text,
+.devstep-credit span {
+  color: #ffffff !important;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.96;
+  white-space: nowrap;
+}
+
+.devstep-credit__logo,
+.devstep-credit img {
+  width: auto;
+  height: 16px;
+  display: block;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  a.devstep-credit,
+  .devstep-credit {
+    padding: 6px 13px;
+    gap: 7px;
+    min-height: 29px;
+  }
+
+  .devstep-credit__text,
+  .devstep-credit span {
+    font-size: 9.5px;
+  }
+
+  .devstep-credit__logo,
+  .devstep-credit img {
+    height: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.devstep-credit,
+  .devstep-credit,
+  a.devstep-credit:hover,
+  .devstep-credit:hover {
+    transition: none !important;
+    transform: none !important;
+  }
+}

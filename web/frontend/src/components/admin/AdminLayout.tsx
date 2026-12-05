@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import '../../admin.css';
+import { DevstepCredit } from '../common/DevstepCredit';
 
 export const AdminLayout: React.FC = () => {
   const { admin, logout, isSuperAdmin, isSupportAdmin, isFinancialAdmin } = useAdminAuth();
@@ -225,6 +226,9 @@ export const AdminLayout: React.FC = () => {
         <main className="admin-content-body">
           <Outlet />
         </main>
+        <footer className="devstep-credit-wrap" style={{ padding: '8px 16px 20px' }}>
+          <DevstepCredit />
+        </footer>
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { DragonFloatingAI } from '../common/DragonFloatingAI';
 import { ErrorBoundary } from '../common/ErrorBoundary';
+import { DevstepCredit } from '../common/DevstepCredit';
 
 export const Layout: React.FC = () => {
   const [collapsed, setCollapsed] = useState<boolean>(false);
@@ -44,6 +45,9 @@ export const Layout: React.FC = () => {
             <Outlet />
           </ErrorBoundary>
         </main>
+        <footer className="devstep-credit-wrap" style={{ padding: '8px 16px 20px' }}>
+          <DevstepCredit />
+        </footer>
       </div>
 
       <DragonFloatingAI />

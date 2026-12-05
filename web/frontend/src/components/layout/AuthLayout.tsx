@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { DevstepCredit } from '../common/DevstepCredit';
 
 interface AuthLayoutProps {
   children: React.ReactNode;
@@ -187,6 +188,10 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children, title, subtitl
             </Link>
             .
           </div>
+
+          <footer className="devstep-credit-wrap" style={{ marginTop: '20px' }}>
+            <DevstepCredit />
+          </footer>
         </div>
       </div>
 

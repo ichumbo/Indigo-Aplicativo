@@ -1,6 +1,7 @@
 import React from 'react';
 import { FileText, ArrowLeft, Mail } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { DevstepCredit } from '../components/common/DevstepCredit';
 
 export const TermsOfUsePage: React.FC = () => {
   return (
@@ -53,6 +54,10 @@ export const TermsOfUsePage: React.FC = () => {
             <Mail size={14} /> Contato: <strong>suporte@dragoncorp.app</strong>
           </p>
         </div>
+
+        <footer className="devstep-credit-wrap" style={{ marginTop: '24px' }}>
+          <DevstepCredit />
+        </footer>
       </main>
     </div>
   );

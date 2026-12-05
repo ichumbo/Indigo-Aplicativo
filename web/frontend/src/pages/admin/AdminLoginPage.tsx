@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { ShieldCheck, AlertCircle, Lock, Mail } from 'lucide-react';
 import '../../admin.css';
+import { DevstepCredit } from '../../components/common/DevstepCredit';
 
 export const AdminLoginPage: React.FC = () => {
   const { login } = useAdminAuth();
@@ -159,6 +160,10 @@ export const AdminLoginPage: React.FC = () => {
         <div style={{ textAlign: 'center', marginTop: 24, fontSize: 11.5, color: '#52525B' }}>
           Área restrita e monitorada. Tentativas não autorizadas serão registradas em log de auditoria.
         </div>
+
+        <footer className="devstep-credit-wrap" style={{ marginTop: 20 }}>
+          <DevstepCredit />
+        </footer>
       </div>
     </div>
   );
