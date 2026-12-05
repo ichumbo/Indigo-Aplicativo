@@ -56,7 +56,7 @@ test('Admin Routing: App.tsx contém todas as rotas administrativas sob /admin',
 test('Admin Design: admin.css respeita paleta DragonCorp pura e sem gradientes', () => {
   const cssContent = fs.readFileSync(path.join(rootDir, 'src/admin.css'), 'utf-8');
   assert.ok(cssContent.includes('--admin-primary: #D90000;'), 'Cor primária oficial DragonCorp #D90000 ausente');
-  assert.ok(cssContent.includes('--admin-bg: #0A0A0A;'), 'Fundo escuro oficial #0A0A0A ausente');
+  assert.ok(cssContent.includes('--admin-bg-base: #09090B;'), 'Fundo base escuro oficial #09090B ausente');
   assert.ok(!cssContent.toLowerCase().includes('linear-gradient'), 'Gradientes são proibidos na regra de design');
 });
 
