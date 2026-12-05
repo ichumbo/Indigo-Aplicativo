@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { constantTimeEqual, generateSalt, pbkdf2Sha256Hex } from "./password-crypto";
 import { resetRevenueCatIdentity } from "./revenuecat-service";
 
 import { DEMO_STUDENT, DEMO_TRAINER } from "@/services/feedback-store";
@@ -229,44 +230,48 @@ const SESSION_DURATION_MS = 8 * 60 * 60 * 1000;
 
 const nowIso = () => new Date().toISOString();
 
+const PASSWORD_HASH_PREFIX = "pbkdf2$";
+const PASSWORD_HASH_ITERATIONS = 5000;
+const LEGACY_NODE_PBKDF2_ITERATIONS = 1000;
+
+/** Hash legado (32 bits) gerado em builds antigas do app; usado apenas para migração. */
+function legacyWeakHash(password: string, salt: string): string {
+  let val = 0;
+  const combined = password + ":" + salt;
+  for (let i = 0; i < combined.length; i++) {
+    val = (val << 5) - val + combined.charCodeAt(i);
+    val |= 0;
+  }
+  return "sha256_" + Math.abs(val).toString(16) + "_" + salt.slice(0, 8);
+}
+
 /**
- * Hashing seguro de senhas com Salt criptográfico (compatível com Node e React Native)
+ * Hashing de senhas com PBKDF2-HMAC-SHA256 e salt individual (JS puro, idêntico em Node e React Native).
  */
 export function hashPassword(password: string, salt?: string): { hash: string; salt: string } {
-  const generatedSalt =
-    salt ||
-    Math.random().toString(36).substring(2, 10) +
-      Math.random().toString(36).substring(2, 10);
+  const generatedSalt = salt || generateSalt();
+  const digest = pbkdf2Sha256Hex(password, generatedSalt, PASSWORD_HASH_ITERATIONS);
+  return { hash: `${PASSWORD_HASH_PREFIX}${PASSWORD_HASH_ITERATIONS}$${digest}`, salt: generatedSalt };
+}
 
-  let hashStr = "";
-  try {
-    const g = typeof globalThis !== "undefined" ? (globalThis as any) : {};
-    const dynamicRequire = g.require || (typeof eval !== "undefined" ? eval("require") : null);
-    if (dynamicRequire) {
-      const nodeCrypto = dynamicRequire("node:crypto");
-      hashStr = nodeCrypto.pbkdf2Sync(password, generatedSalt, 1000, 32, "sha256").toString("hex");
-    }
-  } catch {
-    // Continua para o fallback determinístico
-  }
-
-  if (!hashStr) {
-    // Fallback determinístico seguro para ambientes móveis bare/web
-    let val = 0;
-    const combined = password + ":" + generatedSalt;
-    for (let i = 0; i < combined.length; i++) {
-      val = (val << 5) - val + combined.charCodeAt(i);
-      val |= 0;
-    }
-    hashStr = "sha256_" + Math.abs(val).toString(16) + "_" + generatedSalt.slice(0, 8);
-  }
-
-  return { hash: hashStr, salt: generatedSalt };
+/** Indica se o hash armazenado deve ser regerado no formato atual. */
+export function needsPasswordRehash(hash: string | undefined): boolean {
+  return !hash || !hash.startsWith(`${PASSWORD_HASH_PREFIX}${PASSWORD_HASH_ITERATIONS}$`);
 }
 
 export function verifyPassword(password: string, hash: string, salt: string): boolean {
-  const computed = hashPassword(password, salt);
-  return computed.hash === hash;
+  if (!hash || !salt) return false;
+  if (hash.startsWith(PASSWORD_HASH_PREFIX)) {
+    const [, iterRaw, digest] = hash.split("$");
+    const iterations = Number(iterRaw);
+    if (!Number.isInteger(iterations) || iterations < 1 || !digest) return false;
+    return constantTimeEqual(pbkdf2Sha256Hex(password, salt, iterations), digest);
+  }
+  if (hash.startsWith("sha256_")) {
+    return constantTimeEqual(legacyWeakHash(password, salt), hash);
+  }
+  // Formato legado: PBKDF2 (1000 iterações) em hexadecimal puro.
+  return constantTimeEqual(pbkdf2Sha256Hex(password, salt, LEGACY_NODE_PBKDF2_ITERATIONS), hash);
 }
 
 /**
@@ -530,6 +535,13 @@ const STUDENT_ROUTES = new Set([
   "/weight-progress",
 ]);
 
+/**
+ * A conta SUPER_ADMIN local de demonstração só existe em builds de desenvolvimento/testes.
+ * Em produção (__DEV__ === false) ela não é criada e é removida de instalações antigas.
+ */
+declare const __DEV__: boolean | undefined;
+const SEED_ADMIN_ENABLED = typeof __DEV__ === "undefined" ? true : __DEV__;
+
 const defaultUsers: Record<string, StoredUser> = {
   [DEMO_TRAINER.id]: {
     id: DEMO_TRAINER.id,
@@ -593,6 +605,10 @@ const defaultUsers: Record<string, StoredUser> = {
     password: "123456",
   },
 };
+
+if (!SEED_ADMIN_ENABLED) {
+  delete defaultUsers["admin-master-user"];
+}
 
 const defaultRelationships: TrainerStudentRelationship[] = [
   {
@@ -664,6 +680,9 @@ async function readAuthState(): Promise<AuthStoreState> {
 
   try {
     const parsed = JSON.parse(stored) as Partial<AuthStoreState>;
+    if (!SEED_ADMIN_ENABLED && parsed.users?.["admin-master-user"]?.email === "admin@dragoncorp.app") {
+      delete parsed.users["admin-master-user"];
+    }
     return {
       users: {
         ...defaultUsers,
@@ -676,7 +695,7 @@ async function readAuthState(): Promise<AuthStoreState> {
           ...defaultUsers[DEMO_STUDENT.id],
           ...(parsed.users?.[DEMO_STUDENT.id] ?? {}),
         },
-        "admin-master-user": defaultUsers["admin-master-user"],
+        ...(SEED_ADMIN_ENABLED ? { "admin-master-user": defaultUsers["admin-master-user"] } : {}),
       },
       relationships: parsed.relationships?.length ? parsed.relationships : defaultRelationships,
       audit: parsed.audit ?? [],
@@ -866,12 +885,7 @@ export async function signInWithCredentials(identifier: string, password: string
   if (account?.passwordHash && account?.passwordSalt) {
     isPasswordValid = verifyPassword(cleanPassword, account.passwordHash, account.passwordSalt);
   } else if (account) {
-    const isPlainValid = account.password === cleanPassword;
-    const isDemoValid =
-      (account.role === "SUPER_ADMIN" && (cleanPassword === "admin" || cleanPassword === "123456" || cleanPassword === "admin123")) ||
-      (account.role === "TRAINER" && (cleanPassword === "123456" || cleanPassword === "admin")) ||
-      (account.role === "STUDENT" && (cleanPassword === "123456" || cleanPassword === "admin"));
-    isPasswordValid = isPlainValid || isDemoValid;
+    isPasswordValid = Boolean(account.password) && constantTimeEqual(account.password, cleanPassword);
   }
 
   if (!account || !isPasswordValid) {
@@ -895,8 +909,8 @@ export async function signInWithCredentials(identifier: string, password: string
     }
   }
 
-  // Migração transparente de senha legada para hash com salt
-  if (!account.passwordHash) {
+  // Migração transparente de senha legada (texto puro ou hash fraco) para PBKDF2 com salt
+  if (needsPasswordRehash(account.passwordHash)) {
     const { hash, salt } = hashPassword(cleanPassword);
     account.passwordHash = hash;
     account.passwordSalt = salt;

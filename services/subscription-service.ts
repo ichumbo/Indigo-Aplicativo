@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { getRevenueCatSession, isRevenueCatIOS, refreshRevenueCatCustomer, restoreRevenueCatPurchases } from "./revenuecat-service";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
