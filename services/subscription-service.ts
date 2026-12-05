@@ -452,13 +452,32 @@ export async function processPendingTransactions(): Promise<void> {
         await AsyncStorage.setItem(STORAGE_KEY_PENDING_TXNS, JSON.stringify(current.filter(
           (p) => !(p.userId === item.userId && p.platform === item.platform && p.transactionId === item.transactionId)
         )));
-      } catch {
-        // Keep unverified purchases for another attempt; never grant access offline.
+      } catch (error) {
+        // Recusa definitiva do servidor (4xx): remove da fila para não reenviar a cada abertura.
+        // Falhas de rede/5xx mantêm o item para nova tentativa.
+        const status = (error as { status?: number })?.status;
+        if (status && status >= 400 && status < 500 && status !== 401 && status !== 429) {
+          const current: ServerValidationInput[] = JSON.parse((await AsyncStorage.getItem(STORAGE_KEY_PENDING_TXNS)) || "[]");
+          await AsyncStorage.setItem(STORAGE_KEY_PENDING_TXNS, JSON.stringify(current.filter(
+            (p) => !(p.userId === item.userId && p.platform === item.platform && p.transactionId === item.transactionId)
+          )));
+        }
       }
     }
   } finally {
     processingPendingTransactions = false;
   }
+}
+
+const OFFICIAL_PRODUCT_IDS = new Set(
+  Object.values(OFFICIAL_STORE_PRODUCTS).flatMap((product) =>
+    [product.id, product.appleProductId, product.googleProductId, ...product.aliases].map((id) => id.toLowerCase())
+  )
+);
+
+/** Apenas os SKUs oficiais do DragonCorp Pro podem liberar o plano PRO. */
+export function isOfficialStoreProductId(productId: string | undefined): boolean {
+  return Boolean(productId) && OFFICIAL_PRODUCT_IDS.has(String(productId).trim().toLowerCase());
 }
 
 /**
@@ -605,6 +624,9 @@ export async function validateServerSidePurchase(
   }
   // Validação local de contingência (StoreKit / Google Play / Testes)
   if (!transactionId && !purchaseToken) throw new Error("Comprovante de compra ausente.");
+  if (!isOfficialStoreProductId(productId)) {
+    throw new Error("Produto de assinatura não reconhecido. Use um dos planos oficiais do DragonCorp Pro.");
+  }
 
   // 1. Verificação local de idempotência por PurchaseToken e TransactionId
   const tokenIndex = await readTokenIndex();
@@ -929,6 +951,7 @@ export async function restorePurchases(
     let lastError: unknown;
     for (const purchase of activePurchases) {
       if (!purchase.purchaseToken && !purchase.transactionId) continue;
+      if (purchase.productId && !isOfficialStoreProductId(purchase.productId)) continue;
       try {
         const validated = await validateServerSidePurchase({
           userId, platform: purchase.platform, productId: purchase.productId,
