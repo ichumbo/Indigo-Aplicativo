@@ -1007,7 +1007,7 @@ export default function ProfileScreen() {
           onShareAccessLink={async () => {
             const studentName = profile.registration.fullName;
             const whatsappNumber = profile.registration.contact.whatsapp || profile.registration.contact.phone;
-            const accessUrl = `https://dragoncorp.app/login?student=${encodeURIComponent(profile.id)}&email=${encodeURIComponent(profile.registration.contact.email || "")}`;
+            const accessUrl = `https://dragoncorp.com.br/login?student=${encodeURIComponent(profile.id)}&email=${encodeURIComponent(profile.registration.contact.email || "")}`;
             const message = `Olá ${studentName}! Aqui está o seu link exclusivo de acesso ao aplicativo DragonCorp para acompanhar seus treinos, avaliações e evolução:\n\n${accessUrl}`;
 
             Alert.alert(

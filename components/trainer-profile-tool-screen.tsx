@@ -3594,7 +3594,7 @@ function createTemplateDraft(): WorkoutTemplate {
 }
 
 function buildRegistrationLink(trainerId: string, type: string) {
-  return `https://dragoncorp.app/cadastro/${trainerId}?fluxo=${type}`;
+  return `https://dragoncorp.com.br/cadastro/${trainerId}?fluxo=${type}`;
 }
 
 function normalize(value: string) {

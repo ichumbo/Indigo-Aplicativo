@@ -20,6 +20,7 @@ android/
 .env
 .env.local
 .env.production
+!web/frontend/.env.production
 .env*.local
 
 # Temporary files & Build caches

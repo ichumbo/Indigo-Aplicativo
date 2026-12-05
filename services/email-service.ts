@@ -51,7 +51,7 @@ export function getEmailConfig(): EmailServiceConfig {
     mailPassword: env.MAIL_PASSWORD || undefined,
     mailFromAddress: env.MAIL_FROM_ADDRESS || "noreply@dragoncorp.app",
     mailFromName: env.MAIL_FROM_NAME || "DragonCorp",
-    appUrl: env.APP_URL || "https://dragoncorp.app",
+    appUrl: env.APP_URL || "https://dragoncorp.com.br",
     apiUrl: env.API_URL || undefined,
     provider: env.MAIL_USERNAME && env.MAIL_PASSWORD ? "smtp" : "mock_sandbox",
   };
