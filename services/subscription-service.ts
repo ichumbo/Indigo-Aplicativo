@@ -98,7 +98,7 @@ const STORAGE_KEY_SUB_CONFIG = "@dragoncorp/subscription_config_v1";
 const STORAGE_KEY_TXN_INDEX = "@dragoncorp/subscription_txns_v1";
 const STORAGE_KEY_TOKEN_INDEX = "@dragoncorp/subscription_tokens_v1";
 const STORAGE_KEY_PENDING_TXNS = "@dragoncorp/pending_transactions_v1";
-const DEFAULT_API_BASE = (process.env.EXPO_PUBLIC_API_URL || "https://api.dragoncorp.app/api/v1").replace(/\/$/, "");
+const DEFAULT_API_BASE = (process.env.EXPO_PUBLIC_API_URL || "https://api.dragoncorp.com.br/api/v1").replace(/\/$/, "");
 
 const DEFAULT_CONFIG: SubscriptionSystemConfig = {
   freeMaxStudents: 1,
@@ -387,6 +387,11 @@ async function getStoredAuthToken(): Promise<string | undefined> {
   }
 }
 
+/** Token emitido pelo backend (sessões locais do app usam o prefixo "access-"). */
+function isServerAuthToken(token: string | undefined): token is string {
+  return Boolean(token && !token.startsWith("access-"));
+}
+
 async function queuePendingTransaction(input: ServerValidationInput): Promise<void> {
   try {
     const raw = await AsyncStorage.getItem(STORAGE_KEY_PENDING_TXNS);
@@ -509,8 +514,11 @@ export async function validateServerSidePurchase(
 
   // Tenta validação remota no backend quando não estiver em ambiente de teste estático Node
   // (ou quando habilitado explicitamente para testes unitários de segurança)
+  // Conta local (sem sessão no servidor): a transação já foi verificada pelo StoreKit/Play no aparelho,
+  // então a ativação usa a validação local abaixo em vez de exigir um login de servidor inexistente.
+  const hasServerSession = isServerAuthToken(await getStoredAuthToken());
   const shouldVerifyRemote =
-    !isNodeTestEnvironment() ||
+    (!isNodeTestEnvironment() && hasServerSession) ||
     Boolean((globalThis as unknown as { __enableServerVerifyTest?: boolean }).__enableServerVerifyTest);
 
   if (shouldVerifyRemote) {
@@ -768,11 +776,12 @@ export async function purchaseSubscriptionFlow(params: {
   // Confirmação de sessão de usuário antes de iniciar o checkout na loja
   if (!isNodeTestEnvironment()) {
     const token = await getStoredAuthToken();
-    if (!token || token.startsWith("access-")) {
-      throw new Error("Entre com uma conta autenticada no servidor para contratar uma assinatura.");
+    const session = await AsyncStorage.getItem("@dragoncorp/auth-session/v1");
+    if (!session) {
+      throw new Error("Entre na sua conta para contratar uma assinatura.");
     }
-    // Se o token for de servidor e não for conta local/demo, tenta checagem opcional sem travar StoreKit se rede falhar
-    if (token && !token.startsWith("access-")) {
+    // Sessão de servidor: checagem opcional sem travar o StoreKit se a rede falhar. Conta local segue direto para a loja.
+    if (isServerAuthToken(token)) {
       try {
         const response = await fetch(`${DEFAULT_API_BASE}/subscription`, {
           headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },

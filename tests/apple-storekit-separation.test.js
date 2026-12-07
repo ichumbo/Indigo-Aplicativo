@@ -513,16 +513,18 @@ test("10. Rejeição 4xx do servidor não ativa PRO e transação de outra conta
   });
 });
 
-test("11. Sessão local é recusada antes de abrir o checkout", async () => {
-  const previousEnv = process.env.NODE_ENV;
-  process.env.NODE_ENV = "production";
-  global.__appleBillingStorage.clear();
-  global.__appleBillingStorage.set("@dragoncorp/auth-session/v1", JSON.stringify({accessToken: "access-local", user: {role: "TRAINER"}}));
-  try {
-    await assert.rejects(subService.purchaseSubscriptionFlow({userId: "local", productId: "com.dragoncorp.pro.monthly"}), /autenticada no servidor/);
-  } finally {
-    if (previousEnv === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = previousEnv;
-  }
+test("11. Conta local compra pela StoreKit e ativa PRO com validação on-device (sem login de servidor)", async () => {
+  resetIapAndStorage();
+  global.__appleBillingStorage.set("@dragoncorp/auth-session/v1", JSON.stringify({accessToken: "access-local", user: {id: "local", role: "TRAINER"}}));
+  await inProduction(async () => {
+    const backend = fakeBackend({ verify: () => 401 });
+    global.fetch = backend.fetchImpl;
+    const result = await subService.purchaseSubscriptionFlow({ userId: "local", productId: "com.dragoncorp.pro.monthly" });
+    assert.equal(mockIapState.requestPurchaseCalls.length, 1);
+    assert.equal(backend.verifyCalls().length, 0, "conta local não envia token falso ao servidor");
+    assert.equal(result.status, "PURCHASED");
+    assert.equal(result.subscription.plan, "PRO");
+  });
 });
 
 test("12. Compra confirmada com backend 5xx: uma única cobrança, PRO provisório e transação na fila", async () => {
@@ -581,7 +583,7 @@ test("14. Sem sessão autenticada não abre o checkout StoreKit", async () => {
   await inProduction(async () => {
     await assert.rejects(
       subService.purchaseSubscriptionFlow({ userId: "trainer-logged-out", productId: "com.dragoncorp.pro.annual" }),
-      /autenticada no servidor/
+      /Entre na sua conta/
     );
     assert.equal(mockIapState.requestPurchaseCalls.length, 0);
     assert.equal((await subService.getSubscriptionForUser("trainer-logged-out")).plan, "FREE");
