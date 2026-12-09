@@ -17,6 +17,10 @@ export async function pullLatestDataFromBackend(options?: {
   trainerId?: string;
   baseUrl?: string;
 }) {
+  if (!options?.studentId && !options?.trainerId) {
+    // O backend recusa pull sem filtro (422); evita requisição inútil.
+    return { success: false, error: 'Informe studentId ou trainerId para sincronizar.' };
+  }
   const base = options?.baseUrl || DEFAULT_API_BASE;
   const params = new URLSearchParams();
   if (options?.studentId) params.append('studentId', options.studentId);

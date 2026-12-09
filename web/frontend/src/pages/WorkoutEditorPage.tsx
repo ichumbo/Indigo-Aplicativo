@@ -34,6 +34,7 @@ import { apiClient } from '../api/client';
 import { StudentProfile, Exercise } from '../types';
 import { Modal } from '../components/common/Modal';
 import { Loader } from '../components/common/Loader';
+import { makeClientId } from '../utils/ids';
 import '../workout-editor.css';
 
 export interface WorkoutSetDetail {
@@ -305,7 +306,7 @@ export const WorkoutEditorPage: React.FC = () => {
   // Exercise Actions
   const handleAddExerciseFromCatalog = (catalogItem: Exercise) => {
     const newEx: WorkoutExerciseItem = {
-      id: `ex-${Date.now()}`,
+      id: makeClientId('ex'),
       name: catalogItem.name,
       category: catalogItem.category,
       muscleGroup: catalogItem.category,
@@ -314,9 +315,9 @@ export const WorkoutEditorPage: React.FC = () => {
       cadence: '3-0-1-0',
       observation: '',
       sets: [
-        { id: `s-${Date.now()}-1`, setNumber: 1, reps: '10', load: '20', restSeconds: 60 },
-        { id: `s-${Date.now()}-2`, setNumber: 2, reps: '10', load: '20', restSeconds: 60 },
-        { id: `s-${Date.now()}-3`, setNumber: 3, reps: '10', load: '20', restSeconds: 60 },
+        { id: makeClientId('s'), setNumber: 1, reps: '10', load: '20', restSeconds: 60 },
+        { id: makeClientId('s'), setNumber: 2, reps: '10', load: '20', restSeconds: 60 },
+        { id: makeClientId('s'), setNumber: 3, reps: '10', load: '20', restSeconds: 60 },
       ],
     };
     setExercises((prev) => [...prev, newEx]);
@@ -330,9 +331,9 @@ export const WorkoutEditorPage: React.FC = () => {
     const target = exercises[index];
     const duplicated: WorkoutExerciseItem = {
       ...target,
-      id: `ex-${Date.now()}`,
+      id: makeClientId('ex'),
       name: `${target.name} (Cópia)`,
-      sets: target.sets.map((s, idx) => ({ ...s, id: `s-${Date.now()}-${idx}` })),
+      sets: target.sets.map((s) => ({ ...s, id: makeClientId('s') })),
     };
     const updated = [...exercises];
     updated.splice(index + 1, 0, duplicated);
@@ -356,7 +357,7 @@ export const WorkoutEditorPage: React.FC = () => {
       const target = next[exerciseIndex];
       const lastSet = target.sets[target.sets.length - 1];
       const newSet: WorkoutSetDetail = {
-        id: `s-${Date.now()}`,
+        id: makeClientId('s'),
         setNumber: target.sets.length + 1,
         reps: lastSet ? lastSet.reps : '10',
         load: lastSet ? lastSet.load : '20',
@@ -417,7 +418,7 @@ export const WorkoutEditorPage: React.FC = () => {
       following.combinationLabel = undefined;
     } else {
       // Link as BI-SET
-      const comboId = `combo-${Date.now()}`;
+      const comboId = makeClientId('combo');
       current.combinationId = comboId;
       current.combinationLabel = 'BI-SET';
       following.combinationId = comboId;

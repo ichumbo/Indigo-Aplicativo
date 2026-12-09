@@ -33,16 +33,16 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->group(function () {
     // 1. Rotas Públicas de Autenticação & Ping de Conexão
     Route::get('/ping', fn () => response()->json(['status' => 'ok', 'timestamp' => now()->toIso8601String()]));
-    Route::post('/auth/login', [AuthController::class, 'login'])->name('login');
-    Route::post('/auth/register', [AuthController::class, 'register']);
-    Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
-    Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
-    Route::post('/auth/confirm-account', [AuthController::class, 'confirmAccount']);
+    Route::post('/auth/login', [AuthController::class, 'login'])->name('login')->middleware('throttle:10,1');
+    Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+    Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:10,1');
+    Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:10,1');
+    Route::post('/auth/confirm-account', [AuthController::class, 'confirmAccount'])->middleware('throttle:10,1');
 
     // 2. Sincronização Mobile <-> Web (Acessível pelo aplicativo mobile)
-    Route::get('/sync/pull', [SyncController::class, 'pull']);
-    Route::post('/sync/push', [SyncController::class, 'push']);
-    Route::post('/evolution/record-set', [EvolutionController::class, 'recordSet']);
+    Route::get('/sync/pull', [SyncController::class, 'pull'])->middleware('throttle:60,1');
+    Route::post('/sync/push', [SyncController::class, 'push'])->middleware('throttle:60,1');
+    Route::post('/evolution/record-set', [EvolutionController::class, 'recordSet'])->middleware('throttle:60,1');
 
     // 2.1 Webhooks Oficiais das Lojas (App Store Server Notifications e Google RTDN)
     Route::post('/webhooks/apple-iap', [StoreWebhookController::class, 'handleAppleNotification']);

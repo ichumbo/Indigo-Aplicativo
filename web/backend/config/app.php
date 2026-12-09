@@ -39,7 +39,8 @@ return [
     |
     */
 
-    'debug' => (bool) env('APP_DEBUG', false),
+    // Em produção o trace nunca é exibido, mesmo com APP_DEBUG=true esquecido no .env.
+    'debug' => (bool) env('APP_DEBUG', false) && env('APP_ENV') !== 'production',
 
     /*
     |--------------------------------------------------------------------------

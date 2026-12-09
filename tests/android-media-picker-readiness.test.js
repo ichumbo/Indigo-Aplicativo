@@ -7,10 +7,11 @@ const rootDir = path.resolve(__dirname, "..");
 
 test("Android Manifest & Configuração: Bloqueio de READ_MEDIA_IMAGES e READ_MEDIA_VIDEO", () => {
   const appJson = JSON.parse(fs.readFileSync(path.join(rootDir, "app.json"), "utf-8")).expo;
-  const manifestContent = fs.readFileSync(
-    path.join(rootDir, "android", "app", "src", "main", "AndroidManifest.xml"),
-    "utf-8"
-  );
+  // android/ é gerado pelo prebuild (CNG/EAS) e está no .gitignore; sem ele, valida só o app.json.
+  const manifestPath = path.join(rootDir, "android", "app", "src", "main", "AndroidManifest.xml");
+  const hasManifest = fs.existsSync(manifestPath);
+  const manifestContent = hasManifest ? fs.readFileSync(manifestPath, "utf-8") : "";
+  const matchManifest = (re, msg) => { if (hasManifest) assert.match(manifestContent, re, msg); };
 
   // 1. app.json blockedPermissions
   assert.ok(
@@ -35,13 +36,11 @@ test("Android Manifest & Configuração: Bloqueio de READ_MEDIA_IMAGES e READ_ME
   );
 
   // 3. AndroidManifest.xml deve usar tools:node="remove" para READ_MEDIA_IMAGES e READ_MEDIA_VIDEO
-  assert.match(
-    manifestContent,
+  matchManifest(
     /<uses-permission\s+android:name="android\.permission\.READ_MEDIA_IMAGES"\s+tools:node="remove"\s*\/>/,
     "AndroidManifest.xml deve conter tools:node='remove' para READ_MEDIA_IMAGES"
   );
-  assert.match(
-    manifestContent,
+  matchManifest(
     /<uses-permission\s+android:name="android\.permission\.READ_MEDIA_VIDEO"\s+tools:node="remove"\s*\/>/,
     "AndroidManifest.xml deve conter tools:node='remove' para READ_MEDIA_VIDEO"
   );
@@ -51,8 +50,7 @@ test("Android Manifest & Configuração: Bloqueio de READ_MEDIA_IMAGES e READ_ME
     appJson.android.permissions.includes("READ_EXTERNAL_STORAGE"),
     "READ_EXTERNAL_STORAGE deve ser mantida para compatibilidade com versões legadas do Android"
   );
-  assert.match(
-    manifestContent,
+  matchManifest(
     /<uses-permission\s+android:name="android\.permission\.READ_EXTERNAL_STORAGE"\s*\/>/,
     "AndroidManifest.xml deve declarar READ_EXTERNAL_STORAGE"
   );
@@ -62,8 +60,7 @@ test("Android Manifest & Configuração: Bloqueio de READ_MEDIA_IMAGES e READ_ME
     appJson.android.permissions.includes("CAMERA"),
     "Permissão de CAMERA deve ser mantida"
   );
-  assert.match(
-    manifestContent,
+  matchManifest(
     /<uses-permission\s+android:name="android\.permission\.CAMERA"\s*\/>/,
     "AndroidManifest.xml deve declarar CAMERA"
   );

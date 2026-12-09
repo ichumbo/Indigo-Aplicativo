@@ -20,6 +20,11 @@ class SyncController extends Controller
         $studentId = $request->query('studentId');
         $trainerId = $request->query('trainerId');
 
+        // Sem filtro a rota devolvia dados de todos os alunos/personais (exposição em massa).
+        if (! $studentId && ! $trainerId) {
+            return response()->json(['message' => 'Informe studentId ou trainerId.'], 422);
+        }
+
         $workoutsQuery = TrainingPlan::with(['sessions.versions.exercises']);
         $assessmentsQuery = PhysicalAssessment::query();
         $executedSetsQuery = TrainingExecutedSet::query();
