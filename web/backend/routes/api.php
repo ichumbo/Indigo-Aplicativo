@@ -40,9 +40,9 @@ Route::prefix('v1')->group(function () {
     Route::post('/auth/confirm-account', [AuthController::class, 'confirmAccount'])->middleware('throttle:10,1');
 
     // 2. Sincronização Mobile <-> Web (Acessível pelo aplicativo mobile)
-    Route::get('/sync/pull', [SyncController::class, 'pull'])->middleware('throttle:60,1');
-    Route::post('/sync/push', [SyncController::class, 'push'])->middleware('throttle:60,1');
-    Route::post('/evolution/record-set', [EvolutionController::class, 'recordSet'])->middleware('throttle:60,1');
+    Route::get('/sync/pull', [SyncController::class, 'pull'])->middleware(['throttle:60,1', 'sync.owner']);
+    Route::post('/sync/push', [SyncController::class, 'push'])->middleware(['throttle:60,1', 'sync.owner']);
+    Route::post('/evolution/record-set', [EvolutionController::class, 'recordSet'])->middleware(['throttle:60,1', 'sync.owner']);
 
     // 2.1 Webhooks Oficiais das Lojas (App Store Server Notifications e Google RTDN)
     Route::post('/webhooks/apple-iap', [StoreWebhookController::class, 'handleAppleNotification']);

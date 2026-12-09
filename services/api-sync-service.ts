@@ -11,11 +11,39 @@ export interface SyncConfig {
 }
 
 const DEFAULT_API_BASE = 'https://api.dragoncorp.com.br/api/v1';
+const AUTH_SESSION_KEY = '@dragoncorp/auth-session/v1';
+
+/**
+ * Lê o token Sanctum salvo após login. Sessões locais (prefixo "access-") não são
+ * tokens do backend e não são enviadas.
+ */
+export async function getSyncAuthToken(): Promise<string | undefined> {
+  try {
+    const { default: AsyncStorage } = await import('@react-native-async-storage/async-storage');
+    const raw = await AsyncStorage.getItem(AUTH_SESSION_KEY);
+    if (!raw) return undefined;
+    const session = JSON.parse(raw);
+    const token: string | undefined = session?.token || session?.accessToken || undefined;
+    return token && !token.startsWith('access-') ? token : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function buildHeaders(authToken?: string, json = false): Promise<Record<string, string>> {
+  const token = authToken ?? (await getSyncAuthToken());
+  return {
+    Accept: 'application/json',
+    ...(json ? { 'Content-Type': 'application/json' } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
 
 export async function pullLatestDataFromBackend(options?: {
   studentId?: string;
   trainerId?: string;
   baseUrl?: string;
+  authToken?: string;
 }) {
   if (!options?.studentId && !options?.trainerId) {
     // O backend recusa pull sem filtro (422); evita requisição inútil.
@@ -28,7 +56,7 @@ export async function pullLatestDataFromBackend(options?: {
 
   try {
     const url = `${base}/sync/pull?${params.toString()}`;
-    const res = await fetch(url);
+    const res = await fetch(url, { headers: await buildHeaders(options?.authToken) });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status} ao sincronizar com backend central.`);
     }
@@ -61,17 +89,14 @@ export async function pushMobileExecutionsToBackend(
     pain?: { region: string; level: number };
     note?: string;
   }>,
-  options?: { baseUrl?: string }
+  options?: { baseUrl?: string; authToken?: string }
 ) {
   const base = options?.baseUrl || DEFAULT_API_BASE;
 
   try {
     const res = await fetch(`${base}/sync/push`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
+      headers: await buildHeaders(options?.authToken, true),
       body: JSON.stringify({ executedSets }),
     });
 
@@ -105,17 +130,14 @@ export async function pushFeedbackToBackend(
     painRegion?: string;
     painLevel?: number;
   },
-  options?: { baseUrl?: string }
+  options?: { baseUrl?: string; authToken?: string }
 ) {
   const base = options?.baseUrl || DEFAULT_API_BASE;
 
   try {
     const res = await fetch(`${base}/sync/push`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
+      headers: await buildHeaders(options?.authToken, true),
       body: JSON.stringify({ feedbacks: [feedback] }),
     });
 
@@ -152,17 +174,14 @@ export async function pushMobileWorkoutToBackend(
       exercises: Array<any>;
     }>;
   },
-  options?: { baseUrl?: string }
+  options?: { baseUrl?: string; authToken?: string }
 ) {
   const base = options?.baseUrl || DEFAULT_API_BASE;
 
   try {
     const res = await fetch(`${base}/workouts`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
+      headers: await buildHeaders(options?.authToken, true),
       body: JSON.stringify(payload),
     });
 
@@ -194,17 +213,14 @@ export async function pushMobileAssessmentToBackend(
     postural?: any;
     conclusion?: string;
   },
-  options?: { baseUrl?: string }
+  options?: { baseUrl?: string; authToken?: string }
 ) {
   const base = options?.baseUrl || DEFAULT_API_BASE;
 
   try {
     const res = await fetch(`${base}/assessments`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
+      headers: await buildHeaders(options?.authToken, true),
       body: JSON.stringify(payload),
     });
 
