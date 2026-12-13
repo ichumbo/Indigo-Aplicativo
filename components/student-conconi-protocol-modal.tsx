@@ -21,11 +21,12 @@ import {
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useResponsiveLayout } from "@/constants/responsive";
 import { AerobicExecutionRunner } from "@/components/aerobic-execution-runner";
+import { AerobicActivityCard } from "@/components/aerobic-activity-card";
+import { conconiDayToPrescription, formatAerobicDay } from "@/services/aerobic-activity-format";
 import {
   AerobicProtocolRecord,
   AerobicDayPrescription,
 } from "@/services/aerobic-protocol-store";
-import { AerobicBlockInput } from "@/services/aerobic-protocol-ai-service";
 
 export type StudentConconiProtocolModalProps = {
   visible: boolean;
@@ -65,50 +66,12 @@ export function StudentConconiProtocolModal({
 
   if (!protocol) return null;
 
+  const activityDays = (protocol.daysPrescription || []).map((dp) =>
+    formatAerobicDay(conconiDayToPrescription(dp, protocol.warmupText))
+  );
+
   const handleStartDayExecution = (dp: DayProtocolPrescription) => {
-    const isInterval = (dp.intervalsCount || 0) > 0;
-    const blocks: AerobicBlockInput[] = isInterval
-      ? [
-          {
-            id: `blk-${dp.id}`,
-            blockType: "interval",
-            name: `${dp.intervalsCount}x Tiros de ${dp.activeDurationMinutes || 2}min`,
-            reps: dp.intervalsCount || 4,
-            workDurationSeconds: (dp.activeDurationMinutes || 2) * 60,
-            workSpeedKmh: dp.activeSpeedKmh || 6.0,
-            restDurationSeconds: (dp.pauseDurationMinutes || 1) * 60,
-            restSpeedKmh: dp.pauseSpeedKmh || 3.5,
-            restType: "active",
-            includeRestAfterLastRep: true,
-            notes: dp.description,
-          },
-        ]
-      : [
-          {
-            id: `blk-${dp.id}`,
-            blockType: "continuous",
-            name: `Contínuo ${dp.continuousMinutes || dp.totalVolumeMinutes}min`,
-            workDurationSeconds: (dp.continuousMinutes || dp.totalVolumeMinutes) * 60,
-            durationSeconds: (dp.continuousMinutes || dp.totalVolumeMinutes) * 60,
-            workSpeedKmh: dp.continuousSpeedKmh || 5.0,
-            notes: dp.description,
-          },
-        ];
-
-    const dayPresc: AerobicDayPrescription = {
-      id: dp.id,
-      dayOfWeek: dp.dayOfWeek,
-      sessionTitle: `Treino de ${dp.dayOfWeek}`,
-      prescriptionMode: "speed",
-      warmupMinutes: 5,
-      warmupText: protocol.warmupText || "5 min aquecimento esteira",
-      blocks,
-      cooldownMinutes: 3,
-      cooldownText: "3 min caminhada leve de volta à calma",
-      totalDurationMinutes: dp.totalVolumeMinutes,
-      notes: dp.description,
-    };
-
+    const dayPresc = conconiDayToPrescription(dp, protocol.warmupText);
     setActiveRunningDay(dayPresc);
   };
 
@@ -320,72 +283,10 @@ export function StudentConconiProtocolModal({
               <Text style={[styles.sectionTitle, { color: theme.text }]}>Divisão & Prescrição Semanal</Text>
             </View>
 
-            {protocol.daysPrescription?.map((dp, idx) => (
-              <View
-                key={dp.id || String(idx)}
-                style={[styles.dayCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
-              >
-                <View style={styles.dayCardTop}>
-                  <View style={styles.dayBadge}>
-                    <Text style={styles.dayBadgeText}>{dp.dayOfWeek}</Text>
-                  </View>
-                  <View style={[styles.volumeBadge, { backgroundColor: theme.cardSecondary }]}>
-                    <Ionicons name="time-outline" size={12} color="#D90000" />
-                    <Text style={[styles.volumeBadgeText, { color: theme.text }]}>
-                      {dp.totalVolumeMinutes} min
-                    </Text>
-                  </View>
-                </View>
-
-                <Text style={[styles.dayDescription, { color: theme.text }]}>{dp.description}</Text>
-
-                {/* Tag de detalhes técnicos da série */}
-                <View style={styles.techTagsRow}>
-                  {dp.intervalsCount ? (
-                    <View style={[styles.techTag, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-                      <Text style={[styles.techTagText, { color: theme.textSecondary }]}>
-                        {dp.intervalsCount} séries de {dp.activeDurationMinutes}min @ {dp.activeSpeedKmh}km/h
-                      </Text>
-                    </View>
-                  ) : null}
-                  {dp.pauseDurationMinutes ? (
-                    <View style={[styles.techTag, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-                      <Text style={[styles.techTagText, { color: theme.textSecondary }]}>
-                        Pausa: {dp.pauseDurationMinutes}min @ {dp.pauseSpeedKmh}km/h
-                      </Text>
-                    </View>
-                  ) : null}
-                  {dp.continuousMinutes ? (
-                    <View style={[styles.techTag, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-                      <Text style={[styles.techTagText, { color: theme.textSecondary }]}>
-                        Contínuo: {dp.continuousMinutes}min @ {dp.continuousSpeedKmh}km/h
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
-
-                {/* BOTÃO PARA INICIAR EXECUÇÃO DO TREINO */}
-                <TouchableOpacity
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 6,
-                    backgroundColor: "#D90000",
-                    paddingVertical: 10,
-                    borderRadius: 8,
-                    marginTop: 10,
-                  }}
-                  onPress={() => handleStartDayExecution(dp)}
-                  activeOpacity={0.85}
-                >
-                  <Ionicons name="play" size={16} color="#FFFFFF" />
-                  <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "800" }}>
-                    Iniciar Treino de {dp.dayOfWeek}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            ))}
+            <AerobicActivityCard
+              days={activityDays}
+              onStartDay={(i) => handleStartDayExecution(protocol.daysPrescription[i])}
+            />
           </View>
 
           {/* BOTÃO EXPORTAR PDF */}
