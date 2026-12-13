@@ -1,3 +1,4 @@
+import { trainerAvatarHtml } from "./pdf-common";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { Alert } from "react-native";
@@ -60,7 +61,7 @@ export async function generateAnamnesisPdfHtml(options: AnamnesisPdfOptions): Pr
   const professionalId = branding.professionalId || "CREF 000000-G/SP";
   const trainerEmail = branding.email || "";
   const trainerPhone = branding.phone || "";
-  const trainerAvatar = branding.avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500";
+  const trainerAvatar = branding.avatarUrl || "";
   const trainerTagline = branding.tagline || "Avaliação Física & Consultoria";
 
   const studentInitials = getInitials(studentName);
@@ -101,7 +102,7 @@ export async function generateAnamnesisPdfHtml(options: AnamnesisPdfOptions): Pr
           <!-- HEADER -->
           <header style="border-bottom: 2px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between;">
             <div style="display: flex; align-items: center; gap: 14px;">
-              <img src="${trainerAvatar}" alt="Foto Personal" style="width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 2px solid ${primaryColor}; box-shadow: 0 2px 4px rgba(0,0,0,0.1);" />
+              ${trainerAvatarHtml(trainerAvatar, branding.displayName || "Personal", primaryColor)}
               <div>
                 <div style="font-size: 11px; font-weight: 900; color: ${primaryColor}; text-transform: uppercase; letter-spacing: 0.6px;">${businessName}</div>
                 <h1 style="margin: 2px 0 0 0; font-size: 20px; font-weight: 900; color: #0f172a; letter-spacing: -0.4px;">${trainerName}</h1>

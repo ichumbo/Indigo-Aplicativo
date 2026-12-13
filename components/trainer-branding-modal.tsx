@@ -67,6 +67,7 @@ export function TrainerBrandingModal({
   const [logoPresetId, setLogoPresetId] = useState(initialBranding.logoPresetId || "default");
   const [customLogoUrl, setCustomLogoUrl] = useState(initialBranding.customLogoUrl || "");
   const [tagline, setTagline] = useState(initialBranding.tagline || "");
+  const [motivationalQuote, setMotivationalQuote] = useState(initialBranding.motivationalQuote || "");
 
   // Preview Mode Toggle (aluno vs personal)
   const [previewAudience, setPreviewAudience] = useState<"student" | "trainer">("student");
@@ -89,6 +90,7 @@ export function TrainerBrandingModal({
       setLogoPresetId(initialBranding.logoPresetId || "default");
       setCustomLogoUrl(initialBranding.customLogoUrl || "");
       setTagline(initialBranding.tagline || "");
+      setMotivationalQuote(initialBranding.motivationalQuote || "");
     }
   }, [visible, initialBranding]);
 
@@ -162,6 +164,7 @@ export function TrainerBrandingModal({
         logoPresetId,
         customLogoUrl: customLogoUrl.trim() || null,
         tagline: tagline.trim(),
+        motivationalQuote: motivationalQuote.trim(),
       });
       Alert.alert("Sucesso", "Identidade visual da consultoria atualizada com sucesso!");
       onClose();
@@ -447,6 +450,24 @@ export function TrainerBrandingModal({
                         onChangeText={setTagline}
                         placeholder="Ex: Alta Performance & Resultados"
                         placeholderTextColor="#52525B"
+                      />
+                    </View>
+                  </View>
+
+                  <View style={styles.fieldGroup}>
+                    <Text style={styles.fieldLabel}>Frase motivacional dos alunos (opcional)</Text>
+                    <Text style={styles.fieldHint}>
+                      Aparece no início do app do aluno. Em branco, o app mostra uma frase diferente por dia.
+                    </Text>
+                    <View style={styles.inputWrapper}>
+                      <Ionicons name="chatbox-ellipses-outline" size={17} color="#71717A" style={styles.inputIcon} />
+                      <TextInput
+                        style={styles.input}
+                        value={motivationalQuote}
+                        onChangeText={setMotivationalQuote}
+                        placeholder="Ex: Constância vence intensidade."
+                        placeholderTextColor="#52525B"
+                        maxLength={140}
                       />
                     </View>
                   </View>

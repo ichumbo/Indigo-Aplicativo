@@ -1,3 +1,4 @@
+import { trainerAvatarHtml } from "./pdf-common";
 import { ActivityDay, conconiDayToPrescription, durationLabel, formatAerobicDay } from "./aerobic-activity-format";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Print from "expo-print";
@@ -266,7 +267,7 @@ export async function generateConconiProtocolPdfHtml(
   const professionalId = branding.professionalId || "CREF 000000-G/SP";
   const trainerEmail = branding.email || "";
   const trainerPhone = branding.phone || "";
-  const trainerAvatar = branding.avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500";
+  const trainerAvatar = branding.avatarUrl || "";
   const trainerTagline = branding.tagline || "Treinamento Cardiorrespiratório & Performance";
 
   const studentInitials = getInitials(protocol.studentName);
@@ -287,7 +288,7 @@ export async function generateConconiProtocolPdfHtml(
     ? `
       <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 24px; page-break-inside: avoid;">
         <div style="font-size: 12px; font-weight: 900; color: #0f172a; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px;">
-          📊 Parâmetros Fisiológicos Obtidos (Teste de Conconi em ${protocol.conconiTestResult.environment.toUpperCase()}):
+          Parâmetros Fisiológicos Obtidos (Teste de Conconi em ${protocol.conconiTestResult.environment.toUpperCase()}):
         </div>
         <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px;">
           <div style="background: #ffffff; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0; text-align: center;">
@@ -357,7 +358,7 @@ export async function generateConconiProtocolPdfHtml(
           <!-- HEADER DO PERSONAL & MARCA -->
           <header style="border-bottom: 2px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between;">
             <div style="display: flex; align-items: center; gap: 14px;">
-              <img src="${trainerAvatar}" alt="Foto Personal" style="width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 2px solid ${primaryColor}; box-shadow: 0 2px 4px rgba(0,0,0,0.1);" />
+              ${trainerAvatarHtml(trainerAvatar, branding.displayName || "Personal", primaryColor)}
               <div>
                 <div style="font-size: 11px; font-weight: 900; color: ${primaryColor}; text-transform: uppercase; letter-spacing: 0.6px;">${businessName}</div>
                 <h1 style="margin: 2px 0 0 0; font-size: 20px; font-weight: 900; color: #0f172a; letter-spacing: -0.4px;">${trainerName}</h1>

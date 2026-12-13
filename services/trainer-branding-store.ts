@@ -50,6 +50,8 @@ export type TrainerBranding = {
   logoPresetId: string;
   customLogoUrl?: string | null;
   tagline?: string;
+  /** frase do dia para os alunos; vazio = frases do app */
+  motivationalQuote?: string;
   themeVersion: number;
   isCustomBrandingEnabled: boolean;
   tokens: BrandTokens;
