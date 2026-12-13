@@ -32,11 +32,11 @@ function Segment({ s }: { s: ActivitySegment }) {
     case "day":
       return <Text style={styles.day}>{s.text}</Text>;
     case "block":
-      return <Text style={styles.block}> {s.text} </Text>;
+      return <Text style={styles.block}>{s.text}</Text>;
     case "rest":
       return <Text style={styles.rest}>{s.text.replace(/^<|>$/g, "")}</Text>;
     case "calm":
-      return <Text style={styles.calm}> {s.text} </Text>;
+      return <Text style={styles.calm}>{s.text}</Text>;
     case "speed":
       return <Text style={styles.speed}>{s.text}</Text>;
     default:
@@ -62,7 +62,7 @@ export function AerobicActivityDayView({ day, onStart }: { day: ActivityDay; onS
           </Text>
         ))}
         <Text style={[styles.line, styles.durationLine]}>
-          <Text style={styles.block}> Duração </Text>
+          <Text style={styles.block}>Duração</Text>
           <Text>: {durationLabel(day)}</Text>
         </Text>
       </View>

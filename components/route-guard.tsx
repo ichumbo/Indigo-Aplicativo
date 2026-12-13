@@ -1,23 +1,39 @@
 import { router, usePathname } from "expo-router";
-import { useEffect } from "react";
-import { useCurrentSession } from "@/hooks/use-current-session";
-import { canAccessRoute, getHomeRouteForRole, isSessionActive } from "@/services/auth-store";
+import { useEffect, useRef } from "react";
+import { getCurrentSession, getHomeRouteForRole, getRouteRoles, isSessionActive, normalizeRoutePath } from "@/services/auth-store";
+
+// as abas já têm a própria trava (app/(tabs)/_layout.tsx); aqui só as telas soltas
+const TAB_ROUTES = new Set(["/", "/student", "/training", "/feedbacks", "/profile", "/evolution", "/messages", "/timer", "/admin", "/assessments"]);
 
 /**
- * Trava central de acesso: telas fora das abas (ex.: /trainer-contacts) também
- * respeitam o papel. Aluno que abre tela do personal por link volta para a home dele.
- * Sem sessão não faz nada: login e abas já cuidam disso.
+ * Trava das telas fora das abas (ex.: /trainer-contacts): quem não tem o papel
+ * da tela volta para a própria home. Age uma vez por tela, para não brigar
+ * com os redirecionamentos do login e das abas.
  */
 export function RouteGuard() {
   const pathname = usePathname();
-  const { session, loadingSession } = useCurrentSession();
+  const handled = useRef<string | null>(null);
 
+  // lê a sessão só quando a tela muda: assinar a sessão no topo do app reinicia a navegação em ciclo
   useEffect(() => {
-    if (loadingSession || !session || !isSessionActive(session)) return;
     if (!pathname) return;
-    if (canAccessRoute(session, pathname)) return;
-    router.replace(getHomeRouteForRole(session.user.role) as never);
-  }, [loadingSession, pathname, session]);
+    const route = normalizeRoutePath(pathname);
+    if (TAB_ROUTES.has(route)) return;
+    const roles = getRouteRoles(route);
+    if (!roles.length) return;
+    let alive = true;
+    void getCurrentSession()
+      .then((session) => {
+        if (!alive || !session || !isSessionActive(session) || session.user.role === "SUPER_ADMIN") return;
+        if (roles.includes(session.user.role) || handled.current === route) return;
+        handled.current = route;
+        router.replace(getHomeRouteForRole(session.user.role) as never);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [pathname]);
 
   return null;
 }
