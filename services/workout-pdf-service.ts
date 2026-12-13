@@ -27,6 +27,13 @@ export type PdfWorkoutExerciseItem = {
   sets: PdfWorkoutSetDetail[];
 };
 
+/** Link que abre o exercício no app; leva nome e vídeo para funcionar mesmo fora da biblioteca. */
+export function exerciseAppLink(ex: { id?: string; name: string; videoUrl?: string }): string {
+  const q = [`name=${encodeURIComponent(ex.name)}`];
+  if (ex.videoUrl) q.push(`video=${encodeURIComponent(ex.videoUrl)}`);
+  return `dragoncorp://exercise/${encodeURIComponent(ex.id || ex.name)}?${q.join("&amp;")}`;
+}
+
 export type PdfWorkoutGeneralInfo = {
   name: string;
   startDate?: string;
@@ -161,7 +168,7 @@ export async function generateWorkoutPdfHtml(options: GenerateWorkoutPdfOptions)
                   <span style="background: ${primaryColor}; color: #ffffff; font-weight: 900; font-size: 12px; width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.15);">
                     ${idx + 1}
                   </span>
-                  <a href="dragoncorp://exercise/${encodeURIComponent(ex.id || ex.name)}" style="color: #0f172a; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+                  <a href="${exerciseAppLink(ex)}" style="color: #0f172a; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
                     <span style="font-size: 14.5px; font-weight: 900; color: #0f172a; letter-spacing: -0.2px;">
                       ${ex.name}
                     </span>
@@ -244,7 +251,7 @@ export async function generateWorkoutPdfHtml(options: GenerateWorkoutPdfOptions)
             (ex, idx) => `
             <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 14px; padding: 14px; page-break-inside: avoid;">
               <div style="font-weight: 900; font-size: 14px; color: #0f172a;">
-                <a href="dragoncorp://exercise/${encodeURIComponent(ex.id || ex.name)}" style="color: #0f172a; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+                <a href="${exerciseAppLink(ex)}" style="color: #0f172a; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
                   <span>${idx + 1}. ${ex.name}</span>
                   <span style="font-size: 10.5px; color: ${primaryColor}; font-weight: 800; background: ${primaryColor}14; padding: 2px 7px; border-radius: 4px; border: 1px solid ${primaryColor}30; text-decoration: none;">
                     Abrir no App ↗

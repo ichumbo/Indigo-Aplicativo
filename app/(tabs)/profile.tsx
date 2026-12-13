@@ -234,6 +234,21 @@ const EMPTY_NEW_STUDENT_DRAFT: NewStudentDraft = {
   administrativeNotes: "",
 };
 
+/** Aluno entra no grupo se foi marcado nele ou se tem a palavra-chave do grupo. */
+function studentInGroup(
+  student: { id: string; name: string; searchText: string; objective?: string },
+  group: { query: string; studentIds?: string[] },
+): boolean {
+  if (group.studentIds?.includes(student.id)) return true;
+  const q = group.query.trim();
+  if (!q) return false;
+  return (
+    student.searchText.includes(q) ||
+    (student.objective ? student.objective.toLowerCase().includes(q) : false) ||
+    student.name.toLowerCase().includes(q)
+  );
+}
+
 export default function ProfileScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ studentId?: string }>();
@@ -1603,8 +1618,10 @@ function TrainerAccountProfile({
   const [activeFilter, setActiveFilter] =
     useState<string>("all");
   const [customFilters, setCustomFilters] = useState<
-    { id: string; label: string; query: string }[]
+    { id: string; label: string; query: string; studentIds?: string[] }[]
   >([]);
+  const [newGroupMembers, setNewGroupMembers] = useState<string[]>([]);
+  const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
   const [customFilterModalVisible, setCustomFilterModalVisible] =
     useState(false);
   const [newFilterLabel, setNewFilterLabel] = useState("");
@@ -1663,22 +1680,40 @@ function TrainerAccountProfile({
     });
   }, [trainerId]);
 
+  const closeGroupModal = () => {
+    setCustomFilterModalVisible(false);
+    setEditingGroupId(null);
+    setNewFilterLabel("");
+    setNewFilterQuery("");
+    setNewGroupMembers([]);
+  };
+
+  const openGroupEditor = (group?: { id: string; label: string; query: string; studentIds?: string[] }) => {
+    setEditingGroupId(group?.id ?? null);
+    setNewFilterLabel(group?.label ?? "");
+    setNewFilterQuery(group && group.query !== group.label.toLowerCase() ? group.query : "");
+    setNewGroupMembers(group?.studentIds ?? []);
+    setCustomFilterModalVisible(true);
+  };
+
   const handleSaveCustomFilter = async () => {
     if (!newFilterLabel.trim()) return;
     const label = newFilterLabel.trim();
-    const queryTerm = (newFilterQuery.trim() || label).toLowerCase();
-    const newFilter = {
-      id: `custom_${Date.now()}`,
+    const queryTerm = newFilterQuery.trim().toLowerCase();
+    const group = {
+      id: editingGroupId ?? `custom_${Date.now()}`,
       label,
-      query: queryTerm,
+      // grupo com alunos escolhidos não depende de palavra-chave
+      query: queryTerm || (newGroupMembers.length ? "" : label.toLowerCase()),
+      studentIds: newGroupMembers,
     };
-    const next = [...customFilters, newFilter];
+    const next = editingGroupId
+      ? customFilters.map((f) => (f.id === editingGroupId ? group : f))
+      : [...customFilters, group];
     setCustomFilters(next);
     await AsyncStorage.setItem(`@dragoncorp/custom-filters/${trainerId}`, JSON.stringify(next));
-    setActiveFilter(newFilter.id);
-    setNewFilterLabel("");
-    setNewFilterQuery("");
-    setCustomFilterModalVisible(false);
+    setActiveFilter(group.id);
+    closeGroupModal();
   };
 
   const handleDeleteCustomFilter = async (filterId: string) => {
@@ -1703,10 +1738,7 @@ function TrainerAccountProfile({
       let matchesFilter = false;
       const customMatch = customFilters.find((f) => f.id === activeFilter);
       if (customMatch) {
-        matchesFilter =
-          student.searchText.includes(customMatch.query) ||
-          (student.objective ? student.objective.toLowerCase().includes(customMatch.query) : false) ||
-          student.name.toLowerCase().includes(customMatch.query);
+        matchesFilter = studentInGroup(student, customMatch);
       } else {
         matchesFilter = studentMatchesHomeFilter(
           student,
@@ -2152,12 +2184,7 @@ function TrainerAccountProfile({
 
               {customFilters.map((cf) => {
                 const active = activeFilter === cf.id;
-                const count = dashboard.students.filter(
-                  (s) =>
-                    s.searchText.includes(cf.query) ||
-                    (s.objective ? s.objective.toLowerCase().includes(cf.query) : false) ||
-                    s.name.toLowerCase().includes(cf.query),
-                ).length;
+                const count = dashboard.students.filter((s) => studentInGroup(s, cf)).length;
                 return (
                   <TouchableOpacity
                     key={cf.id}
@@ -2171,10 +2198,11 @@ function TrainerAccountProfile({
                     onPress={() => setActiveFilter(cf.id)}
                     onLongPress={() => {
                       Alert.alert(
-                        "Remover filtro",
-                        `Deseja remover o filtro personalizado "${cf.label}"?`,
+                        cf.label,
+                        "O que deseja fazer com este grupo?",
                         [
                           { text: "Cancelar", style: "cancel" },
+                          { text: "Editar alunos", onPress: () => openGroupEditor(cf) },
                           {
                             text: "Remover",
                             style: "destructive",
@@ -2220,8 +2248,10 @@ function TrainerAccountProfile({
                   styles.trainerFilterChip,
                   { borderColor: `${brandColor}80`, borderStyle: "dashed", backgroundColor: "transparent" },
                 ]}
-                onPress={() => setCustomFilterModalVisible(true)}
+                onPress={() => openGroupEditor()}
                 activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Criar novo grupo de alunos"
               >
                 <Ionicons
                   name="add-circle-outline"
@@ -2230,7 +2260,7 @@ function TrainerAccountProfile({
                   style={{ marginRight: 5 }}
                 />
                 <Text style={[styles.trainerFilterChipText, { color: brandColor, fontWeight: "800" }]}>
-                  Novo filtro
+                  Novo grupo
                 </Text>
               </TouchableOpacity>
             </ScrollView>
@@ -2348,11 +2378,11 @@ function TrainerAccountProfile({
         visible={customFilterModalVisible}
         transparent
         animationType="fade"
-        onRequestClose={() => setCustomFilterModalVisible(false)}
+        onRequestClose={closeGroupModal}
       >
         <Pressable
           style={styles.modalOverlay}
-          onPress={() => setCustomFilterModalVisible(false)}
+          onPress={closeGroupModal}
         >
           <Pressable
             style={[
@@ -2370,7 +2400,7 @@ function TrainerAccountProfile({
               }}
             >
               <Text style={{ fontSize: 17, fontWeight: "800", color: "#fff" }}>
-                Criar Filtro Personalizado
+                {editingGroupId ? "Editar grupo" : "Novo grupo"}
               </Text>
               <TouchableOpacity
                 onPress={() => setCustomFilterModalVisible(false)}
@@ -2380,7 +2410,7 @@ function TrainerAccountProfile({
             </View>
 
             <Text style={{ fontSize: 13, color: "#888", marginBottom: 14 }}>
-              Defina um nome e critério (ex.: objetivo, categoria, turma) para filtrar rapidamente seus alunos.
+              Dê um nome e marque os alunos. Opcional: uma palavra-chave inclui sozinho quem tiver ela no objetivo ou nas observações.
             </Text>
 
             <Text
@@ -2391,7 +2421,7 @@ function TrainerAccountProfile({
                 marginBottom: 6,
               }}
             >
-              Nome do filtro
+              Nome do grupo
             </Text>
             <TextInput
               style={{
@@ -2418,7 +2448,7 @@ function TrainerAccountProfile({
                 marginBottom: 6,
               }}
             >
-              Palavra-chave ou critério de busca
+              Palavra-chave (opcional)
             </Text>
             <TextInput
               style={{
@@ -2427,15 +2457,50 @@ function TrainerAccountProfile({
                 borderRadius: 10,
                 padding: 12,
                 fontSize: 14,
-                marginBottom: 20,
+                marginBottom: 14,
                 borderWidth: 1,
                 borderColor: "#3a3a3c",
               }}
-              placeholder="Ex: hipertrofia, corrida, reab (opcional)"
+              placeholder="Ex: hipertrofia, corrida, reab"
               placeholderTextColor="#666"
               value={newFilterQuery}
               onChangeText={setNewFilterQuery}
             />
+
+            <Text style={{ fontSize: 12, fontWeight: "700", color: "#ccc", marginBottom: 6 }}>
+              Alunos do grupo ({newGroupMembers.length})
+            </Text>
+            <ScrollView style={{ maxHeight: 220, marginBottom: 18 }} nestedScrollEnabled>
+              {(dashboard?.students ?? []).map((st) => {
+                const checked = newGroupMembers.includes(st.id);
+                return (
+                  <TouchableOpacity
+                    key={st.id}
+                    onPress={() =>
+                      setNewGroupMembers((prev) =>
+                        checked ? prev.filter((id) => id !== st.id) : [...prev, st.id],
+                      )
+                    }
+                    style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10 }}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked }}
+                    accessibilityLabel={st.name}
+                  >
+                    <Ionicons
+                      name={checked ? "checkbox" : "square-outline"}
+                      size={20}
+                      color={checked ? brandColor : "#777"}
+                    />
+                    <Text style={{ color: "#fff", fontSize: 14, flex: 1 }} numberOfLines={1}>
+                      {st.name}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+              {!dashboard?.students.length ? (
+                <Text style={{ color: "#777", fontSize: 13 }}>Cadastre alunos para montar grupos.</Text>
+              ) : null}
+            </ScrollView>
 
             <View style={{ flexDirection: "row", gap: 10 }}>
               <TouchableOpacity
@@ -2446,7 +2511,7 @@ function TrainerAccountProfile({
                   backgroundColor: "#2c2c2e",
                   alignItems: "center",
                 }}
-                onPress={() => setCustomFilterModalVisible(false)}
+                onPress={closeGroupModal}
               >
                 <Text style={{ color: "#fff", fontWeight: "700" }}>Cancelar</Text>
               </TouchableOpacity>
@@ -2461,7 +2526,7 @@ function TrainerAccountProfile({
                 onPress={handleSaveCustomFilter}
               >
                 <Text style={{ color: "#fff", fontWeight: "800" }}>
-                  Salvar filtro
+                  Salvar grupo
                 </Text>
               </TouchableOpacity>
             </View>

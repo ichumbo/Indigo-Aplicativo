@@ -693,3 +693,14 @@ export async function getExerciseCatalogPage(query: ExerciseCatalogQuery): Promi
   return { items, page, limit, total, totalPages };
 }
 
+
+/** Resolve o exercício de um link do PDF (dragoncorp://exercise/<id ou nome>): id exato, depois nome. */
+export async function findExerciseByIdOrName(key: string): Promise<ExerciseItem | null> {
+  const wanted = (key || '').trim();
+  if (!wanted) return null;
+  const pool = [...SYSTEM_EXERCISES, ...(await getCustomExercises().catch(() => [] as ExerciseItem[]))];
+  const byId = pool.find((e) => e.id === wanted);
+  if (byId) return byId;
+  const norm = normalizeText(wanted);
+  return pool.find((e) => normalizeText(e.name) === norm) ?? null;
+}
