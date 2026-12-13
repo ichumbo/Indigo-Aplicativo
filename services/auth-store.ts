@@ -510,6 +510,14 @@ const TRAINER_ROUTES = new Set([
   "/training",
   "/training-details",
   "/weight-progress",
+  "/aerobic-protocols",
+  "/import-workout",
+  "/trainer-anamnesis",
+  "/trainer-attention",
+  "/student-anamnesis",
+  "/student-diet",
+  "/delete-account",
+  "/support",
 ]);
 
 const STUDENT_ROUTES = new Set([
@@ -533,6 +541,11 @@ const STUDENT_ROUTES = new Set([
   "/training-details",
   "/training-feedback",
   "/weight-progress",
+  "/student-anamnesis",
+  "/student-diet",
+  "/delete-account",
+  "/support",
+  "/movement-details",
 ]);
 
 /**
@@ -761,6 +774,8 @@ export function getDefaultPathForRole(role: AppRole) {
 export function getRouteRoles(pathname: string): AppRole[] {
   const route = normalizeRoutePath(pathname);
   if (isPublicRoute(route)) return [];
+  // link do exercício no PDF: personal e aluno abrem
+  if (route.startsWith("/exercise/")) return ["TRAINER", "STUDENT"];
   if (TRAINER_ROUTES.has(route) && STUDENT_ROUTES.has(route)) return ["TRAINER", "STUDENT"];
   if (TRAINER_ROUTES.has(route)) return ["TRAINER"];
   if (STUDENT_ROUTES.has(route)) return ["STUDENT"];

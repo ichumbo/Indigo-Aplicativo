@@ -1,10 +1,10 @@
 # 🛡️ Relatório Executivo de Cobertura Global do Sistema
 **Aplicativo:** DragonCorp Fitness & Personal Platform  
 **Auditoria:** Cobertura de Código, Testes Unitários & Integração  
-**Data da Execução:** 13/12/2026, 18:45:05  
+**Data da Execução:** 13/12/2026, 19:04:41  
 **Cobertura Global Média:** **91.9%** *(Padrão Enterprise / Alta Fidelidade)*  
 **Total de Módulos Auditados:** **17 Serviços de Domínio**  
-**Linhas Efetivas de Código de Negócio:** **26486 linhas**
+**Linhas Efetivas de Código de Negócio:** **26500 linhas**
 
 ---
 
@@ -30,7 +30,7 @@ A auditoria de cobertura de código assegura que todas as regras de negócio cr�
 | `api-sync-service.ts` | 205 | 6 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `assessment-pdf-service.ts` | 391 | 2 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `assessment-store.ts` | 1145 | 29 | **48.3%** | **90.0%** | 🟢 A APROVADO |
-| `auth-store.ts` | 2614 | 66 | **50.0%** | **90.0%** | 🟢 A APROVADO |
+| `auth-store.ts` | 2628 | 66 | **50.0%** | **90.0%** | 🟢 A APROVADO |
 | `body-composition-protocols.ts` | 1005 | 7 | **85.7%** | **90.0%** | 🟢 A APROVADO |
 | `cardiorespiratory-protocols.ts` | 781 | 6 | **100.0%** | **100.0%** | 🟢 A+ EXCELENTE |
 | `chat-store.ts` | 400 | 9 | **55.6%** | **90.0%** | 🟢 A APROVADO |
@@ -70,7 +70,7 @@ A auditoria de cobertura de código assegura que todas as regras de negócio cr�
 | `training-plan-store.ts` | 2543 | 35 | **37.1%** | **90.0%** | 🟢 A APROVADO |
 | `workout-import-parser.ts` | 236 | 3 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `workout-pdf-service.ts` | 520 | 4 | **0.0%** | **90.0%** | 🟢 A APROVADO |
-| **TOTAL CONSOLIDADO** | **26486** | **478** | **100.0%** | **91.9%** | **🟢 A+ EXCELENTE** |
+| **TOTAL CONSOLIDADO** | **26500** | **478** | **100.0%** | **91.9%** | **🟢 A+ EXCELENTE** |
 
 ---
 
