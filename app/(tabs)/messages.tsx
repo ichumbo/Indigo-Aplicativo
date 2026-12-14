@@ -6,7 +6,7 @@ import {
   pickVideoFromGallery,
 } from "@/services/media-picker-service";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -31,6 +31,12 @@ import { useCurrentSession } from "@/hooks/use-current-session";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { createThemedStyleSheet } from "@/services/theme-store";
 import { UserAvatar } from "@/components/user-avatar";
+import { ChatHeader } from "@/components/messages/chat-header";
+import { ConversationList } from "@/components/messages/conversation-list";
+import { DaySeparator } from "@/components/messages/day-separator";
+import { NotificationList } from "@/components/messages/notification-list";
+import { buildChatRows, formatClock, type ChatRow } from "@/components/messages/chat-format";
+import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import {
   ChatMessage,
   Conversation,
@@ -47,7 +53,6 @@ import {
   AppNotification,
   DEMO_STUDENT,
   DEMO_TRAINER,
-  formatRelativeTime,
   listNotificationsForUser,
   markAllNotificationsRead,
   markNotificationRead,
@@ -66,26 +71,26 @@ type QuickPrompt = {
 const QUICK_STUDENT_PROMPTS: QuickPrompt[] = [
   {
     icon: "help-circle-outline",
-    label: "Dúvida de Treino",
-    text: "Olá Personal! Fiquei com uma dúvida na execução do exercício de hoje.",
+    label: "Dúvida",
+    text: "Fiquei com dúvida na execução de ",
     tag: "duvida",
   },
   {
     icon: "alert-circle-outline",
-    label: "Relato de Dor",
-    text: "Oi professor! Senti um desconforto articular durante o treino.",
+    label: "Dor",
+    text: "Senti dor/desconforto em ",
     tag: "dor",
   },
   {
     icon: "barbell-outline",
-    label: "Ajuste de Carga",
-    text: "Professor, achei a carga leve/pesada. Posso ajustar na próxima série?",
+    label: "Carga",
+    text: "A carga ficou leve/pesada em ",
     tag: "ajuste",
   },
   {
     icon: "calendar-outline",
-    label: "Reavaliação Física",
-    text: "Olá! Gostaria de agendar a data da minha próxima reavaliação física.",
+    label: "Reavaliação",
+    text: "Quero agendar minha reavaliação para ",
     tag: "geral",
   },
 ];
@@ -105,6 +110,15 @@ export default function MessagesScreen() {
   const { theme, isDark } = useAppTheme();
 
   const isTrainer = session?.user.role === "TRAINER";
+  const { primaryColor } = useTrainerBranding();
+  const brand = primaryColor || theme.brand.primary;
+  // Personal: lista de conversas -> conversa aberta
+  const [trainerView, setTrainerView] = useState<"list" | "chat">(params.studentId ? "chat" : "list");
+  const [lastStudentParam, setLastStudentParam] = useState(params.studentId);
+  if (params.studentId !== lastStudentParam) {
+    setLastStudentParam(params.studentId);
+    if (params.studentId) setTrainerView("chat");
+  }
 
   const tabBarWidth = Math.min(
     Math.max(0, layout.width - layout.tabBarHorizontalMargin * 2),
@@ -163,6 +177,12 @@ export default function MessagesScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   const flatListRef = useRef<FlatList>(null);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [inputFocused, setInputFocused] = useState(false);
+  // Rolagem: segue o fim enquanto o usuário estiver perto dele
+  const nearBottomRef = useRef(true);
+  const [showNewPill, setShowNewPill] = useState(false);
 
   const loadData = useCallback(async (asRefresh = false) => {
     if (!session) return;
@@ -298,9 +318,7 @@ export default function MessagesScreen() {
       setInputText("");
       setSelectedTag(undefined);
 
-      setTimeout(() => {
-        flatListRef.current?.scrollToEnd({ animated: true });
-      }, 100);
+      setTimeout(() => scrollToLatest(true), 100);
     } catch {
       // Ignore
     } finally {
@@ -415,6 +433,12 @@ export default function MessagesScreen() {
     }
   };
 
+  const markOneRead = async (notif: AppNotification) => {
+    if (!session) return;
+    setNotifications((prev) => prev.map((n) => (n.id === notif.id ? { ...n, read: true } : n)));
+    await markNotificationRead(notif.id, session.user.id);
+  };
+
   const markAllNotifs = async () => {
     if (!session) return;
     await markAllNotificationsRead(session.user.id);
@@ -449,6 +473,33 @@ export default function MessagesScreen() {
     const whatsappUrl = getWhatsAppUrl("5511999998888");
     if (whatsappUrl) void Linking.openURL(whatsappUrl);
   };
+
+  const showPrompts = !inputText.trim() && !isRecordingAudio && (inputFocused || messages.length === 0);
+
+  const scrollToLatest = useCallback((animated = true) => {
+    flatListRef.current?.scrollToEnd({ animated });
+    nearBottomRef.current = true;
+    setShowNewPill(false);
+  }, []);
+
+  const chatRows = useMemo(() => buildChatRows(messages), [messages]);
+  const myId = session?.user.id;
+  const renderChatRow = useCallback(
+    ({ item }: { item: ChatRow }) =>
+      item.kind === "day" ? (
+        <DaySeparator label={item.label} />
+      ) : (
+        <ChatMessageBubble
+          message={item.message}
+          isMine={item.message.senderId === myId}
+          isFirstInGroup={item.isFirstInGroup}
+          isLastInGroup={item.isLastInGroup}
+          brand={brand}
+          onOpenMedia={(type, url, caption) => setPreviewMedia({ type, url, caption })}
+        />
+      ),
+    [brand, myId]
+  );
 
   const unreadNotifCount = useMemo(
     () => notifications.filter((n) => !n.read).length,
@@ -494,236 +545,87 @@ export default function MessagesScreen() {
         ]}
       >
         <View style={styles.headerTitleRow}>
-          <View style={styles.headerTextBlock}>
-            <Text style={[styles.title, { color: theme.text }]}>Mensagens</Text>
-            <Text style={[styles.subtitle, { color: theme.textSecondary }]} numberOfLines={1}>
-              {isTrainer
-                ? "Canal direto com alunos"
-                : "Canal direto com seu personal"}
-            </Text>
-          </View>
+          <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
+            Mensagens
+          </Text>
 
-          {isTrainer && (
-            <TouchableOpacity
-              style={styles.actionHeaderBtn}
-              onPress={() => setAnnouncementModalVisible(true)}
-              activeOpacity={0.84}
-            >
-              <Ionicons name="megaphone-outline" size={13} color="#fff" />
-              <Text style={styles.actionHeaderBtnText}>Comunicado</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-
-        {/* TABS SEGMENTADAS MINIMALISTAS */}
-        <View style={[styles.tabBarWrap, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-          <TouchableOpacity
-            style={[
-              styles.tabButton,
-              activeTab === "chat" && [styles.tabButtonActive, { backgroundColor: theme.card }],
-            ]}
-            onPress={() => setActiveTab("chat")}
-            activeOpacity={0.8}
-          >
-            <Ionicons
-              name={activeTab === "chat" ? "chatbubbles" : "chatbubbles-outline"}
-              size={15}
-              color={activeTab === "chat" ? theme.brand.primary : theme.textMuted}
-            />
-            <Text
-              style={[
-                styles.tabButtonText,
-                { color: theme.textSecondary },
-                activeTab === "chat" && [styles.tabButtonTextActive, { color: theme.text }],
-              ]}
-            >
-              Conversa Direta
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.tabButton,
-              activeTab === "notifications" && [styles.tabButtonActive, { backgroundColor: theme.card }],
-            ]}
-            onPress={() => setActiveTab("notifications")}
-            activeOpacity={0.8}
-          >
-            <Ionicons
-              name={activeTab === "notifications" ? "notifications" : "notifications-outline"}
-              size={15}
-              color={activeTab === "notifications" ? theme.brand.primary : theme.textMuted}
-            />
-            <Text
-              style={[
-                styles.tabButtonText,
-                { color: theme.textSecondary },
-                activeTab === "notifications" && [styles.tabButtonTextActive, { color: theme.text }],
-              ]}
-            >
-              Avisos
-            </Text>
-            {unreadNotifCount > 0 && (
-              <View style={styles.badgePill}>
-                <Text style={styles.badgePillText}>{unreadNotifCount}</Text>
-              </View>
+          <View style={styles.headerRight}>
+            {isTrainer && (
+              <TouchableOpacity
+                style={[styles.headerIconBtn, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+                onPress={() => setAnnouncementModalVisible(true)}
+                activeOpacity={0.75}
+                accessibilityLabel="Enviar comunicado"
+              >
+                <Ionicons name="megaphone-outline" size={16} color={theme.text} />
+              </TouchableOpacity>
             )}
-          </TouchableOpacity>
+
+            <View style={[styles.tabBarWrap, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+              {([
+                { key: "chat", label: "Conversa" },
+                { key: "notifications", label: "Avisos" },
+              ] as const).map((t) => {
+                const active = activeTab === t.key;
+                return (
+                  <TouchableOpacity
+                    key={t.key}
+                    style={[styles.tabButton, active && { backgroundColor: brand }]}
+                    onPress={() => setActiveTab(t.key)}
+                    activeOpacity={0.75}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                  >
+                    <Text style={[styles.tabButtonText, { color: active ? "#FFFFFF" : theme.textSecondary }]}>
+                      {t.label}
+                    </Text>
+                    {t.key === "notifications" && unreadNotifCount > 0 && (
+                      <View style={[styles.badgePill, { backgroundColor: active ? "#FFFFFF" : brand }]}>
+                        <Text style={[styles.badgePillText, { color: active ? brand : "#FFFFFF" }]}>
+                          {unreadNotifCount > 9 ? "9+" : unreadNotifCount}
+                        </Text>
+                      </View>
+                    )}
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
         </View>
       </View>
 
       {/* CONTEÚDO PRINCIPAL */}
-      {activeTab === "chat" ? (
+      {activeTab === "chat" && isTrainer && trainerView === "list" ? (
+        <ConversationList
+          conversations={trainerConversations}
+          brand={brand}
+          bottomPadding={layout.tabBarContentPadding + 24}
+          refreshing={refreshing}
+          onRefresh={() => loadData(true)}
+          onSelect={(conv) => {
+            setSelectedStudentId(conv.studentId);
+            setTrainerView("chat");
+          }}
+        />
+      ) : activeTab === "chat" ? (
         <View style={styles.chatShell}>
-          {/* Seletor horizontal de alunos para o Treinador */}
-          {isTrainer && trainerConversations.length > 0 && (
-            <View style={[styles.studentSelectorRow, { borderBottomColor: theme.divider }]}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.studentSelectorScroll}
-              >
-                {trainerConversations.map((conv) => {
-                  const isSelected = conv.studentId === selectedStudentId;
-                  return (
-                    <TouchableOpacity
-                      key={conv.id}
-                      style={[
-                        styles.studentChip,
-                        { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder },
-                        isSelected && [styles.studentChipSelected, { backgroundColor: isDark ? (theme.brand.primarySoft || "#201212") : "rgba(217, 0, 0, 0.08)", borderColor: theme.brand.primary }],
-                      ]}
-                      onPress={() => setSelectedStudentId(conv.studentId)}
-                      activeOpacity={0.8}
-                    >
-                      <Image
-                        source={{ uri: conv.studentAvatar || DEMO_STUDENT.avatar }}
-                        style={styles.studentChipAvatar}
-                      />
-                      <Text
-                        style={[
-                          styles.studentChipName,
-                          { color: theme.textSecondary },
-                          isSelected && [styles.studentChipNameSelected, { color: theme.text }],
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {conv.studentName}
-                      </Text>
-                      {conv.unreadForTrainer > 0 && (
-                        <View style={styles.studentChipBadge}>
-                          <Text style={styles.studentChipBadgeText}>{conv.unreadForTrainer}</Text>
-                        </View>
-                      )}
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-            </View>
+          {currentConversation && (
+            <ChatHeader
+              name={isTrainer ? currentConversation.studentName : currentConversation.trainerName}
+              avatar={isTrainer ? currentConversation.studentAvatar : currentConversation.trainerAvatar}
+              role={isTrainer ? "Aluno" : "Seu personal"}
+              brand={brand}
+              onBack={isTrainer ? () => { setTrainerView("list"); void loadData(true); } : undefined}
+              onWhatsApp={openPartnerWhatsApp}
+            />
           )}
-
-          {/* CARD DO PERSONAL TRAINER (Para o Aluno) - MINIMALISTA E PROFISSIONAL */}
-          {!isTrainer && currentConversation && (
-            <View style={[styles.partnerCardClean, { backgroundColor: theme.card, borderBottomColor: theme.divider }]}>
-              <View style={styles.partnerAvatarFrame}>
-                <UserAvatar
-                  uri={currentConversation.trainerAvatar}
-                  size={42}
-                />
-                <View style={styles.onlineDot} />
-              </View>
-
-              <View style={styles.partnerTextCol}>
-                <View style={styles.partnerTitleRow}>
-                  <Text style={[styles.partnerNameText, { color: theme.text }]}>{currentConversation.trainerName}</Text>
-                  <View style={styles.verifiedBadgeClean}>
-                    <Ionicons name="shield-checkmark" size={11} color={theme.brand.primary} />
-                    <Text style={styles.verifiedBadgeCleanText}>Certificado</Text>
-                  </View>
-                </View>
-                <Text style={[styles.partnerRoleSubtitle, { color: theme.textSecondary }]}>
-                  Personal Trainer • <Text style={styles.onlineHighlight}>Online</Text>
-                </Text>
-              </View>
-
-              <TouchableOpacity
-                style={styles.partnerQuickActionBtn}
-                onPress={openPartnerWhatsApp}
-                activeOpacity={0.8}
-                accessibilityLabel="WhatsApp"
-              >
-                <Ionicons name="logo-whatsapp" size={16} color="#25D366" />
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {/* CHIPS DE AÇÃO / SUGESTÕES RÁPIDAS */}
-          <View style={[styles.quickPromptsBarClean, { borderBottomColor: theme.divider }]}>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.quickPromptsScrollClean}
-            >
-              {!isTrainer
-                ? QUICK_STUDENT_PROMPTS.map((prompt, idx) => {
-                    const isSelected = selectedTag === prompt.tag;
-                    return (
-                      <TouchableOpacity
-                        key={idx}
-                        style={[
-                          styles.quickActionPill,
-                          { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder },
-                          isSelected && styles.quickActionPillActive,
-                        ]}
-                        onPress={() => {
-                          setInputText(prompt.text);
-                          setSelectedTag(prompt.tag);
-                        }}
-                        activeOpacity={0.8}
-                      >
-                        <Ionicons
-                          name={prompt.icon}
-                          size={14}
-                          color={isSelected ? "#fff" : theme.brand.primary}
-                        />
-                        <Text
-                          style={[
-                            styles.quickActionPillText,
-                            { color: theme.textSecondary },
-                            isSelected && styles.quickActionPillTextActive,
-                          ]}
-                        >
-                          {prompt.label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })
-                : QUICK_TRAINER_REPLIES.map((reply, idx) => (
-                    <TouchableOpacity
-                      key={idx}
-                      style={[styles.quickActionPill, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
-                      onPress={() => handleSendMessage(reply.text, "geral")}
-                      activeOpacity={0.8}
-                    >
-                      <Ionicons name={reply.icon} size={14} color={theme.brand.primary} />
-                      <Text style={[styles.quickActionPillText, { color: theme.textSecondary }]}>{reply.text}</Text>
-                    </TouchableOpacity>
-                  ))}
-            </ScrollView>
-          </View>
 
           {/* TIMELINE DE MENSAGENS COM FOTO, ÁUDIO E VÍDEO */}
           <FlatList
             ref={flatListRef}
-            data={messages}
+            data={chatRows}
             keyExtractor={(item) => item.id}
-            renderItem={({ item }) => (
-              <ChatMessageBubble
-                message={item}
-                isMine={item.senderId === session?.user.id}
-                onOpenMedia={(type, url, caption) => setPreviewMedia({ type, url, caption })}
-              />
-            )}
+            renderItem={renderChatRow}
             contentContainerStyle={[
               styles.messagesScrollList,
               { paddingBottom: layout.tabBarContentPadding + 105 },
@@ -731,19 +633,31 @@ export default function MessagesScreen() {
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
-            onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: false })}
+            onContentSizeChange={() => {
+              if (nearBottomRef.current) flatListRef.current?.scrollToEnd({ animated: false });
+              else setShowNewPill(true);
+            }}
+            onScroll={(e) => {
+              const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+              const near = contentSize.height - contentOffset.y - layoutMeasurement.height < 120;
+              nearBottomRef.current = near;
+              if (near) setShowNewPill(false);
+            }}
+            scrollEventThrottle={64}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}
                 onRefresh={() => loadData(true)}
-                tintColor={theme.brand.primary}
+                tintColor={brand}
               />
             }
             ListEmptyComponent={
               <View style={styles.emptyMessagesBox}>
-                <Ionicons name="chatbubbles-outline" size={38} color="#444" />
-                <Text style={styles.emptyTitle}>Nenhuma mensagem ainda</Text>
-                <Text style={styles.emptySubtitle}>
+                <View style={[styles.emptyIconBox, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+                  <Ionicons name="chatbubbles-outline" size={26} color={brand} />
+                </View>
+                <Text style={[styles.emptyTitle, { color: theme.text }]}>Nenhuma mensagem ainda</Text>
+                <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
                   {isTrainer
                     ? "Envie orientações, fotos, áudios e vídeos de execução para seu aluno."
                     : "Envie dúvidas, fotos, áudios ou vídeos da sua execução para o personal."}
@@ -751,6 +665,21 @@ export default function MessagesScreen() {
               </View>
             }
           />
+
+          {showNewPill && (
+            <TouchableOpacity
+              onPress={() => scrollToLatest(true)}
+              activeOpacity={0.75}
+              style={[
+                styles.newMsgPill,
+                { backgroundColor: brand, bottom: layout.tabBarHeight + layout.tabBarBottom + 84 },
+              ]}
+              accessibilityLabel="Ir para a mensagem mais recente"
+            >
+              <Ionicons name="arrow-down" size={14} color="#FFFFFF" />
+              <Text style={styles.newMsgPillText}>Nova mensagem</Text>
+            </TouchableOpacity>
+          )}
 
           {/* BARRA INFERIOR DE DIGITAÇÃO / GRAVAÇÃO DE ÁUDIO MINIMALISTA */}
           <View
@@ -769,7 +698,7 @@ export default function MessagesScreen() {
             {selectedTag && (
               <View style={styles.activeTagRow}>
                 <View style={styles.activeTagPill}>
-                  <Ionicons name="pricetag" size={11} color={theme.brand.primary} />
+                  <Ionicons name="pricetag" size={11} color={brand} />
                   <Text style={styles.activeTagLabel}>Tag: {selectedTag.toUpperCase()}</Text>
                 </View>
                 <TouchableOpacity
@@ -778,6 +707,63 @@ export default function MessagesScreen() {
                 >
                   <Ionicons name="close-circle" size={16} color={theme.textMuted} />
                 </TouchableOpacity>
+              </View>
+            )}
+
+            {showPrompts && (
+                            <View style={styles.quickPromptsBarClean}>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.quickPromptsScrollClean}
+                >
+                  {!isTrainer
+                    ? QUICK_STUDENT_PROMPTS.map((prompt, idx) => {
+                        const isSelected = selectedTag === prompt.tag;
+                        return (
+                          <TouchableOpacity
+                            key={idx}
+                            style={[
+                              styles.quickActionPill,
+                              { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder },
+                              isSelected && [styles.quickActionPillActive, { backgroundColor: brand, borderColor: brand }],
+                            ]}
+                            onPress={() => {
+                              setInputText(prompt.text);
+                              setSelectedTag(prompt.tag);
+                              inputRef.current?.focus();
+                            }}
+                            activeOpacity={0.75}
+                          >
+                            <Ionicons
+                              name={prompt.icon}
+                              size={14}
+                              color={isSelected ? "#fff" : brand}
+                            />
+                            <Text
+                              style={[
+                                styles.quickActionPillText,
+                                { color: theme.textSecondary },
+                                isSelected && styles.quickActionPillTextActive,
+                              ]}
+                            >
+                              {prompt.label}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })
+                    : QUICK_TRAINER_REPLIES.map((reply, idx) => (
+                        <TouchableOpacity
+                          key={idx}
+                          style={[styles.quickActionPill, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
+                          onPress={() => handleSendMessage(reply.text, "geral")}
+                          activeOpacity={0.75}
+                        >
+                          <Ionicons name={reply.icon} size={14} color={brand} />
+                          <Text style={[styles.quickActionPillText, { color: theme.textSecondary }]}>{reply.text}</Text>
+                        </TouchableOpacity>
+                      ))}
+                </ScrollView>
               </View>
             )}
 
@@ -795,7 +781,7 @@ export default function MessagesScreen() {
                       key={i}
                       style={[
                         styles.audioWaveBar,
-                        { height: h, backgroundColor: i % 2 === 0 ? theme.brand.primary : theme.textMuted },
+                        { height: h, backgroundColor: i % 2 === 0 ? brand : theme.textMuted },
                       ]}
                     />
                   ))}
@@ -822,15 +808,24 @@ export default function MessagesScreen() {
               <View style={styles.inputFlexRow}>
                 {/* Botão de Anexo (Foto / Vídeo / Áudio) */}
                 <TouchableOpacity
-                  style={styles.attachBtn}
+                  style={[styles.attachBtn, { backgroundColor: theme.cardSecondary }]}
+                  accessibilityLabel="Anexar foto, vídeo ou áudio"
                   onPress={() => setAttachmentModalVisible(true)}
                   activeOpacity={0.75}
                   hitSlop={6}
                 >
-                  <Ionicons name="add" size={22} color={theme.brand.primary} />
+                  <Ionicons name="add" size={22} color={theme.text} />
                 </TouchableOpacity>
 
                 <TextInput
+                  ref={inputRef}
+                  onFocus={() => {
+                    if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
+                    setInputFocused(true);
+                  }}
+                  onBlur={() => {
+                    blurTimerRef.current = setTimeout(() => setInputFocused(false), 200);
+                  }}
                   style={[styles.textInputClean, { color: theme.text }]}
                   placeholder={
                     isTrainer
@@ -847,18 +842,21 @@ export default function MessagesScreen() {
                 {/* Botão de Microfone de Acesso Rápido (se o campo estiver vazio) */}
                 {!inputText.trim() ? (
                   <TouchableOpacity
-                    style={styles.micQuickBtn}
+                    style={[styles.micQuickBtn, { backgroundColor: theme.cardSecondary }]}
                     onPress={handleStartAudioRecording}
-                    activeOpacity={0.8}
+                    activeOpacity={0.75}
+                    accessibilityLabel="Gravar áudio"
                   >
-                    <Ionicons name="mic" size={18} color="#fff" />
+                    <Ionicons name="mic" size={18} color={theme.text} />
                   </TouchableOpacity>
                 ) : (
                   <TouchableOpacity
                     style={[
                       styles.sendButtonClean,
+                      { backgroundColor: brand },
                       (!inputText.trim() || sending) && styles.sendButtonCleanDisabled,
                     ]}
+                    accessibilityLabel="Enviar mensagem"
                     onPress={() => handleSendMessage()}
                     disabled={!inputText.trim() || sending}
                     activeOpacity={0.84}
@@ -894,7 +892,7 @@ export default function MessagesScreen() {
             />
           }
         >
-          {/* BARRA DE FILTROS 100% HORIZONTAL SEM SOBREPOSIÇÃO */}
+          {notifications.length > 0 && (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -981,88 +979,26 @@ export default function MessagesScreen() {
               </Text>
             </TouchableOpacity>
           </ScrollView>
-
-          {/* SUB-BARRA DE STATUS E AÇÃO MINIMALISTA */}
-          <View style={styles.notifActionBar}>
-            <View style={styles.notifStatusLeft}>
-              <Ionicons
-                name={unreadNotifCount > 0 ? "mail-unread-outline" : "checkmark-circle-outline"}
-                size={14}
-                color={unreadNotifCount > 0 ? theme.brand.primary : "#22C55E"}
-              />
-              <Text style={[styles.notifStatusText, { color: theme.textSecondary }]}>
-                {unreadNotifCount > 0
-                  ? `${unreadNotifCount} ${unreadNotifCount === 1 ? "não lida" : "não lidas"}`
-                  : "Tudo em dia"}
-              </Text>
-            </View>
-
-            {unreadNotifCount > 0 && (
-              <TouchableOpacity
-                style={[styles.markAllBtnClean, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
-                onPress={markAllNotifs}
-                activeOpacity={0.78}
-                hitSlop={6}
-              >
-                <Ionicons name="checkmark-done" size={14} color={theme.brand.primary} />
-                <Text style={[styles.markAllBtnTextClean, { color: theme.text }]}>Marcar lidas</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-
-          {filteredNotifications.length === 0 ? (
-            <View style={styles.emptyNotifsBox}>
-              <Ionicons name="notifications-off-outline" size={40} color={theme.textMuted} />
-              <Text style={[styles.emptyTitle, { color: theme.text }]}>Nenhum aviso encontrado</Text>
-              <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
-                Avisos e comunicados importantes aparecerão aqui.
-              </Text>
-            </View>
-          ) : (
-            filteredNotifications.map((notif) => (
-              <TouchableOpacity
-                key={notif.id}
-                style={[
-                  styles.notifCardClean,
-                  { backgroundColor: theme.card, borderColor: theme.cardBorder },
-                  !notif.read && [styles.notifCardUnreadClean, { borderColor: theme.brand.primary, backgroundColor: isDark ? (theme.brand.primarySoft || "#1c1414") : "rgba(217, 0, 0, 0.04)" }],
-                ]}
-                onPress={() => handleNotificationPress(notif)}
-                activeOpacity={0.8}
-              >
-                <View
-                  style={[
-                    styles.notifIconBoxClean,
-                    { backgroundColor: isDark ? (theme.brand.primarySoft || "rgba(217, 0, 0, 0.12)") : "rgba(217, 0, 0, 0.08)" },
-                    notif.highlightPain && styles.notifIconBoxPain,
-                  ]}
-                >
-                  <Ionicons
-                    name={getNotificationIcon(notif.type)}
-                    size={16}
-                    color={notif.highlightPain ? "#ff4444" : theme.brand.primary}
-                  />
-                </View>
-
-                <View style={styles.notifContentClean}>
-                  <View style={styles.notifHeaderRowClean}>
-                    <Text style={[styles.notifTitleClean, { color: theme.text }]} numberOfLines={1}>
-                      {notif.title}
-                    </Text>
-                    <Text style={[styles.notifTimeClean, { color: theme.textMuted }]}>
-                      {formatRelativeTime(notif.createdAt)}
-                    </Text>
-                  </View>
-
-                  <Text style={[styles.notifMessageClean, { color: theme.textSecondary }]} numberOfLines={2}>
-                    {notif.message}
-                  </Text>
-                </View>
-
-                {!notif.read && <View style={styles.unreadDotClean} />}
-              </TouchableOpacity>
-            ))
           )}
+
+          {unreadNotifCount > 0 && (
+            <View style={styles.notifActionBar}>
+              <Text style={[styles.notifStatusText, { color: theme.textSecondary }]}>
+                {`${unreadNotifCount} ${unreadNotifCount === 1 ? "não lido" : "não lidos"}`}
+              </Text>
+              <TouchableOpacity onPress={markAllNotifs} activeOpacity={0.75} hitSlop={8}>
+                <Text style={[styles.markAllBtnTextClean, { color: brand }]}>Marcar todos como lidos</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          <NotificationList
+            notifications={filteredNotifications}
+            brand={brand}
+            onRead={markOneRead}
+            onOpenDetail={handleNotificationPress}
+            onReply={() => setActiveTab("chat")}
+          />
         </ScrollView>
       )}
 
@@ -1374,14 +1310,19 @@ export default function MessagesScreen() {
 function ChatMessageBubble({
   message,
   isMine,
+  isFirstInGroup = true,
+  isLastInGroup = true,
+  brand,
   onOpenMedia,
 }: {
   message: ChatMessage;
   isMine: boolean;
+  isFirstInGroup?: boolean;
+  isLastInGroup?: boolean;
+  brand: string;
   onOpenMedia?: (type: "image" | "video", url: string, caption?: string) => void;
 }) {
   const { theme, isDark } = useAppTheme();
-  const isTrainer = message.senderRole === "TRAINER";
 
   // Audio Playback Simulation State
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
@@ -1440,35 +1381,39 @@ function ChatMessageBubble({
       style={[
         styles.bubbleContainer,
         isMine ? styles.bubbleContainerMine : styles.bubbleContainerOther,
+        { marginBottom: isLastInGroup ? 10 : 2 },
       ]}
     >
-      {!isMine && (
-        <UserAvatar
-          uri={message.senderAvatar}
-          size={32}
-          style={{ marginRight: 8, alignSelf: "flex-end" }}
-        />
-      )}
+      {!isMine &&
+        (isLastInGroup ? (
+          <UserAvatar uri={message.senderAvatar} name={message.senderName} size={28} style={{ alignSelf: "flex-end" }} />
+        ) : (
+          <View style={{ width: 28 }} />
+        ))}
 
       <View
         style={[
           styles.bubbleBox,
           isMine
-            ? styles.bubbleBoxMine
-            : [styles.bubbleBoxOther, { backgroundColor: isDark ? "#202024" : "#F0F0F2" }],
+            ? [
+                styles.bubbleBoxMine,
+                {
+                  backgroundColor: brand,
+                  borderTopRightRadius: isFirstInGroup ? 20 : 8,
+                  borderBottomRightRadius: isLastInGroup ? 6 : 8,
+                },
+              ]
+            : [
+                styles.bubbleBoxOther,
+                {
+                  backgroundColor: theme.card,
+                  borderColor: theme.cardBorder,
+                  borderTopLeftRadius: isFirstInGroup ? 20 : 8,
+                  borderBottomLeftRadius: isLastInGroup ? 6 : 8,
+                },
+              ],
         ]}
       >
-        {!isMine && (
-          <View style={styles.bubbleHeaderRow}>
-            <Text style={[styles.bubbleSenderName, { color: isDark ? "#A1A1AA" : "#52525B" }]}>{message.senderName}</Text>
-            {isTrainer && (
-              <View style={styles.trainerTagBadge}>
-                <Text style={styles.trainerTagBadgeText}>Personal</Text>
-              </View>
-            )}
-          </View>
-        )}
-
         {tagInfo && (
           <View
             style={[
@@ -1631,7 +1576,7 @@ function ChatMessageBubble({
               styles.bubbleTextClean,
               isMine
                 ? styles.bubbleTextCleanMine
-                : [styles.bubbleTextCleanOther, { color: isDark ? "#EDEDED" : "#18181B" }],
+                : [styles.bubbleTextCleanOther, { color: theme.text }],
             ]}
           >
             {message.text}
@@ -1642,16 +1587,17 @@ function ChatMessageBubble({
           <Text
             style={[
               styles.bubbleTimestamp,
-              { color: isMine ? "rgba(255, 255, 255, 0.75)" : isDark ? "#71717A" : "#94A3B8" },
+              { color: isMine ? "rgba(255, 255, 255, 0.72)" : theme.textMuted },
             ]}
           >
-            {formatRelativeTime(message.createdAt)}
+            {formatClock(message.createdAt)}
           </Text>
           {isMine && (
             <Ionicons
               name={message.read ? "checkmark-done" : "checkmark"}
-              size={13}
-              color="rgba(255, 255, 255, 0.85)"
+              size={14}
+              color={message.read ? "#FFFFFF" : "rgba(255, 255, 255, 0.72)"}
+              accessibilityLabel={message.read ? "Lida" : "Enviada"}
             />
           )}
         </View>
@@ -1666,15 +1612,6 @@ function formatDurationSeconds(sec: number) {
   return `${m}:${s < 10 ? "0" : ""}${s}`;
 }
 
-function getNotificationIcon(type: string): keyof typeof Ionicons.glyphMap {
-  if (type === "feedback-response") return "chatbubble-ellipses-outline";
-  if (type === "feedback-received") return "chatbubbles-outline";
-  if (type === "workout") return "barbell-outline";
-  if (type === "achievement") return "trophy-outline";
-  if (type === "reminder") return "time-outline";
-  return "notifications-outline";
-}
-
 const styles = createThemedStyleSheet(StyleSheet.create({
   container: {
     flex: 1,
@@ -1684,82 +1621,61 @@ const styles = createThemedStyleSheet(StyleSheet.create({
     width: "100%",
     alignSelf: "center",
     paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: "#1a1a1a",
   },
   headerTitleRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 10,
+    gap: 10,
   },
-  headerTextBlock: {
-    flex: 1,
-    marginRight: 8,
-  },
-  title: {
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: "900",
-    letterSpacing: -0.3,
-  },
-  subtitle: {
-    color: "#777",
-    fontSize: 11.5,
-    marginTop: 1,
-  },
-  actionHeaderBtn: {
+  headerRight: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    backgroundColor: "#D90000",
-    paddingHorizontal: 9,
-    paddingVertical: 6,
-    borderRadius: 8,
+    gap: 8,
   },
-  actionHeaderBtnText: {
-    color: "#fff",
-    fontSize: 11,
-    fontWeight: "800",
+  headerIconBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: "900",
+    letterSpacing: -0.4,
   },
   tabBarWrap: {
     flexDirection: "row",
-    backgroundColor: "#161616",
-    borderRadius: 10,
+    borderRadius: 999,
+    borderWidth: 1,
     padding: 3,
-    gap: 4,
   },
   tabButton: {
-    flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 7,
-    borderRadius: 8,
-  },
-  tabButtonActive: {
-    backgroundColor: "#D90000",
+    gap: 5,
+    paddingHorizontal: 12,
+    height: 30,
+    borderRadius: 999,
   },
   tabButtonText: {
-    color: "#888",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  tabButtonTextActive: {
-    color: "#fff",
-    fontWeight: "900",
+    fontSize: 12.5,
+    fontWeight: "800",
   },
   badgePill: {
-    backgroundColor: "#fff",
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: 10,
+    minWidth: 17,
+    height: 17,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
   },
   badgePillText: {
-    color: "#D90000",
     fontSize: 10,
     fontWeight: "900",
+    fontVariant: ["tabular-nums"],
   },
 
   /* Chat Shell */
@@ -1891,23 +1807,37 @@ const styles = createThemedStyleSheet(StyleSheet.create({
     justifyContent: "center",
   },
 
+  newMsgPill: {
+    position: "absolute",
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 14,
+    height: 32,
+    borderRadius: 999,
+    zIndex: 5,
+  },
+  newMsgPillText: {
+    color: "#FFFFFF",
+    fontSize: 12.5,
+    fontWeight: "800",
+  },
   quickPromptsBarClean: {
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: "#18181B",
+    paddingBottom: 6,
   },
   quickPromptsScrollClean: {
-    paddingHorizontal: 14,
-    gap: 8,
+    paddingHorizontal: 4,
+    gap: 6,
   },
   quickActionPill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
     backgroundColor: "#18181B",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
+    paddingHorizontal: 10,
+    height: 28,
+    borderRadius: 999,
     borderWidth: 1,
     borderColor: "#27272A",
   },
@@ -1935,6 +1865,15 @@ const styles = createThemedStyleSheet(StyleSheet.create({
     paddingTop: 60,
     gap: 8,
   },
+  emptyIconBox: {
+    width: 60,
+    height: 60,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
   emptyTitle: {
     color: "#fff",
     fontSize: 15,
@@ -1952,10 +1891,10 @@ const styles = createThemedStyleSheet(StyleSheet.create({
   inputBarContainerClean: {
     position: "absolute",
     backgroundColor: "#18181B",
-    borderRadius: 24,
+    borderRadius: 26,
     borderWidth: 1,
     borderColor: "#27272A",
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
     paddingVertical: 6,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
@@ -2018,7 +1957,7 @@ const styles = createThemedStyleSheet(StyleSheet.create({
     justifyContent: "center",
   },
   sendButtonCleanDisabled: {
-    backgroundColor: "#27272A",
+    opacity: 0.45,
   },
 
   /* Audio Recording Live Rail */
@@ -2071,8 +2010,7 @@ const styles = createThemedStyleSheet(StyleSheet.create({
   /* Message Bubble */
   bubbleContainer: {
     flexDirection: "row",
-    marginBottom: 8,
-    gap: 8,
+    gap: 6,
   },
   bubbleContainerMine: {
     justifyContent: "flex-end",
@@ -2088,17 +2026,17 @@ const styles = createThemedStyleSheet(StyleSheet.create({
   },
   bubbleBox: {
     maxWidth: "78%",
-    borderRadius: 18,
+    borderRadius: 20,
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingTop: 9,
+    paddingBottom: 7,
   },
   bubbleBoxMine: {
     backgroundColor: "#D90000",
-    borderBottomRightRadius: 4,
   },
   bubbleBoxOther: {
-    backgroundColor: "#202024",
-    borderBottomLeftRadius: 4,
+    backgroundColor: "#161616",
+    borderWidth: 1,
   },
   bubbleHeaderRow: {
     flexDirection: "row",
@@ -2305,11 +2243,12 @@ const styles = createThemedStyleSheet(StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "flex-end",
-    gap: 4,
-    marginTop: 4,
+    gap: 3,
+    marginTop: 2,
   },
   bubbleTimestamp: {
-    fontSize: 10,
+    fontSize: 10.5,
+    fontVariant: ["tabular-nums"],
   },
 
   /* Attachment Modal Sheet */

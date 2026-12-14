@@ -1251,7 +1251,12 @@ export default function TrainingScreen() {
         ) : null}
 
         <View style={styles.calendarHeader}>
-          <Text style={[styles.monthText, { color: theme.text }]}>{formatMonth(selectedDate)}</Text>
+          <Text style={[styles.monthText, { color: theme.text }]}>
+            {(() => {
+              const d = new Date(`${selectedDate}T12:00:00`);
+              return `${monthLabels[d.getMonth()]}' ${String(d.getDate()).padStart(2, "0")}`;
+            })()}
+          </Text>
           <TouchableOpacity onPress={() => setShowCalendar((value) => !value)}>
             <Ionicons name={showCalendar ? "calendar" : "calendar-outline"} size={20} color={brandColor} />
           </TouchableOpacity>
@@ -1354,8 +1359,6 @@ export default function TrainingScreen() {
         {selectedDate !== localDateKey(new Date()) ? (
           (() => {
             const done = executionsByDate[selectedDate]?.[0];
-            const label = new Date(`${selectedDate}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" });
-            const doneExercises = done ? new Set(done.sets.map((set) => set.exerciseId)).size : 0;
             return (
               <View style={[styles.dayRecap, { backgroundColor: theme.card, borderColor: done ? brandColor : theme.cardBorder }]}>
                 <View style={[styles.dayRecapIcon, { backgroundColor: done ? `${brandColor}1F` : theme.cardSecondary }]}>
@@ -1366,9 +1369,7 @@ export default function TrainingScreen() {
                     {done ? done.snapshot?.name || "Treino realizado" : "Nenhum treino registrado"}
                   </Text>
                   <Text style={[styles.dayRecapText, { color: theme.textSecondary }]} numberOfLines={1}>
-                    {done
-                      ? `${label} · ${doneExercises}/${done.snapshot?.exercises.length ?? doneExercises} exercícios${done.durationMinutes ? ` · ${done.durationMinutes} min` : ""}`
-                      : `${label}${plannedSessionIdsForDate(selectedDate).length ? " · treino planejado abaixo" : ""}`}
+                    {done ? "Treino feito" : plannedSessionIdsForDate(selectedDate).length ? "Treino planejado" : "Dia livre"}
                   </Text>
                 </View>
                 <TouchableOpacity onPress={() => selectDate(localDateKey(new Date()))} hitSlop={8} accessibilityLabel="Voltar para hoje">
@@ -1458,10 +1459,12 @@ export default function TrainingScreen() {
           </Text>
 
           <View style={styles.wkStatusRow}>
-            <View style={[styles.wkStatus, { backgroundColor: `${brandColor}1F` }]}>
-              <View style={[styles.wkStatusDot, { backgroundColor: brandColor }]} />
-              <Text style={[styles.wkStatusText, { color: brandColor }]}>{getTrainingSessionStatusLabel(effectiveStatus)}</Text>
-            </View>
+            <Ionicons
+              name={access.canStart ? "lock-open-outline" : "lock-closed-outline"}
+              size={16}
+              color={access.canStart ? theme.textSecondary : brandColor}
+              accessibilityLabel={access.canStart ? "Treino liberado" : "Treino bloqueado"}
+            />
             <Text style={[styles.wkWhen, { color: theme.textSecondary }]} numberOfLines={1}>
               {lastExecution ? `Última: ${formatTrainingDateTime(lastExecution.startedAt)}` : formatTrainingDate(selectedVersion.validFrom)}
             </Text>
@@ -2689,7 +2692,7 @@ const styles = StyleSheet.create({
   wkAvatar: { borderWidth: 1.5 },
   wkTrainer: { flex: 1, fontSize: 13, fontWeight: "600" },
   wkTitle: { fontSize: 21, lineHeight: 26, fontWeight: "800", letterSpacing: -0.3, marginTop: 14 },
-  wkStatusRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10 },
+  wkStatusRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 },
   wkStatus: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 5, paddingHorizontal: 10, borderRadius: 999 },
   wkStatusDot: { width: 6, height: 6, borderRadius: 3 },
   wkStatusText: { fontSize: 12, fontWeight: "800" },
@@ -2809,12 +2812,12 @@ const styles = StyleSheet.create({
   alertCard: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 10, marginTop: 12,
     backgroundColor: "#1c1c1c",
-    borderRadius: 12,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: "#2a2a2a",
-    padding: 12,
+    padding: 14,
     marginBottom: 10,
   },
   alertText: {

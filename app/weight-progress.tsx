@@ -1,10 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
-  Dimensions,
   Modal,
   ScrollView,
   StatusBar,
@@ -14,11 +13,17 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import Svg, { Circle, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 
 import { useResponsiveLayout } from "@/constants/responsive";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
+import { HomeReveal } from "@/components/home-motion";
+import { WeightChartCard } from "@/components/weight/WeightChartCard";
+import { WeightGoalGrid } from "@/components/weight/WeightGoalGrid";
+import { WeightHero } from "@/components/weight/WeightHero";
+import { WeightTimeline } from "@/components/weight/WeightTimeline";
+import { fmtKg } from "@/components/weight/types";
+import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 
 const STORAGE_KEY = "@dragoncorp/weight_progress_store/v2";
 
@@ -56,6 +61,8 @@ export default function WeightProgressScreen() {
   const router = useRouter();
   const layout = useResponsiveLayout();
   const { theme, isDark } = useAppTheme();
+  const { primaryColor } = useTrainerBranding();
+  const accent = primaryColor || theme.primary;
 
   const [records, setRecords] = useState<WeightRecord[]>(DEFAULT_RECORDS);
   const [goalConfig, setGoalConfig] = useState<WeightGoalConfig>(DEFAULT_GOAL);
@@ -188,10 +195,6 @@ export default function WeightProgressScreen() {
     return records;
   }, [records, selectedPeriod]);
 
-  const selectedRecord = selectedPointIndex !== null && chartData[selectedPointIndex]
-    ? chartData[selectedPointIndex]
-    : chartData[chartData.length - 1];
-
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
@@ -229,337 +232,54 @@ export default function WeightProgressScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="always"
       >
-        {/* CARDS DE ESTATÍSTICA (KPI) - SEM QUEBRA DE LINHA */}
-        <View style={styles.kpiRow}>
-          {/* PESO ATUAL */}
-          <View style={[styles.kpiCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-            <Text style={[styles.kpiLabel, { color: theme.textMuted }]}>PESO ATUAL</Text>
-            <View style={styles.kpiValueRow}>
-              <Text style={[styles.kpiValueNumber, { color: theme.text }]}>{currentWeight.toFixed(1)}</Text>
-              <Text style={[styles.kpiValueUnit, { color: theme.textSecondary }]}>kg</Text>
-            </View>
-            <View style={[styles.kpiBadgeNeutral, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder, borderWidth: 1 }]}>
-              <Ionicons name="pulse" size={11} color={theme.textMuted} />
-              <Text style={[styles.kpiBadgeNeutralText, { color: theme.textSecondary }]}>Registrado</Text>
-            </View>
-          </View>
-
-          {/* META */}
-          <View style={[styles.kpiCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-            <Text style={[styles.kpiLabel, { color: theme.textMuted }]}>META</Text>
-            <View style={styles.kpiValueRow}>
-              <Text style={[styles.kpiValueNumber, { color: theme.text }]}>{targetWeight.toFixed(1)}</Text>
-              <Text style={[styles.kpiValueUnit, { color: theme.textSecondary }]}>kg</Text>
-            </View>
-            <View style={styles.kpiBadgeRed}>
-              <Ionicons name="flag" size={11} color="#D90000" />
-              <Text style={styles.kpiBadgeRedText}>Alvo</Text>
-            </View>
-          </View>
-
-          {/* ELIMINADOS */}
-          <View style={[styles.kpiCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-            <Text style={[styles.kpiLabel, { color: theme.textMuted }]}>ELIMINADOS</Text>
-            <View style={styles.kpiValueRow}>
-              <Text style={[styles.kpiValueNumber, styles.kpiValueGreen]}>
-                -{totalLost.toFixed(1)}
-              </Text>
-              <Text style={[styles.kpiValueUnit, styles.kpiValueGreen]}>kg</Text>
-            </View>
-            <View style={styles.kpiBadgeGreen}>
-              <Ionicons name="trending-down" size={11} color="#10b981" />
-              <Text style={styles.kpiBadgeGreenText}>{progressPercentage}%</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* PROGRESSO DA META - MINIMALISTA, SEM GRADIENTE */}
-        <View style={[styles.progressCardClean, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <View style={styles.progressCardTop}>
-            <View style={styles.progressTitleGroup}>
-              <View style={styles.targetIconBox}>
-                <Ionicons name="flame" size={18} color="#D90000" />
-              </View>
-              <View>
-                <Text style={[styles.progressMainTitle, { color: theme.text }]}>Progresso da Meta</Text>
-                <Text style={[styles.progressSubtitle, { color: theme.textSecondary }]}>
-                  Faltam <Text style={[styles.whiteHighlight, { color: theme.text }]}>{remainingWeight.toFixed(1)} kg</Text> para atingir o objetivo
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.percentageBadge}>
-              <Text style={styles.percentageBadgeText}>{progressPercentage}%</Text>
-            </View>
-          </View>
-
-          {/* BARRA DE PROGRESSO SLIM */}
-          <View style={[styles.progressBarTrack, { backgroundColor: theme.cardSecondary }]}>
-            <View
-              style={[
-                styles.progressBarFill,
-                { width: `${Math.min(100, Math.max(4, progressPercentage))}%` },
-              ]}
-            />
-          </View>
-
-          {/* MARCOS INÍCIO -> ATUAL -> META */}
-          <View style={styles.milestonesRow}>
-            <View style={styles.milestoneItem}>
-              <View style={[styles.milestoneDot, { backgroundColor: theme.textMuted }]} />
-              <Text style={[styles.milestoneLabel, { color: theme.textSecondary }]}>Início ({initialWeight.toFixed(1)}kg)</Text>
-            </View>
-
-            <View style={[styles.milestoneItem, { alignItems: "center" }]}>
-              <View style={[styles.milestoneDot, styles.milestoneDotActive]} />
-              <Text style={[styles.milestoneLabel, styles.milestoneLabelActive]}>
-                Atual ({currentWeight.toFixed(1)}kg)
-              </Text>
-            </View>
-
-            <View style={[styles.milestoneItem, { alignItems: "flex-end" }]}>
-              <View style={[styles.milestoneDot, styles.milestoneDotGoal, { backgroundColor: isDark ? "#fff" : theme.text }]} />
-              <Text style={[styles.milestoneLabel, { color: theme.textSecondary }]}>Meta ({targetWeight.toFixed(1)}kg)</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* SELETOR DE PERÍODO */}
-        <View style={styles.sectionHeaderRow}>
-          <Text style={[styles.sectionHeading, { color: theme.text }]}>Evolução no Tempo</Text>
-          <View style={[styles.periodPillContainer, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-            {PERIOD_OPTIONS.map((period) => {
-              const active = selectedPeriod === period;
-              return (
-                <TouchableOpacity
-                  key={period}
-                  style={[styles.periodPill, active && styles.periodPillActive]}
-                  onPress={() => setSelectedPeriod(period)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={[styles.periodPillText, { color: theme.textSecondary }, active && styles.periodPillTextActive]}>
-                    {period}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </View>
-
-        {/* GRÁFICO MINIMALISTA SVG */}
-        <View style={[styles.chartWrapperCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          {selectedRecord && (
-            <View style={[styles.chartSelectedInfo, { borderBottomColor: theme.divider }]}>
-              <View style={styles.chartSelectedLeft}>
-                <Text style={[styles.chartSelectedWeight, { color: theme.text }]}>{selectedRecord.weight.toFixed(1)} kg</Text>
-                <Text style={[styles.chartSelectedDate, { color: theme.textSecondary }]}>{selectedRecord.fullDate}</Text>
-              </View>
-              {selectedRecord.note ? (
-                <View style={styles.chartSelectedNoteBadge}>
-                  <Ionicons name="bookmark-outline" size={12} color="#D90000" />
-                  <Text style={styles.chartSelectedNoteText} numberOfLines={1}>
-                    {selectedRecord.note}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-          )}
-
-          <MinimalistSvgChart
-            data={chartData}
-            selectedIndex={selectedPointIndex}
-            onSelectPoint={(idx) => setSelectedPointIndex(idx)}
-            goalWeight={targetWeight}
+        <HomeReveal index={0}>
+          <WeightHero
+            accent={accent}
+            current={currentWeight}
+            start={initialWeight}
+            goal={targetWeight}
+            progress={progressPercentage}
+            remaining={remainingWeight}
+            lastDate={records.length ? records[records.length - 1].fullDate : undefined}
+            onRegister={() => setAddModalVisible(true)}
           />
-        </View>
+        </HomeReveal>
 
-        {/* HISTÓRICO DE PESAGENS DETALHADO */}
-        <View style={styles.historySectionHeader}>
-          <Text style={[styles.sectionHeading, { color: theme.text }]}>Histórico de Pesagens</Text>
-          <TouchableOpacity
-            style={styles.addSmallButton}
-            onPress={() => setAddModalVisible(true)}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="add" size={16} color="#fff" />
-            <Text style={styles.addSmallButtonText}>Novo Registro</Text>
-          </TouchableOpacity>
-        </View>
+        <HomeReveal index={1}>
+          <WeightChartCard
+            accent={accent}
+            data={chartData}
+            periods={PERIOD_OPTIONS}
+            period={selectedPeriod}
+            onPeriod={(p) => {
+              setSelectedPeriod(p);
+              setSelectedPointIndex(null);
+            }}
+            selectedIndex={selectedPointIndex}
+            onSelect={(idx) => setSelectedPointIndex(idx)}
+            goal={targetWeight}
+          />
+        </HomeReveal>
 
-        <View style={styles.historyList}>
-          {records
-            .slice()
-            .reverse()
-            .map((item, index, arr) => {
-              const prevItem = arr[index + 1];
-              const diff = prevItem ? item.weight - prevItem.weight : 0;
-              const isReduction = diff < 0;
-              const isSame = diff === 0;
+        <HomeReveal index={2}>
+          <WeightGoalGrid
+            cells={[
+              { label: "PESO INICIAL", value: `${fmtKg(goalConfig.startWeight)} kg`, icon: "scale-outline", color: theme.textSecondary },
+              { label: "PESO OBJETIVO", value: `${fmtKg(goalConfig.goalWeight)} kg`, icon: "flag-outline", color: accent },
+              { label: "INÍCIO DO PLANO", value: goalConfig.startDate, icon: "calendar-outline", color: theme.textSecondary },
+              { label: "TOTAL ELIMINADO", value: `−${fmtKg(totalLost)} kg`, icon: "trending-down", color: "#34C759" },
+            ]}
+          />
+        </HomeReveal>
 
-              return (
-                <View
-                  key={item.id}
-                  style={[
-                    styles.historyItemCardClean,
-                    { backgroundColor: theme.card, borderColor: theme.cardBorder },
-                    isReduction && styles.historyItemCardSuccess,
-                  ]}
-                >
-                  {/* Ícone de Evolução à Esquerda */}
-                  <View
-                    style={[
-                      styles.historyIconBox,
-                      isReduction
-                        ? styles.historyIconBoxSuccess
-                        : isSame
-                        ? [styles.historyIconBoxNeutral, { backgroundColor: theme.cardSecondary }]
-                        : styles.historyIconBoxAlert,
-                    ]}
-                  >
-                    <Ionicons
-                      name={
-                        isReduction
-                          ? "trending-down"
-                          : isSame
-                          ? "remove"
-                          : "trending-up"
-                      }
-                      size={15}
-                      color={isReduction ? "#10b981" : isSame ? "#888" : "#ff4444"}
-                    />
-                  </View>
-
-                  <View style={styles.historyInfoMain}>
-                    <View style={styles.historyTopRow}>
-                      <View style={styles.historyWeightGroup}>
-                        <Text style={[styles.historyWeightValLarge, { color: theme.text }]}>{item.weight.toFixed(1)}</Text>
-                        <Text style={[styles.historyWeightUnitText, { color: theme.textSecondary }]}>kg</Text>
-                      </View>
-
-                      {prevItem ? (
-                        <View
-                          style={[
-                            styles.diffPillClean,
-                            isReduction
-                              ? styles.diffPillGreen
-                              : isSame
-                              ? [styles.diffPillGray, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]
-                              : styles.diffPillRed,
-                          ]}
-                        >
-                          <Ionicons
-                            name={isReduction ? "arrow-down" : isSame ? "remove" : "arrow-up"}
-                            size={10}
-                            color={isReduction ? "#10b981" : isSame ? theme.textMuted : "#ff4444"}
-                          />
-                          <Text
-                            style={[
-                              styles.diffPillLabel,
-                              isReduction
-                                ? styles.diffPillLabelGreen
-                                : isSame
-                                ? [styles.diffPillLabelGray, { color: theme.textSecondary }]
-                                : styles.diffPillLabelRed,
-                            ]}
-                          >
-                            {Math.abs(diff).toFixed(1)} kg
-                          </Text>
-                        </View>
-                      ) : (
-                        <View style={[styles.diffPillGray, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-                          <Text style={[styles.diffPillLabelGray, { color: theme.textSecondary }]}>Registro Inicial</Text>
-                        </View>
-                      )}
-                    </View>
-
-                    {/* Linha Inferior: Data e Nota */}
-                    <View style={styles.historyMetaRow}>
-                      <View style={styles.historyDateBlock}>
-                        <Ionicons name="calendar-outline" size={11} color={theme.textMuted} />
-                        <Text style={[styles.historyDateText, { color: theme.textSecondary }]}>{item.fullDate}</Text>
-                      </View>
-
-                      {item.note ? (
-                        <View style={[styles.historyNoteTag, { backgroundColor: theme.cardSecondary }]}>
-                          <Ionicons name="pricetag-outline" size={10} color={theme.textMuted} />
-                          <Text style={[styles.historyNoteTagText, { color: theme.textSecondary }] } numberOfLines={1}>
-                            {item.note}
-                          </Text>
-                        </View>
-                      ) : null}
-                    </View>
-                  </View>
-
-                  {/* Botão de Excluir */}
-                  <TouchableOpacity
-                    onPress={() => handleDeleteRecord(item.id)}
-                    style={[styles.historyDeleteAction, { backgroundColor: theme.cardSecondary }]}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    activeOpacity={0.7}
-                  >
-                    <Ionicons name="trash-outline" size={14} color={theme.textMuted} />
-                  </TouchableOpacity>
-                </View>
-              );
-            })}
-        </View>
-
-        {/* DETALHES DA META */}
-        <View style={[styles.detailsCardClean, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <Text style={[styles.detailsCardTitle, { color: theme.text }]}>Visão Geral da Meta</Text>
-
-          <View style={styles.detailRow}>
-            <View style={styles.detailRowLeft}>
-              <Ionicons name="scale-outline" size={16} color={theme.textMuted} />
-              <Text style={[styles.detailRowLabel, { color: theme.textSecondary }]}>Peso Inicial</Text>
-            </View>
-            <Text style={[styles.detailRowValue, { color: theme.text }]}>{goalConfig.startWeight.toFixed(1)} kg</Text>
-          </View>
-
-          <View style={[styles.detailDivider, { backgroundColor: theme.divider }]} />
-
-          <View style={styles.detailRow}>
-            <View style={styles.detailRowLeft}>
-              <Ionicons name="flag-outline" size={16} color={theme.textMuted} />
-              <Text style={[styles.detailRowLabel, { color: theme.textSecondary }]}>Peso Objetivo</Text>
-            </View>
-            <Text style={[styles.detailRowValue, { color: "#D90000" }]}>
-              {goalConfig.goalWeight.toFixed(1)} kg
-            </Text>
-          </View>
-
-          <View style={[styles.detailDivider, { backgroundColor: theme.divider }]} />
-
-          <View style={styles.detailRow}>
-            <View style={styles.detailRowLeft}>
-              <Ionicons name="calendar-outline" size={16} color={theme.textMuted} />
-              <Text style={[styles.detailRowLabel, { color: theme.textSecondary }]}>Início do Plano</Text>
-            </View>
-            <Text style={[styles.detailRowValue, { color: theme.text }]}>{goalConfig.startDate}</Text>
-          </View>
-
-          <View style={[styles.detailDivider, { backgroundColor: theme.divider }]} />
-
-          <View style={styles.detailRow}>
-            <View style={styles.detailRowLeft}>
-              <Ionicons name="sparkles-outline" size={16} color={theme.textMuted} />
-              <Text style={[styles.detailRowLabel, { color: theme.textSecondary }]}>Total Eliminado</Text>
-            </View>
-            <Text style={[styles.detailRowValue, { color: "#10b981" }]}>
-              -{totalLost.toFixed(1)} kg
-            </Text>
-          </View>
-        </View>
-
-        {/* BOTÃO PRINCIPAL INFERIOR */}
-        <TouchableOpacity
-          style={styles.primaryActionButton}
-          onPress={() => setAddModalVisible(true)}
-          activeOpacity={0.84}
-        >
-          <Ionicons name="add-circle" size={20} color="#fff" />
-          <Text style={styles.primaryActionButtonText}>Registrar Nova Pesagem</Text>
-        </TouchableOpacity>
+        <HomeReveal index={3}>
+          <WeightTimeline
+            accent={accent}
+            records={records}
+            onAdd={() => setAddModalVisible(true)}
+            onDelete={handleDeleteRecord}
+          />
+        </HomeReveal>
       </ScrollView>
 
       {/* MODAL: REGISTRAR PESO */}
@@ -711,165 +431,6 @@ export default function WeightProgressScreen() {
   );
 }
 
-/**
- * Gráfico Minimalista SVG feito sob medida:
- * Sem gradientes, linhas nítidas, pontos com feedback de toque e guia de meta sutil.
- */
-function MinimalistSvgChart({
-  data,
-  selectedIndex,
-  onSelectPoint,
-  goalWeight,
-}: {
-  data: WeightRecord[];
-  selectedIndex: number | null;
-  onSelectPoint: (idx: number) => void;
-  goalWeight: number;
-}) {
-  const { theme, isDark } = useAppTheme();
-  const chartHeight = 180;
-  const screenWidth = Dimensions.get("window").width;
-  const chartWidth = Math.min(screenWidth - 64, 460);
-  const paddingX = 32;
-  const paddingY = 24;
-
-  if (data.length < 2) {
-    return (
-      <View style={styles.chartEmptyBox}>
-        <Ionicons name="stats-chart-outline" size={32} color={theme.textMuted} />
-        <Text style={[styles.chartEmptyText, { color: theme.textSecondary }]}>Adicione ao menos 2 registros para ver a curva.</Text>
-      </View>
-    );
-  }
-
-  const weights = data.map((d) => d.weight);
-  const minVal = Math.min(...weights, goalWeight) - 0.6;
-  const maxVal = Math.max(...weights) + 0.6;
-  const valRange = maxVal - minVal || 1;
-
-  const getX = (index: number) => {
-    return paddingX + (index / (data.length - 1)) * (chartWidth - paddingX * 2);
-  };
-
-  const getY = (weight: number) => {
-    const norm = (weight - minVal) / valRange;
-    return chartHeight - paddingY - norm * (chartHeight - paddingY * 2);
-  };
-
-  // Construir caminho curvo SVG suave (Bezier)
-  const points = data.map((d, i) => ({ x: getX(i), y: getY(d.weight) }));
-
-  let pathD = `M ${points[0].x} ${points[0].y}`;
-  for (let i = 0; i < points.length - 1; i++) {
-    const p0 = points[i];
-    const p1 = points[i + 1];
-    const cpX1 = p0.x + (p1.x - p0.x) / 2;
-    const cpY1 = p0.y;
-    const cpX2 = p0.x + (p1.x - p0.x) / 2;
-    const cpY2 = p1.y;
-    pathD += ` C ${cpX1} ${cpY1}, ${cpX2} ${cpY2}, ${p1.x} ${p1.y}`;
-  }
-
-  const goalY = getY(goalWeight);
-
-  return (
-    <View style={{ alignItems: "center", width: "100%" }}>
-      <Svg width={chartWidth} height={chartHeight}>
-        {/* Linhas guias horizontais sutis */}
-        {[minVal + 0.6, (minVal + maxVal) / 2, maxVal - 0.6].map((gridVal, i) => {
-          const y = getY(gridVal);
-          return (
-            <Line
-              key={i}
-              x1={paddingX}
-              y1={y}
-              x2={chartWidth - paddingX}
-              y2={y}
-              stroke={theme.chartGrid}
-              strokeDasharray="4, 4"
-              strokeWidth="1"
-            />
-          );
-        })}
-
-        {/* Linha guia de Meta */}
-        {goalY >= paddingY && goalY <= chartHeight - paddingY && (
-          <>
-            <Line
-              x1={paddingX}
-              y1={goalY}
-              x2={chartWidth - paddingX}
-              y2={goalY}
-              stroke="#D9000044"
-              strokeDasharray="2, 4"
-              strokeWidth="1"
-            />
-            <SvgText
-              x={chartWidth - paddingX}
-              y={goalY - 4}
-              fill="#D9000088"
-              fontSize="9"
-              fontWeight="bold"
-              textAnchor="end"
-            >
-              META {goalWeight}kg
-            </SvgText>
-          </>
-        )}
-
-        {/* Linha principal sólida vermelha (sem gradiente) */}
-        <Path d={pathD} stroke="#D90000" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-
-        {/* Pontos de dados */}
-        {points.map((pt, i) => {
-          const isSelected = selectedIndex === i;
-          return (
-            <Circle
-              key={`pt-${i}`}
-              cx={pt.x}
-              cy={pt.y}
-              r={isSelected ? 6 : 4}
-              fill={isSelected ? "#D90000" : theme.card}
-              stroke={isSelected ? (isDark ? "#ffffff" : "#0F172A") : "#D90000"}
-              strokeWidth={isSelected ? "2.5" : "2"}
-            />
-          );
-        })}
-
-        {/* Labels de data abaixo de cada ponto */}
-        {data.map((d, i) => {
-          const pt = points[i];
-          const isSelected = selectedIndex === i;
-          return (
-            <SvgText
-              key={`lbl-${i}`}
-              x={pt.x}
-              y={chartHeight - 4}
-              fill={isSelected ? "#D90000" : theme.chartText}
-              fontSize="9"
-              fontWeight={isSelected ? "bold" : "normal"}
-              textAnchor="middle"
-            >
-              {d.date}
-            </SvgText>
-          );
-        })}
-      </Svg>
-
-      {/* Áreas de toque invisíveis para selecionar pontos no gráfico */}
-      <View style={[StyleSheet.absoluteFill, { flexDirection: "row", paddingHorizontal: paddingX }]}>
-        {data.map((_, i) => (
-          <TouchableOpacity
-            key={`touch-${i}`}
-            style={{ flex: 1, height: chartHeight }}
-            onPress={() => onSelectPoint(i)}
-            activeOpacity={0.7}
-          />
-        ))}
-      </View>
-    </View>
-  );
-}
 
 const styles = StyleSheet.create({
   container: {

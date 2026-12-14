@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -99,6 +100,21 @@ import {
   studentMatchesHomeFilter,
 } from "@/services/trainer-home-store";
 import { TrainerStudentHubView } from "@/components/trainer-student-hub-view";
+import { HomeReveal } from "@/components/home-motion";
+import { AccountField, AccountGroup, AccountInfoRow } from "@/components/profile/account-form-parts";
+import type { AnamnesisTone } from "@/components/profile/student-profile-sections";
+import {
+  ProfileSectionHeader,
+  StudentAlertList,
+  StudentFeatureRow,
+  StudentMenuGroup,
+  StudentProfileHero,
+  StudentScheduleCards,
+  StudentStatStrip,
+  StudentAnamnesisCard,
+  StudentStatusCard,
+  StudentSummaryBlocks,
+} from "@/components/profile/student-profile-sections";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { createThemedStyleSheet } from "@/services/theme-store";
 
@@ -202,6 +218,20 @@ const TRAINER_PROFILE_SHORTCUTS: TrainerProfileShortcut[] = [
   },
 ];
 
+/** "1996-06-15" -> "15/06/1996"; outros formatos passam intactos. */
+function isoDateToBr(value?: string): string {
+  if (!value) return "";
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : value;
+}
+
+/** "15/06/1996" -> "1996-06-15"; incompleto passa intacto para a validação. */
+function brDateToIso(value?: string): string {
+  if (!value) return "";
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : value;
+}
+
 function formatCpfInput(val: string): string {
   const digits = val.replace(/\D/g, "").slice(0, 11);
   if (digits.length <= 3) return digits;
@@ -240,6 +270,8 @@ export default function ProfileScreen() {
   const { session, loadingSession } = useCurrentSession();
   const { theme, isDark } = useAppTheme();
   const layout = useResponsiveLayout();
+  const { primaryColor: brandPrimary } = useTrainerBranding();
+  const brandColor = brandPrimary || theme.primary;
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(20)).current;
 
@@ -378,7 +410,10 @@ export default function ProfileScreen() {
 
   const openEditModal = () => {
     if (!profile) return;
-    setRegistrationDraft(profile.registration);
+    setRegistrationDraft({
+      ...profile.registration,
+      birthDate: isoDateToBr(profile.registration.birthDate),
+    });
     setEditModalVisible(true);
     setActionMenuVisible(false);
   };
@@ -691,7 +726,11 @@ export default function ProfileScreen() {
   const confirmRegistrationSave = () => {
     if (!registrationDraft || !profile) return;
 
-    const validation = validateRegistration(registrationDraft);
+    const draftToSave = {
+      ...registrationDraft,
+      birthDate: brDateToIso(registrationDraft.birthDate),
+    };
+    const validation = validateRegistration(draftToSave);
     if (!validation.valid) {
       Alert.alert("Revise os dados", validation.errors.join("\n"));
       return;
@@ -705,23 +744,22 @@ export default function ProfileScreen() {
         {
           text: "Salvar",
           onPress: () => {
-            void saveRegistration();
+            void saveRegistration(draftToSave);
           },
         },
       ],
     );
   };
 
-  const saveRegistration = async () => {
-    if (!registrationDraft || !profile || !session || !canEditRegistration)
-      return;
+  const saveRegistration = async (draftToSave: StudentRegistration) => {
+    if (!profile || !session || !canEditRegistration) return;
 
     setSaving(true);
     try {
       const actorRole = session.user.role === "STUDENT" ? "student" : "trainer";
       const nextProfile = await saveStudentRegistration(
         profile.id,
-        registrationDraft,
+        draftToSave,
         session.user.id,
         actorRole,
       );
@@ -1157,321 +1195,228 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         ) : null}
 
-        <View style={[styles.header, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <View style={styles.headerTop}>
-            <View style={[styles.avatarFrame, { backgroundColor: theme.cardSecondary }]}>
-              {profile.registration.avatar ? (
-                <Image
-                  source={{ uri: profile.registration.avatar }}
-                  style={styles.avatar}
-                />
-              ) : (
-                <Ionicons name="person" size={36} color="#D90000" />
-              )}
-            </View>
+        <HomeReveal index={0}>
+          <StudentProfileHero
+            color={brandColor}
+            avatar={profile.registration.avatar}
+            name={profile.registration.fullName}
+            meta={`${age ? `${age} anos` : "Idade não calculada"} · ${profile.registration.profession ?? "Profissão não informada"}`}
+            goal={profile.registration.mainGoal}
+            onCamera={() => router.push("/account-profile")}
+            onMore={() => setActionMenuVisible(true)}
+            onEditProfile={() => router.push("/account-profile")}
+          />
+        </HomeReveal>
 
-            <View style={styles.headerActions}>
-              {!canManageStudent ? (
-                <TouchableOpacity
-                  style={[styles.iconButton, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder, marginRight: 8 }]}
-                  onPress={() => router.push("/account-profile")}
-                  accessibilityLabel="Editar foto e perfil"
-                >
-                  <Ionicons name="camera-outline" size={19} color="#D90000" />
-                </TouchableOpacity>
-              ) : null}
-              {canManageStudent ? (
-                <TouchableOpacity
-                  style={[styles.iconButton, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
-                  onPress={openWhatsApp}
-                >
-                  <Ionicons name="logo-whatsapp" size={19} color="#25D366" />
-                </TouchableOpacity>
-              ) : null}
-              <TouchableOpacity
-                style={[styles.iconButton, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
-                onPress={() => setActionMenuVisible(true)}
-              >
-                <Ionicons name="ellipsis-horizontal" size={19} color={theme.text} />
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          <Text style={[styles.studentName, { color: theme.text }]}>
-            {profile.registration.fullName}
-          </Text>
-          <Text style={[styles.studentMeta, { color: theme.textSecondary }]}>
-            {age ? `${age} anos` : "Idade não calculada"} •{" "}
-            {profile.registration.profession ?? "Profissão não informada"}
-          </Text>
-
-          {!canManageStudent ? (
-            <TouchableOpacity
-              style={[
-                styles.editProfilePill,
-                { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder },
+        <HomeReveal index={1}>
+          <View style={styles.studentBlock}>
+            <StudentStatusCard
+              color={brandColor}
+              items={[
+                { icon: "pulse-outline", label: "Status", value: getStudentStatusLabel(profile.status) },
+                { icon: "time-outline", label: "Acompanhamento", value: followUpDuration },
+                {
+                  icon: "flash-outline",
+                  label: "Última atividade",
+                  value: formatRelativeDayCount(daysSince(profile.followUp.lastActivityAt), "since"),
+                },
               ]}
-              onPress={() => router.push("/account-profile")}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="create-outline" size={14} color="#D90000" style={{ marginRight: 6 }} />
-              <Text style={[styles.editProfilePillText, { color: theme.text }]}>
-                Meu Perfil, Foto e Senha
-              </Text>
-              <Ionicons name="chevron-forward" size={14} color={theme.textMuted} style={{ marginLeft: "auto" }} />
-            </TouchableOpacity>
-          ) : null}
-
-          {profile.registration.mainGoal ? (
-            <View style={[styles.studentGoalBox, { backgroundColor: theme.cardSecondary, borderLeftColor: "#D90000" }]}>
-              <View style={styles.studentGoalIcon}>
-                <Ionicons name="flag" size={13} color="#D90000" />
-              </View>
-              <Text style={[styles.studentGoalText, { color: theme.text }]}>
-                {profile.registration.mainGoal}
-              </Text>
-            </View>
-          ) : null}
-
-          <View style={styles.headerChips}>
-            <View style={styles.statusPillActive}>
-              <View style={styles.activeDot} />
-              <Text style={styles.statusPillActiveText}>
-                {getStudentStatusLabel(profile.status)}
-              </Text>
-            </View>
-            <View style={[styles.statusPillNeutral, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-              <Ionicons name="time-outline" size={13} color={theme.textMuted} />
-              <Text style={[styles.statusPillNeutralText, { color: theme.textSecondary }]}>
-                {followUpDuration}
-              </Text>
-            </View>
-            <View style={[styles.statusPillNeutral, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-              <Ionicons name="flash-outline" size={13} color={theme.textMuted} />
-              <Text style={[styles.statusPillNeutralText, { color: theme.textSecondary }]}>
-                Ativo {formatRelativeDayCount(daysSince(profile.followUp.lastActivityAt), "since")}
-              </Text>
-            </View>
+            />
           </View>
-
-          <View style={[styles.headerSchedule, { borderTopColor: theme.divider }]}>
-            <View style={[styles.scheduleRow, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-              <View style={styles.scheduleIconBox}>
-                <Ionicons name="calendar" size={16} color="#D90000" />
-              </View>
-              <View style={styles.scheduleInfo}>
-                <Text style={[styles.scheduleLabel, { color: theme.textSecondary }]}>Próxima sessão</Text>
-                <Text style={[styles.scheduleValue, { color: theme.text }]}>
-                  {formatProfileDateTime(profile.followUp.nextSessionAt)}
-                </Text>
-              </View>
-            </View>
-
-            <View style={[styles.scheduleRow, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-              <View style={styles.scheduleIconBox}>
-                <Ionicons name="clipboard" size={16} color="#D90000" />
-              </View>
-              <View style={styles.scheduleInfo}>
-                <Text style={[styles.scheduleLabel, { color: theme.textSecondary }]}>Próxima avaliação</Text>
-                <Text style={[styles.scheduleValue, { color: theme.text }]}>
-                  {formatProfileDate(profile.followUp.nextAssessmentAt)}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </View>
+        </HomeReveal>
 
         {saveState ? (
           <View style={styles.saveState}>
-            <Ionicons name="checkmark-circle" size={16} color="#D90000" />
+            <Ionicons name="checkmark-circle" size={16} color={brandColor} />
             <Text style={styles.saveStateText}>{saveState}</Text>
           </View>
         ) : null}
 
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: theme.text }]}>Alertas importantes</Text>
-            <View style={styles.alertCountBadge}>
-              <Text style={styles.alertCountText}>{alerts.length} ativo(s)</Text>
-            </View>
+        <HomeReveal index={2}>
+          <View style={styles.studentBlock}>
+            <StudentStatStrip
+              color={brandColor}
+              stats={[
+                {
+                  label: "Sessões",
+                  value: String(profile.frequency.completedSessions),
+                  unit: `/${profile.frequency.plannedSessions}`,
+                  progress: profile.frequency.plannedSessions
+                    ? (profile.frequency.completedSessions / profile.frequency.plannedSessions) * 100
+                    : 0,
+                  caption: "no período",
+                },
+                { label: "Aderência", value: String(adherence), unit: "%", progress: adherence, caption: "do planejado" },
+                {
+                  label: "Avaliação",
+                  value: nextAssessmentDays === null ? "--" : String(Math.max(0, nextAssessmentDays)),
+                  unit: nextAssessmentDays === null ? undefined : "dias",
+                  progress: nextAssessmentDays === null ? 0 : ((30 - Math.min(30, Math.max(0, nextAssessmentDays))) / 30) * 100,
+                  caption: nextAssessmentDays === null ? "sem data" : "até a próxima",
+                },
+              ]}
+            />
           </View>
+        </HomeReveal>
 
-          {alerts.length > 0 ? (
-            <>
-              {(showAllAlerts ? alerts : alerts.slice(0, 4)).map((alert) => (
-                <TouchableOpacity
-                  key={alert.id}
-                  style={[
-                    styles.alertRow,
-                    { backgroundColor: theme.card, borderColor: theme.cardBorder },
-                    alert.tone === "danger" && styles.alertRowDanger,
-                  ]}
-                  onPress={() => setSelectedAlert(alert)}
-                  activeOpacity={0.78}
-                >
-                  <View
-                    style={[
-                      styles.alertIcon,
-                      alert.tone === "danger" && styles.alertIconDanger,
-                    ]}
-                  >
-                    <Ionicons
-                      name={
-                        alert.tone === "danger"
-                          ? "alert-circle"
-                          : "warning"
-                      }
-                      size={18}
-                      color={alert.tone === "danger" ? "#ff4444" : "#D90000"}
-                    />
-                  </View>
-                  <View style={styles.alertTextBlock}>
-                    <Text style={[styles.alertTitle, { color: theme.text }]}>{alert.title}</Text>
-                    <Text style={[styles.alertDetail, { color: theme.textSecondary }]}>{alert.detail}</Text>
-                  </View>
-                  <View style={styles.alertActionPill}>
-                    <Text style={styles.alertActionPillText}>Ação</Text>
-                    <Ionicons name="chevron-forward" size={13} color="#D90000" />
-                  </View>
-                </TouchableOpacity>
-              ))}
-
-              {alerts.length > 4 && (
-                <TouchableOpacity
-                  style={styles.showAllAlertsBtn}
-                  onPress={() => setShowAllAlerts(!showAllAlerts)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.showAllAlertsBtnText}>
-                    {showAllAlerts
-                      ? "Mostrar menos alertas"
-                      : `Ver todos os ${alerts.length} alertas`}
-                  </Text>
-                  <Ionicons
-                    name={showAllAlerts ? "chevron-up" : "chevron-down"}
-                    size={14}
-                    color="#888"
-                  />
-                </TouchableOpacity>
-              )}
-            </>
-          ) : (
-            <EmptyInline
-              icon="checkmark-circle-outline"
-              text="Nenhum alerta critico no momento."
+        <HomeReveal index={3}>
+          <View style={styles.studentBlock}>
+            <StudentScheduleCards
+              color={brandColor}
+              items={[
+                { icon: "calendar-outline", label: "Próxima sessão", value: formatProfileDateTime(profile.followUp.nextSessionAt) },
+                { icon: "clipboard-outline", label: "Próxima avaliação", value: formatProfileDate(profile.followUp.nextAssessmentAt) },
+              ]}
             />
-          )}
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Resumo do acompanhamento</Text>
-          <View style={styles.summaryList}>
-            {summaryRows.map((item) => (
-              <View key={item.label} style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>{item.label}</Text>
-                <Text style={styles.summaryValue} numberOfLines={2}>
-                  {item.value}
-                </Text>
-              </View>
-            ))}
           </View>
-        </View>
+        </HomeReveal>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Atalhos do perfil</Text>
-          <View style={styles.shortcutsGrid}>
-            <ShortcutButton
-              icon="document-text-outline"
-              label="Anamnese"
-              onPress={() => navigateTo("/student-anamnesis")}
-            />
-            <ShortcutButton
-              icon="clipboard-outline"
-              label="Avaliacoes"
-              onPress={() => navigateTo("/student-assessments")}
-            />
-            <ShortcutButton
-              icon="fitness-outline"
-              label="Treinos"
-              onPress={() => navigateTo("/training")}
-            />
-            <ShortcutButton
-              icon="nutrition-outline"
-              label="Dieta"
-              onPress={() => navigateTo("/student-diet")}
-            />
-            <ShortcutButton
-              icon="chatbubbles-outline"
-              label="Feedbacks"
-              onPress={() => navigateTo("/student-feedbacks")}
-            />
-            <ShortcutButton
-              icon="calendar-outline"
-              label="Frequencia"
-              onPress={() => toggleSection("frequency")}
-            />
-            <ShortcutButton
-              icon="body-outline"
-              label="Corporal"
-              onPress={() => toggleSection("body")}
-            />
-            <ShortcutButton
-              icon="mail-outline"
-              label="Mensagens"
-              onPress={() =>
-                navigateTo(
-                  session?.user.role === "STUDENT"
-                    ? "/messages"
-                    : "/notifications",
-                )
-              }
-            />
-            <ShortcutButton
-              icon="folder-open-outline"
-              label="Documentos"
-              onPress={() => toggleSection("documents")}
-            />
-            {canManageStudent ? (
-              <>
-                <ShortcutButton
-                  icon="reader-outline"
-                  label="Observacoes"
-                  onPress={() => toggleSection("notes")}
-                />
-                <ShortcutButton
-                  icon="key-outline"
-                  label="Acesso"
-                  onPress={() => toggleSection("access")}
-                />
-                <ShortcutButton
-                  icon="person-outline"
-                  label="Cadastro"
-                  onPress={() => toggleSection("registration")}
-                />
-              </>
-            ) : null}
+        <HomeReveal index={4}>
+          <View style={styles.studentSection}>
+            <ProfileSectionHeader title="Alertas importantes" badge={`${alerts.length} ativo(s)`} />
+            {alerts.length > 0 ? (
+              <StudentAlertList
+                color={brandColor}
+                alerts={showAllAlerts ? alerts : alerts.slice(0, 4)}
+                onSelect={(alert) => setSelectedAlert(alert)}
+                footer={
+                  alerts.length > 4 ? (
+                    <TouchableOpacity
+                      style={[styles.studentShowAll, { borderTopColor: theme.cardBorder }]}
+                      onPress={() => setShowAllAlerts(!showAllAlerts)}
+                      activeOpacity={0.75}
+                    >
+                      <Text style={[styles.studentShowAllText, { color: theme.textSecondary }]}>
+                        {showAllAlerts ? "Mostrar menos alertas" : `Ver todos os ${alerts.length} alertas`}
+                      </Text>
+                      <Ionicons name={showAllAlerts ? "chevron-up" : "chevron-down"} size={14} color={theme.textSecondary} />
+                    </TouchableOpacity>
+                  ) : null
+                }
+              />
+            ) : (
+              <EmptyInline icon="checkmark-circle-outline" text="Nenhum alerta critico no momento." />
+            )}
+          </View>
+        </HomeReveal>
 
-            {/* BOTÃO EM BAIXO QUE OCUPA AS 3 COLUNAS E VERMELHO PARA TELA DE EVOLUÇÃO DE CARGAS */}
-            <TouchableOpacity
-              style={styles.evolutionCargasFullButton}
+        <HomeReveal index={5}>
+          <View style={styles.studentSection}>
+            <StudentAnamnesisCard
+              color={brandColor}
+              {...buildStudentAnamnesisCardProps(profile, latestAnamnesis)}
+              onAction={() => navigateTo("/student-anamnesis")}
+            />
+          </View>
+        </HomeReveal>
+
+        <HomeReveal index={6}>
+          <View style={styles.studentSection}>
+            <StudentFeatureRow
+              color={brandColor}
+              icon="trending-up"
+              title="Evolução de Cargas"
+              subtitle="Gráficos, histórico e recordes"
               onPress={() => navigateTo("/exercise-performance")}
-              activeOpacity={0.85}
-            >
-              <View style={styles.evolutionCargasIconBox}>
-                <Ionicons name="trending-up" size={22} color="#fff" />
-              </View>
-              <View style={styles.evolutionCargasTextCol}>
-                <Text style={styles.evolutionCargasTitle}>Evolução de Cargas</Text>
-                <Text style={styles.evolutionCargasSubtitle}>
-                  Gráficos por exercício, histórico e recordes
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color="#fff" />
-            </TouchableOpacity>
+            />
           </View>
-        </View>
+        </HomeReveal>
 
-        <View style={styles.section}>
+        <HomeReveal index={7}>
+          <View style={styles.studentSection}>
+            <ProfileSectionHeader title="Meu acompanhamento" />
+            <StudentMenuGroup
+              color={brandColor}
+              items={[
+                { key: "anamnese", icon: "document-text-outline", label: "Anamnese", onPress: () => navigateTo("/student-anamnesis") },
+                { key: "avaliacoes", icon: "clipboard-outline", label: "Avaliações", onPress: () => navigateTo("/student-assessments") },
+                { key: "treinos", icon: "fitness-outline", label: "Treinos", onPress: () => navigateTo("/training") },
+                { key: "dieta", icon: "nutrition-outline", label: "Dieta", onPress: () => navigateTo("/student-diet") },
+                { key: "feedbacks", icon: "chatbubbles-outline", label: "Feedbacks", onPress: () => navigateTo("/student-feedbacks") },
+              ]}
+            />
+          </View>
+        </HomeReveal>
+
+        <HomeReveal index={8}>
+          <View style={styles.studentSection}>
+            <ProfileSectionHeader title="Central do aluno" />
+            <StudentMenuGroup
+              color={brandColor}
+              items={[
+                { key: "frequencia", icon: "calendar-outline", label: "Frequência", hint: "Abre abaixo", onPress: () => toggleSection("frequency") },
+                { key: "corporal", icon: "body-outline", label: "Corporal", hint: "Abre abaixo", onPress: () => toggleSection("body") },
+                {
+                  key: "mensagens",
+                  icon: "mail-outline",
+                  label: "Mensagens",
+                  onPress: () => navigateTo(session?.user.role === "STUDENT" ? "/messages" : "/notifications"),
+                },
+                ...(canManageStudent
+                  ? [
+                      { key: "obs", icon: "reader-outline" as const, label: "Observações", onPress: () => toggleSection("notes") },
+                      { key: "acesso", icon: "key-outline" as const, label: "Acesso", onPress: () => toggleSection("access") },
+                      { key: "cadastro", icon: "person-outline" as const, label: "Cadastro", onPress: () => toggleSection("registration") },
+                    ]
+                  : []),
+              ]}
+            />
+          </View>
+        </HomeReveal>
+
+        <HomeReveal index={9}>
+          <View style={styles.studentSection}>
+            <ProfileSectionHeader title="Resumo do acompanhamento" />
+            <StudentSummaryBlocks
+              color={brandColor}
+              goal={profile.registration.mainGoal}
+              workoutName={profile.followUp.currentWorkoutName}
+              metrics={[
+                {
+                  label: "Realizada",
+                  value: String(profile.frequency.completedSessions),
+                  unit: `/${profile.frequency.plannedSessions}`,
+                  progress: profile.frequency.plannedSessions
+                    ? (profile.frequency.completedSessions / profile.frequency.plannedSessions) * 100
+                    : 0,
+                },
+                { label: "Aderência", value: String(adherence), unit: "%", progress: adherence },
+                {
+                  label: "Faltas",
+                  value: String(profile.frequency.absences),
+                  progress: profile.frequency.plannedSessions
+                    ? (profile.frequency.absences / profile.frequency.plannedSessions) * 100
+                    : 0,
+                  tone: "warning",
+                },
+              ]}
+              dates={[
+                { icon: "play-outline", label: "Início do treino", value: formatProfileDate(profile.followUp.currentWorkoutStartedAt) },
+                { icon: "hourglass-outline", label: "Validade do treino", value: formatProfileDate(profile.followUp.currentWorkoutExpiresAt) },
+                {
+                  icon: "clipboard-outline",
+                  label: "Última avaliação",
+                  value: latestAssessment ? formatAssessmentDate(latestAssessment.assessedAt) : "Sem avaliação",
+                },
+                { icon: "calendar-outline", label: "Próxima avaliação", value: formatRelativeDayCount(nextAssessmentDays, "until") },
+                {
+                  icon: "chatbubble-outline",
+                  label: "Último feedback",
+                  value: latestFeedback ? formatProfileDateTime(latestFeedback.finishedAt) : "Sem feedback",
+                },
+                { icon: "barbell-outline", label: "Último treino", value: formatRelativeDayCount(daysFromLastTraining, "since") },
+                { icon: "repeat-outline", label: "Frequência planejada", value: `${profile.followUp.plannedTrainingFrequency}x/semana` },
+                {
+                  icon: "mail-unread-outline",
+                  label: "Feedbacks pendentes",
+                  value: String(actualPendingFeedbacks || profile.followUp.pendingFeedbacks),
+                },
+              ]}
+            />
+          </View>
+        </HomeReveal>
+
+        <View style={[styles.section, styles.studentSection]}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>
               {SECTION_LABELS[expandedSection]}
@@ -1503,6 +1448,8 @@ export default function ProfileScreen() {
             onNavigateFeedbacks: () => navigateTo("/student-feedbacks"),
             onNavigatePerformance: () => navigateTo("/exercise-performance"),
             canManageStudent,
+            onOpenAnamnesis: () => navigateTo("/student-anamnesis"),
+            accentColor: brandColor,
             canEditRegistration,
           })}
         </View>
@@ -1575,6 +1522,36 @@ export default function ProfileScreen() {
       />
     </View>
   );
+}
+
+function buildStudentAnamnesisCardProps(
+  profile: StudentProfile,
+  latest: ReturnType<typeof getLatestAnamnesisVersion>,
+) {
+  const status = profile.anamnesis.status;
+  const tone: AnamnesisTone =
+    status === "revisada_pelo_treinador" || status === "arquivada"
+      ? "ok"
+      : status === "enviada_pelo_aluno" || status === "aguardando_revisao"
+        ? "review"
+        : "pending";
+  const detail =
+    tone === "ok"
+      ? "Seu personal já revisou suas respostas."
+      : tone === "review"
+        ? `Enviada em ${formatProfileDateTime(latest?.submittedAt)}. Aguardando revisão do personal.`
+        : status === "necessita_esclarecimentos" || status === "atualizacao_solicitada"
+          ? "Seu personal pediu uma atualização nas respostas."
+          : "Responda para seu personal montar um treino seguro.";
+  const actionLabel =
+    tone === "pending" ? (latest ? "Continuar anamnese" : "Responder anamnese") : "Ver minhas respostas";
+  return {
+    tone,
+    statusLabel: getAnamnesisStatusLabel(status),
+    detail,
+    progress: latest?.progressPercent ?? 0,
+    actionLabel,
+  };
 }
 
 function TrainerAccountProfile({
@@ -3007,6 +2984,8 @@ function renderExpandedSection(props: {
   onNavigateAssessments: () => void;
   onNavigateFeedbacks: () => void;
   onNavigatePerformance: () => void;
+  onOpenAnamnesis?: () => void;
+  accentColor?: string;
   canManageStudent: boolean;
   canEditRegistration: boolean;
 }) {
@@ -3038,6 +3017,8 @@ function SectionContent(props: {
   onNavigateAssessments: () => void;
   onNavigateFeedbacks: () => void;
   onNavigatePerformance: () => void;
+  onOpenAnamnesis?: () => void;
+  accentColor?: string;
   canManageStudent: boolean;
   canEditRegistration: boolean;
 }) {
@@ -3057,56 +3038,56 @@ function SectionContent(props: {
   } = props;
 
   switch (activeSection) {
-    case "registration":
+    case "registration": {
+      const accent = props.accentColor ?? "#D90000";
+      const reg = profile.registration;
+      const missing = "Não informado";
       return (
-        <View style={styles.cardBlock}>
-          <InfoLine
-            icon="person-outline"
-            label="Nome completo"
-            value={profile.registration.fullName}
-          />
-          <InfoLine
-            icon="calendar-outline"
-            label="Nascimento"
-            value={formatProfileDate(profile.registration.birthDate)}
-          />
-          <InfoLine
-            icon="mail-outline"
-            label="E-mail"
-            value={profile.registration.contact.email ?? "Nao informado"}
-          />
-          <InfoLine
-            icon="call-outline"
-            label="Telefone"
-            value={profile.registration.contact.phone ?? "Nao informado"}
-          />
-          <InfoLine
-            icon="briefcase-outline"
-            label="Profissao"
-            value={profile.registration.profession ?? "Nao informada"}
-          />
-          <InfoLine
-            icon="alert-circle-outline"
-            label="Contato de emergencia"
-            value={
-              profile.registration.contact.emergencyName ?? "Nao informado"
-            }
-          />
+        <View>
+          <AccountGroup title="Identificação">
+            <RegistrationInfo color={accent} icon="person-outline" label="Nome" value={reg.fullName} />
+            <RegistrationInfo color={accent} icon="calendar-outline" label="Nascimento" value={reg.birthDate ? isoDateToBr(reg.birthDate) : missing} />
+            <RegistrationInfo color={accent} icon="briefcase-outline" label="Profissão" value={reg.profession ?? missing} />
+            <RegistrationInfo color={accent} icon="trophy-outline" label="Objetivo" value={reg.mainGoal || missing} />
+          </AccountGroup>
+          <AccountGroup title="Contato">
+            <RegistrationInfo color={accent} icon="mail-outline" label="E-mail" value={reg.contact.email ?? missing} />
+            <RegistrationInfo color={accent} icon="call-outline" label="Telefone" value={reg.contact.phone ?? missing} />
+            <RegistrationInfo color={accent} icon="logo-whatsapp" label="WhatsApp" value={reg.contact.whatsapp ?? missing} />
+          </AccountGroup>
+          <AccountGroup title="Endereço">
+            <RegistrationInfo color={accent} icon="location-outline" label="Endereço" value={reg.address ?? missing} />
+          </AccountGroup>
+          <AccountGroup title="Emergência">
+            <RegistrationInfo color={accent} icon="shield-outline" label="Contato" value={reg.contact.emergencyName ?? missing} />
+            <RegistrationInfo color={accent} icon="call-outline" label="Telefone" value={reg.contact.emergencyPhone ?? missing} />
+          </AccountGroup>
           {canEditRegistration ? (
             <TouchableOpacity
-              style={styles.secondaryButton}
+              style={[styles.registrationEditButton, { backgroundColor: accent }]}
               onPress={props.onOpenEdit}
+              activeOpacity={0.75}
             >
-              <Ionicons name="create-outline" size={18} color="#D90000" />
-              <Text style={styles.secondaryButtonText}>Editar cadastro</Text>
+              <Ionicons name="create-outline" size={18} color="#fff" />
+              <Text style={styles.registrationEditText}>Editar cadastro</Text>
             </TouchableOpacity>
           ) : null}
         </View>
       );
+    }
 
     case "anamnesis":
       return (
         <View style={styles.cardBlock}>
+          {!canManageStudent && props.onOpenAnamnesis ? (
+            <View style={styles.studentAnamnesisInline}>
+              <StudentAnamnesisCard
+                color={props.accentColor ?? "#D90000"}
+                {...buildStudentAnamnesisCardProps(profile, latestAnamnesis)}
+                onAction={props.onOpenAnamnesis}
+              />
+            </View>
+          ) : null}
           <InfoLine
             icon="document-text-outline"
             label="Situacao"
@@ -4446,153 +4427,197 @@ function EditRegistrationModal({
   onSave: () => void;
 }) {
   const layout = useResponsiveLayout();
+  const insets = useSafeAreaInsets();
+  const { theme } = useAppTheme();
+  const { primaryColor } = useTrainerBranding();
+  const accent = primaryColor || theme.primary;
+  const [focused, setFocused] = useState<string | null>(null);
   if (!draft) return null;
+
+  const field = (
+    key: string,
+    props: Omit<React.ComponentProps<typeof AccountField>, "color" | "focused" | "onFocus" | "onBlur">,
+  ) => (
+    <AccountField
+      key={key}
+      color={accent}
+      focused={focused === key}
+      onFocus={() => setFocused(key)}
+      onBlur={() => setFocused(null)}
+      placeholder={props.placeholder ?? "Não informado"}
+      {...props}
+    />
+  );
+
+  const handleSave = () => {
+    Keyboard.dismiss();
+    onSave();
+  };
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+      <View style={{ flex: 1, backgroundColor: theme.background }}>
         <KeyboardAvoidingView
           style={{ flex: 1 }}
           behavior={Platform.OS === "ios" ? "padding" : undefined}
           keyboardVerticalOffset={Platform.OS === "ios" ? 10 : 0}
         >
-          <View style={styles.editModal}>
-            <View style={[styles.editHeader, { paddingTop: layout.safeHeaderTop }]}>
-              <TouchableOpacity
-                style={styles.iconButton}
-                onPress={() => {
-                  Keyboard.dismiss();
-                  onClose();
-                }}
-              >
-                <Ionicons name="close" size={22} color="#fff" />
-              </TouchableOpacity>
-              <Text style={styles.editTitle}>Dados cadastrais</Text>
-              <TouchableOpacity
-                style={styles.saveButton}
-                onPress={() => {
-                  Keyboard.dismiss();
-                  onSave();
-                }}
-                disabled={saving}
-              >
-                <Text style={styles.saveButtonText}>
-                  {saving ? "Salvando" : "Salvar"}
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView
-              contentContainerStyle={[styles.editContent, { paddingBottom: 360 }]}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              keyboardDismissMode="on-drag"
+          <View style={[styles.regHeader, { paddingTop: layout.safeHeaderTop, borderBottomColor: theme.cardBorder }]}>
+            <TouchableOpacity
+              style={[styles.regHeaderBtn, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
+              onPress={() => {
+                Keyboard.dismiss();
+                onClose();
+              }}
+              activeOpacity={0.75}
+              accessibilityLabel="Fechar"
             >
-              <FormField
-                label="Nome completo"
-                value={draft.fullName}
-                icon="person-outline"
-                required
-                onClear={() => onChangeField("fullName", "")}
-                onChangeText={(value) => onChangeField("fullName", value)}
-              />
-              <FormField
-                label="Data de nascimento"
-                value={draft.birthDate}
-                placeholder="00/00/0000"
-                keyboardType="numeric"
-                maxLength={10}
-                icon="calendar-outline"
-                required
-                onClear={() => onChangeField("birthDate", "")}
-                onChangeText={(value) => onChangeField("birthDate", formatDateInput(value))}
-              />
-              <FormField
-                label="Objetivo principal"
-                value={draft.mainGoal}
-                icon="trophy-outline"
-                onClear={() => onChangeField("mainGoal", "")}
-                onChangeText={(value) => onChangeField("mainGoal", value)}
-              />
-              <FormField
-                label="Telefone"
-                value={draft.contact.phone ?? ""}
-                placeholder="(11) 99999-9999"
-                keyboardType="phone-pad"
-                maxLength={15}
-                icon="call-outline"
-                onClear={() => onChangeContact("phone", "")}
-                onChangeText={(value) => onChangeContact("phone", formatPhoneInput(value))}
-              />
-              <FormField
-                label="WhatsApp"
-                value={draft.contact.whatsapp ?? ""}
-                placeholder="(11) 99999-9999"
-                keyboardType="phone-pad"
-                maxLength={15}
-                icon="logo-whatsapp"
-                iconColor="#25D366"
-                onClear={() => onChangeContact("whatsapp", "")}
-                onChangeText={(value) => onChangeContact("whatsapp", formatPhoneInput(value))}
-              />
-              <FormField
-                label="E-mail"
-                value={draft.contact.email ?? ""}
-                placeholder="aluno@email.com"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                icon="mail-outline"
-                onClear={() => onChangeContact("email", "")}
-                onChangeText={(value) => onChangeContact("email", value)}
-              />
-              <FormField
-                label="Profissao"
-                value={draft.profession ?? ""}
-                icon="briefcase-outline"
-                onClear={() => onChangeField("profession", "")}
-                onChangeText={(value) => onChangeField("profession", value)}
-              />
-              <FormField
-                label="Endereco"
-                value={draft.address ?? ""}
-                icon="location-outline"
-                onClear={() => onChangeField("address", "")}
-                onChangeText={(value) => onChangeField("address", value)}
-              />
-              <FormField
-                label="Contato de emergencia"
-                value={draft.contact.emergencyName ?? ""}
-                icon="shield-outline"
-                onClear={() => onChangeContact("emergencyName", "")}
-                onChangeText={(value) => onChangeContact("emergencyName", value)}
-              />
-              <FormField
-                label="Telefone de emergencia"
-                value={draft.contact.emergencyPhone ?? ""}
-                placeholder="(11) 99999-9999"
-                keyboardType="phone-pad"
-                maxLength={15}
-                icon="call-outline"
-                onClear={() => onChangeContact("emergencyPhone", "")}
-                onChangeText={(value) => onChangeContact("emergencyPhone", formatPhoneInput(value))}
-              />
-              {canManageStudent ? (
-                <FormField
-                  label="Observacoes administrativas"
-                  value={draft.administrativeNotes ?? ""}
-                  multiline
-                  icon="document-text-outline"
-                  onChangeText={(value) =>
-                    onChangeField("administrativeNotes", value)
-                  }
-                />
-              ) : null}
-            </ScrollView>
+              <Ionicons name="close" size={20} color={theme.text} />
+            </TouchableOpacity>
+            <View style={styles.regHeaderText}>
+              <Text style={[styles.regHeaderTitle, { color: theme.text }]} numberOfLines={1}>
+                Dados cadastrais
+              </Text>
+              <Text style={[styles.regHeaderSub, { color: theme.textSecondary }]} numberOfLines={1}>
+                Campos com * são obrigatórios
+              </Text>
+            </View>
+          </View>
+
+          <ScrollView
+            contentContainerStyle={[styles.regContent, { paddingBottom: 40 }]}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+          >
+            <AccountGroup title="Identificação">
+              {field("fullName", {
+                icon: "person-outline",
+                label: "Nome completo *",
+                value: draft.fullName,
+                onChangeText: (value) => onChangeField("fullName", value),
+              })}
+              {field("birthDate", {
+                icon: "calendar-outline",
+                label: "Data de nascimento *",
+                value: draft.birthDate,
+                placeholder: "00/00/0000",
+                keyboardType: "numeric",
+                maxLength: 10,
+                onChangeText: (value) => onChangeField("birthDate", formatDateInput(value)),
+              })}
+              {field("profession", {
+                icon: "briefcase-outline",
+                label: "Profissão",
+                value: draft.profession ?? "",
+                onChangeText: (value) => onChangeField("profession", value),
+              })}
+              {field("mainGoal", {
+                icon: "trophy-outline",
+                label: "Objetivo principal",
+                value: draft.mainGoal,
+                onChangeText: (value) => onChangeField("mainGoal", value),
+              })}
+            </AccountGroup>
+
+            <AccountGroup title="Contato">
+              {field("phone", {
+                icon: "call-outline",
+                label: "Telefone",
+                value: draft.contact.phone ?? "",
+                placeholder: "(11) 99999-9999",
+                keyboardType: "phone-pad",
+                maxLength: 15,
+                onChangeText: (value) => onChangeContact("phone", formatPhoneInput(value)),
+              })}
+              {field("whatsapp", {
+                icon: "logo-whatsapp",
+                label: "WhatsApp",
+                value: draft.contact.whatsapp ?? "",
+                placeholder: "(11) 99999-9999",
+                keyboardType: "phone-pad",
+                maxLength: 15,
+                onChangeText: (value) => onChangeContact("whatsapp", formatPhoneInput(value)),
+              })}
+              {field("email", {
+                icon: "mail-outline",
+                label: "E-mail",
+                value: draft.contact.email ?? "",
+                placeholder: "aluno@email.com",
+                keyboardType: "email-address",
+                autoCapitalize: "none",
+                onChangeText: (value) => onChangeContact("email", value),
+              })}
+            </AccountGroup>
+
+            <AccountGroup title="Endereço">
+              {field("address", {
+                icon: "location-outline",
+                label: "Endereço",
+                value: draft.address ?? "",
+                onChangeText: (value) => onChangeField("address", value),
+              })}
+            </AccountGroup>
+
+            <AccountGroup title="Emergência">
+              {field("emergencyName", {
+                icon: "shield-outline",
+                label: "Contato de emergência",
+                value: draft.contact.emergencyName ?? "",
+                onChangeText: (value) => onChangeContact("emergencyName", value),
+              })}
+              {field("emergencyPhone", {
+                icon: "call-outline",
+                label: "Telefone de emergência",
+                value: draft.contact.emergencyPhone ?? "",
+                placeholder: "(11) 99999-9999",
+                keyboardType: "phone-pad",
+                maxLength: 15,
+                onChangeText: (value) => onChangeContact("emergencyPhone", formatPhoneInput(value)),
+              })}
+            </AccountGroup>
+
+            {canManageStudent ? (
+              <AccountGroup title="Administrativo" footer="Visível apenas para o personal.">
+                {field("administrativeNotes", {
+                  icon: "document-text-outline",
+                  label: "Observações administrativas",
+                  value: draft.administrativeNotes ?? "",
+                  multiline: true,
+                  onChangeText: (value) => onChangeField("administrativeNotes", value),
+                })}
+              </AccountGroup>
+            ) : null}
+          </ScrollView>
+
+          <View
+            style={[
+              styles.regSaveBar,
+              { backgroundColor: theme.background, borderTopColor: theme.cardBorder, paddingBottom: Math.max(12, insets.bottom) },
+            ]}
+          >
+            <TouchableOpacity
+              style={[styles.regSaveBtn, { backgroundColor: accent }, saving && { opacity: 0.6 }]}
+              onPress={handleSave}
+              disabled={saving}
+              activeOpacity={0.75}
+            >
+              {saving ? (
+                <ActivityIndicator color="#fff" size="small" />
+              ) : (
+                <Ionicons name="checkmark-sharp" size={18} color="#fff" />
+              )}
+              <Text style={styles.regSaveText}>{saving ? "Salvando" : "Salvar alterações"}</Text>
+            </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
       </View>
     </Modal>
   );
+}
+
+function RegistrationInfo(props: React.ComponentProps<typeof AccountInfoRow>) {
+  return <AccountInfoRow {...props} />;
 }
 
 function FormField({
@@ -4710,6 +4735,44 @@ function normalizeTrainerProfileSearch(value: string) {
 }
 
 const styles = createThemedStyleSheet(StyleSheet.create({
+  registrationEditButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: 16,
+    paddingVertical: 14,
+    marginTop: 18,
+  },
+  registrationEditText: { color: "#fff", fontSize: 15, fontWeight: "800" },
+  regHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  regHeaderBtn: { width: 38, height: 38, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  regHeaderText: { flex: 1, minWidth: 0 },
+  regHeaderTitle: { fontSize: 18, fontWeight: "800" },
+  regHeaderSub: { fontSize: 12, fontWeight: "600", marginTop: 1 },
+  regContent: { paddingHorizontal: 16 },
+  regSaveBar: { paddingHorizontal: 16, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
+  regSaveBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 16, paddingVertical: 15 },
+  regSaveText: { color: "#fff", fontSize: 16, fontWeight: "800" },
+  studentBlock: { marginTop: 14 },
+  studentAnamnesisInline: { marginBottom: 14 },
+  studentSection: { marginTop: 24 },
+  studentShowAll: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  studentShowAllText: { fontSize: 13, fontWeight: "700" },
   container: {
     flex: 1,
     backgroundColor: "#0f0f0fff",

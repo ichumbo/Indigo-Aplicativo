@@ -1,6 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import React from "react";
+import React, { useRef } from "react";
 import { useResponsiveLayout } from "@/constants/responsive";
 import {
   Platform,
@@ -12,151 +11,237 @@ import {
   View,
 } from "react-native";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
+import { HomeReveal } from "@/components/home-motion";
+import { IconTile, type AppTheme } from "@/components/internal/ui";
+import { useAppTheme } from "@/hooks/use-app-theme";
+import { useTrainerBranding } from "@/hooks/use-trainer-branding";
+
+const SECTIONS = [
+  "Compromisso",
+  "Dados coletados",
+  "Compartilhamento",
+  "Segurança",
+  "Seus direitos",
+  "Exclusão de conta",
+  "Contato (DPO)",
+];
+
+type IconName = React.ComponentProps<typeof Ionicons>["name"];
+
+function PolicySection({
+  n,
+  title,
+  icon,
+  accent,
+  theme,
+  onLayout,
+  children,
+}: {
+  n: number;
+  title: string;
+  icon: IconName;
+  accent: string;
+  theme: AppTheme;
+  onLayout: (y: number) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <View
+      onLayout={(e) => onLayout(e.nativeEvent.layout.y)}
+      style={[styles.sectionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+    >
+      <View style={styles.sectionHead}>
+        <IconTile name={icon} color={accent} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[styles.sectionEyebrow, { color: accent }]}>SEÇÃO {n}</Text>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>{title}</Text>
+        </View>
+      </View>
+      {children}
+    </View>
+  );
+}
 
 export default function PrivacyPolicyScreen() {
-  const router = useRouter();
+  const { theme, isDark } = useAppTheme();
+  const { primaryColor } = useTrainerBranding();
+  const accent = primaryColor || theme.primary;
   const layout = useResponsiveLayout();
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const offsets = useRef<number[]>([]);
+
+  const jumpTo = (idx: number) => {
+    const y = offsets.current[idx];
+    if (typeof y === "number") scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
+  };
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" />
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
-      {/* HEADER PADRONIZADO */}
-      <StandardScreenHeader
-        title="Política de Privacidade"
-        subtitle="Última atualização: Agosto de 2026"
-      />
+      <StandardScreenHeader title="Política de Privacidade" subtitle="Última atualização: Agosto de 2026" />
 
       <ScrollView
+        ref={scrollRef}
         style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingHorizontal: layout.horizontalPadding }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* BADGE DE CONFORMIDADE */}
-        <View style={styles.complianceBadge}>
-          <Ionicons name="shield-checkmark" size={18} color="#D90000" />
-          <Text style={styles.complianceBadgeText}>
-            {Platform.OS === "ios"
-              ? "Conformidade com a LGPD (Lei nº 13.709/2018) e Diretrizes Apple App Store"
-              : "Conformidade com a LGPD (Lei nº 13.709/2018) e Diretrizes Google Play Store"}
-          </Text>
-        </View>
+        <View style={styles.readColumn}>
+        <HomeReveal index={0}>
+          <View style={[styles.hero, { backgroundColor: accent }]}>
+            <Text style={styles.heroEyebrow}>DOCUMENTO LEGAL · LGPD</Text>
+            <Text style={styles.heroTitle}>Como cuidamos dos seus dados</Text>
+            <View style={styles.heroMetaRow}>
+              <View style={styles.heroBlock}>
+                <Text style={styles.heroCap}>ATUALIZADA EM</Text>
+                <Text style={styles.heroVal}>Agosto de 2026</Text>
+              </View>
+              <View style={styles.heroBlock}>
+                <Text style={styles.heroCap}>SEÇÕES</Text>
+                <Text style={styles.heroVal}>{SECTIONS.length}</Text>
+              </View>
+            </View>
+          </View>
+        </HomeReveal>
 
-        {/* INTRODUÇÃO */}
-        <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>1. Compromisso com a Privacidade</Text>
-          <Text style={styles.paragraph}>
-            A plataforma <Text style={styles.boldText}>DragonCorp</Text> tem o compromisso inegociável
+        <HomeReveal index={1}>
+          <View style={[styles.complianceBadge, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+            <IconTile name="shield-checkmark" color={accent} />
+            <Text style={[styles.complianceBadgeText, { color: theme.textSecondary }]}>
+              {Platform.OS === "ios"
+                ? "Conformidade com a LGPD (Lei nº 13.709/2018) e Diretrizes Apple App Store"
+                : "Conformidade com a LGPD (Lei nº 13.709/2018) e Diretrizes Google Play Store"}
+            </Text>
+          </View>
+
+          <View style={[styles.indexCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+            <Text style={[styles.indexTitle, { color: theme.textMuted }]}>NESTA PÁGINA</Text>
+            {SECTIONS.map((label, idx) => (
+              <TouchableOpacity
+                key={label}
+                style={[styles.indexRow, idx > 0 && { borderTopWidth: 1, borderTopColor: theme.cardBorder }]}
+                onPress={() => jumpTo(idx)}
+                activeOpacity={0.75}
+                accessibilityRole="link"
+                accessibilityLabel={`Ir para seção ${idx + 1}: ${label}`}
+              >
+                <Text style={[styles.indexNum, { color: accent }]}>{String(idx + 1).padStart(2, "0")}</Text>
+                <Text style={[styles.indexLabel, { color: theme.text }]}>{label}</Text>
+                <Ionicons name="chevron-forward" size={15} color={theme.textMuted} />
+              </TouchableOpacity>
+            ))}
+          </View>
+        </HomeReveal>
+
+        <PolicySection n={1} title="Compromisso com a Privacidade" icon="heart-outline" accent={accent} theme={theme} onLayout={(y) => (offsets.current[0] = y)}>
+          <Text style={[styles.paragraph, { color: theme.textSecondary }]}>
+            A plataforma <Text style={[styles.boldText, { color: theme.text }]}>DragonCorp</Text> tem o compromisso inegociável
             de proteger a sua privacidade e os seus dados pessoais. Esta política descreve de forma
             transparente como coletamos, tratamos, armazenamos e protegemos as informações de
             Personal Trainers e Alunos.
           </Text>
-        </View>
+        </PolicySection>
 
         {/* DADOS COLETADOS */}
-        <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>2. Dados Coletados</Text>
-          <Text style={styles.paragraph}>
+        <PolicySection n={2} title="Dados Coletados" icon="document-text-outline" accent={accent} theme={theme} onLayout={(y) => (offsets.current[1] = y)}>
+          <Text style={[styles.paragraph, { color: theme.textSecondary }]}>
             Para garantir a entrega de treinos personalizados, acompanhamento físico e segurança dos
             exercícios, coletamos apenas os dados estritamente necessários:
           </Text>
 
           <View style={styles.bulletItem}>
-            <Ionicons name="person-outline" size={16} color="#D90000" style={styles.bulletIcon} />
-            <Text style={styles.bulletText}>
-              <Text style={styles.boldText}>Dados Cadastrais:</Text> Nome completo, e-mail, telefone,
+            <Ionicons name="person-outline" size={16} color={accent} style={styles.bulletIcon} />
+            <Text style={[styles.bulletText, { color: theme.textSecondary }]}>
+              <Text style={[styles.boldText, { color: theme.text }]}>Dados Cadastrais:</Text> Nome completo, e-mail, telefone,
               data de nascimento, foto de perfil e credenciais de acesso.
             </Text>
           </View>
 
           <View style={styles.bulletItem}>
-            <Ionicons name="fitness-outline" size={16} color="#D90000" style={styles.bulletIcon} />
-            <Text style={styles.bulletText}>
-              <Text style={styles.boldText}>Dados de Saúde e Avaliação:</Text> Peso corporal, altura,
+            <Ionicons name="fitness-outline" size={16} color={accent} style={styles.bulletIcon} />
+            <Text style={[styles.bulletText, { color: theme.textSecondary }]}>
+              <Text style={[styles.boldText, { color: theme.text }]}>Dados de Saúde e Avaliação:</Text> Peso corporal, altura,
               dobras cutâneas, perímetros, fotos de postura corporal (com consentimento explícito),
               histórico de lesões e respostas de anamnese.
             </Text>
           </View>
 
           <View style={styles.bulletItem}>
-            <Ionicons name="barbell-outline" size={16} color="#D90000" style={styles.bulletIcon} />
-            <Text style={styles.bulletText}>
-              <Text style={styles.boldText}>Dados de Treino:</Text> Cargas utilizadas, séries,
+            <Ionicons name="barbell-outline" size={16} color={accent} style={styles.bulletIcon} />
+            <Text style={[styles.bulletText, { color: theme.textSecondary }]}>
+              <Text style={[styles.boldText, { color: theme.text }]}>Dados de Treino:</Text> Cargas utilizadas, séries,
               repetições executadas, relatos de cansaço ou dor (Escala RPE) e frequência semanal.
             </Text>
           </View>
 
           <View style={styles.bulletItem}>
-            <Ionicons name="water-outline" size={16} color="#D90000" style={styles.bulletIcon} />
-            <Text style={styles.bulletText}>
-              <Text style={styles.boldText}>Dados de Hidratação:</Text> Registros de consumo diário de
+            <Ionicons name="water-outline" size={16} color={accent} style={styles.bulletIcon} />
+            <Text style={[styles.bulletText, { color: theme.textSecondary }]}>
+              <Text style={[styles.boldText, { color: theme.text }]}>Dados de Hidratação:</Text> Registros de consumo diário de
               água para metas metabólicas recomendadas.
             </Text>
           </View>
-        </View>
+        </PolicySection>
 
         {/* COMPARTILHAMENTO */}
-        <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>3. Finalidade e Compartilhamento</Text>
-          <Text style={styles.paragraph}>
-            Os dados do aluno são compartilhados <Text style={styles.boldText}>exclusivamente</Text> com
+        <PolicySection n={3} title="Finalidade e Compartilhamento" icon="share-social-outline" accent={accent} theme={theme} onLayout={(y) => (offsets.current[2] = y)}>
+          <Text style={[styles.paragraph, { color: theme.textSecondary }]}>
+            Os dados do aluno são compartilhados <Text style={[styles.boldText, { color: theme.text }]}>exclusivamente</Text> com
             o seu Personal Trainer responsável para fins de prescrição de treino e segurança física.
           </Text>
-          <Text style={styles.paragraph}>
-            O DragonCorp <Text style={styles.highlightText}>nunca vende, aluga ou cede</Text> seus dados
+          <Text style={[styles.paragraph, { color: theme.textSecondary }]}>
+            O DragonCorp <Text style={[styles.highlightText, { color: accent }]}>nunca vende, aluga ou cede</Text> seus dados
             ou histórico para terceiros, anunciantes ou seguradoras.
           </Text>
-        </View>
+        </PolicySection>
 
         {/* SEGURANÇA */}
-        <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>4. Segurança e Armazenamento</Text>
-          <Text style={styles.paragraph}>
+        <PolicySection n={4} title="Segurança e Armazenamento" icon="lock-closed-outline" accent={accent} theme={theme} onLayout={(y) => (offsets.current[3] = y)}>
+          <Text style={[styles.paragraph, { color: theme.textSecondary }]}>
             Todos os dados em trânsito são criptografados através de protocolos TLS/SSL de alta
             segurança. Fotos de avaliação física possuem controle de consentimento individual e
             armazenamento criptografado.
           </Text>
-        </View>
+        </PolicySection>
 
         {/* DIREITOS LGPD */}
-        <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>5. Seus Direitos (LGPD)</Text>
-          <Text style={styles.paragraph}>
+        <PolicySection n={5} title="Seus Direitos (LGPD)" icon="person-circle-outline" accent={accent} theme={theme} onLayout={(y) => (offsets.current[4] = y)}>
+          <Text style={[styles.paragraph, { color: theme.textSecondary }]}>
             Você possui pleno controle sobre seus dados e pode a qualquer momento:
           </Text>
-          <Text style={styles.bulletListText}>• Acessar seus dados e histórico completo;</Text>
-          <Text style={styles.bulletListText}>• Corrigir dados incompletos ou desatualizados;</Text>
-          <Text style={styles.bulletListText}>• Solicitar a exclusão definitiva da sua conta e dados;</Text>
-          <Text style={styles.bulletListText}>• Revogar consentimento para fotos de avaliação postural.</Text>
-        </View>
+          <Text style={[styles.bulletListText, { color: theme.textSecondary }]}>• Acessar seus dados e histórico completo;</Text>
+          <Text style={[styles.bulletListText, { color: theme.textSecondary }]}>• Corrigir dados incompletos ou desatualizados;</Text>
+          <Text style={[styles.bulletListText, { color: theme.textSecondary }]}>• Solicitar a exclusão definitiva da sua conta e dados;</Text>
+          <Text style={[styles.bulletListText, { color: theme.textSecondary }]}>• Revogar consentimento para fotos de avaliação postural.</Text>
+        </PolicySection>
 
         {/* EXCLUSÃO DE CONTA */}
-        <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>6. Exclusão de Conta e Retenção</Text>
-          <Text style={styles.paragraph}>
+        <PolicySection n={6} title="Exclusão de Conta e Retenção" icon="trash-outline" accent={accent} theme={theme} onLayout={(y) => (offsets.current[5] = y)}>
+          <Text style={[styles.paragraph, { color: theme.textSecondary }]}>
             {Platform.OS === "ios"
               ? "Em conformidade com as diretrizes da Apple App Store, você pode solicitar a exclusão permanente da sua conta a qualquer momento diretamente no menu do aplicativo. Após a confirmação, todos os seus dados cadastrais e registros privados serão removidos definitivamente."
               : "Em conformidade com as exigências do Google Play, você pode solicitar a exclusão permanente da sua conta a qualquer momento diretamente no menu do aplicativo. Após a confirmação, todos os seus dados cadastrais e registros privados serão removidos definitivamente."}
           </Text>
-        </View>
+        </PolicySection>
 
         {/* CONTATO DPO */}
-        <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>7. Canal do Encarregado de Dados (DPO)</Text>
-          <Text style={styles.paragraph}>
+        <PolicySection n={7} title="Canal do Encarregado de Dados (DPO)" icon="mail-outline" accent={accent} theme={theme} onLayout={(y) => (offsets.current[6] = y)}>
+          <Text style={[styles.paragraph, { color: theme.textSecondary }]}>
             Para dúvidas ou exercício dos seus direitos de privacidade, entre em contato com nosso
             Encarregado de Proteção de Dados:
           </Text>
-          <View style={styles.contactBox}>
-            <Ionicons name="mail-outline" size={16} color="#D90000" />
-            <Text style={styles.contactText}>privacidade@dragoncorp.app</Text>
+          <View style={[styles.contactBox, { backgroundColor: theme.cardSecondary }]}>
+            <Ionicons name="mail-outline" size={16} color={accent} />
+            <Text style={[styles.contactText, { color: theme.text }]}>privacidade@dragoncorp.app</Text>
           </View>
-        </View>
+        </PolicySection>
 
         <View style={styles.footerNote}>
-          <Text style={styles.footerNoteText}>
+          <Text style={[styles.footerNoteText, { color: theme.textMuted }]}>
             DragonCorp • Versão 1.0.0 • Todos os direitos reservados.
           </Text>
+        </View>
         </View>
       </ScrollView>
     </View>
@@ -164,138 +249,37 @@ export default function PrivacyPolicyScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#0D0D0D",
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: "#1A1A1A",
-    backgroundColor: "#0D0D0D",
-  },
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#1A1A1A",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerTitleBlock: {
-    alignItems: "center",
-  },
-  headerTitle: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "700",
-    letterSpacing: 0.2,
-  },
-  headerSubtitle: {
-    color: "#777777",
-    fontSize: 11,
-    marginTop: 2,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: 16,
-    paddingBottom: 40,
-  },
-  complianceBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#161616",
-    borderWidth: 1,
-    borderColor: "#262626",
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 16,
-    gap: 10,
-  },
-  complianceBadgeText: {
-    flex: 1,
-    color: "#CCCCCC",
-    fontSize: 12,
-    lineHeight: 17,
-    fontWeight: "500",
-  },
-  sectionCard: {
-    backgroundColor: "#141414",
-    borderWidth: 1,
-    borderColor: "#222222",
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 14,
-  },
-  sectionTitle: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "700",
-    marginBottom: 10,
-  },
-  paragraph: {
-    color: "#AAAAAA",
-    fontSize: 13,
-    lineHeight: 20,
-    marginBottom: 10,
-  },
-  boldText: {
-    color: "#FFFFFF",
-    fontWeight: "700",
-  },
-  highlightText: {
-    color: "#D90000",
-    fontWeight: "700",
-  },
-  bulletItem: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    marginTop: 8,
-    gap: 8,
-  },
-  bulletIcon: {
-    marginTop: 2,
-  },
-  bulletText: {
-    flex: 1,
-    color: "#AAAAAA",
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  bulletListText: {
-    color: "#AAAAAA",
-    fontSize: 13,
-    lineHeight: 22,
-    paddingLeft: 4,
-  },
-  contactBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#1E1E1E",
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 10,
-    gap: 8,
-    marginTop: 6,
-    alignSelf: "flex-start",
-  },
-  contactText: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  footerNote: {
-    alignItems: "center",
-    paddingVertical: 20,
-  },
-  footerNoteText: {
-    color: "#555555",
-    fontSize: 12,
-  },
+  container: { flex: 1 },
+  scrollView: { flex: 1 },
+  scrollContent: { paddingTop: 12, paddingBottom: 48 },
+  readColumn: { width: "100%", maxWidth: 680, alignSelf: "center" },
+  hero: { borderRadius: 22, padding: 20, marginBottom: 14 },
+  heroEyebrow: { color: "rgba(255,255,255,0.75)", fontSize: 11, fontWeight: "700", letterSpacing: 0.8 },
+  heroTitle: { color: "#fff", fontSize: 26, fontWeight: "800", letterSpacing: -0.6, lineHeight: 31, marginTop: 8 },
+  heroMetaRow: { flexDirection: "row", gap: 8, marginTop: 18 },
+  heroBlock: { flex: 1, backgroundColor: "#0E0E0E", borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14 },
+  heroCap: { color: "rgba(255,255,255,0.6)", fontSize: 10, fontWeight: "700", letterSpacing: 0.8 },
+  heroVal: { color: "#fff", fontSize: 15, fontWeight: "800", marginTop: 3 },
+  complianceBadge: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: 18, padding: 14, marginBottom: 14, gap: 12 },
+  complianceBadgeText: { flex: 1, fontSize: 13, lineHeight: 19, fontWeight: "600" },
+  indexCard: { borderWidth: 1, borderRadius: 20, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4, marginBottom: 14 },
+  indexTitle: { fontSize: 11, fontWeight: "700", letterSpacing: 0.8, marginBottom: 4 },
+  indexRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 46 },
+  indexNum: { fontSize: 13, fontWeight: "800", width: 22, fontVariant: ["tabular-nums"] },
+  indexLabel: { flex: 1, fontSize: 15, fontWeight: "600" },
+  sectionCard: { borderWidth: 1, borderRadius: 20, padding: 18, marginBottom: 14 },
+  sectionHead: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 14 },
+  sectionEyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 0.8 },
+  sectionTitle: { fontSize: 17, fontWeight: "800", letterSpacing: -0.2, marginTop: 2 },
+  paragraph: { fontSize: 15, lineHeight: 24, marginBottom: 12 },
+  boldText: { fontWeight: "700" },
+  highlightText: { fontWeight: "800" },
+  bulletItem: { flexDirection: "row", alignItems: "flex-start", marginTop: 10, gap: 10 },
+  bulletIcon: { marginTop: 4 },
+  bulletText: { flex: 1, fontSize: 15, lineHeight: 23 },
+  bulletListText: { fontSize: 15, lineHeight: 26, paddingLeft: 4 },
+  contactBox: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, height: 46, borderRadius: 12, gap: 10, marginTop: 4, alignSelf: "flex-start" },
+  contactText: { fontSize: 14, fontWeight: "700" },
+  footerNote: { alignItems: "center", paddingVertical: 20 },
+  footerNoteText: { fontSize: 12 },
 });

@@ -1,5 +1,8 @@
 import { HomeReveal, PressScale } from "@/components/home-motion";
 import { WeekCheckinStrip } from "@/components/week-checkin-strip";
+import { WeeklySummaryCard } from "@/components/weekly-summary-card";
+import { AchievementToast } from "@/components/achievements/AchievementToast";
+import { checkNewAchievements, markAchievementsSeen, type Achievement } from "@/services/achievements-service";
 import WaterCard from "@/components/WaterCard";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
@@ -73,6 +76,19 @@ export default function StudentHomeScreen() {
   const [loadingProtocol, setLoadingProtocol] = useState(true);
   const [protocolError, setProtocolError] = useState("");
   const [protocolModalVisible, setProtocolModalVisible] = useState(false);
+  const [achievementToast, setAchievementToast] = useState<Achievement | null>(null);
+  const studentId = session?.user.id;
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!studentId) return;
+      checkNewAchievements(studentId)
+        .then((list) => {
+          if (list[0]) setAchievementToast(list[0]);
+        })
+        .catch(() => {});
+    }, [studentId])
+  );
 
   const todayKey = useMemo(() => {
     const d = new Date();
@@ -123,6 +139,11 @@ export default function StudentHomeScreen() {
     });
     return Array.from(setDates);
   }, [dashboard?.profile?.executedSets]);
+
+  const trainedKeys = useMemo(
+    () => Array.from(new Set([...confirmedDateKeys, ...executedDateKeys])),
+    [confirmedDateKeys, executedDateKeys]
+  );
 
   const checkinStorageKey = useMemo(() => {
     const studentId = session?.user.id || "demo-student";
@@ -359,6 +380,28 @@ export default function StudentHomeScreen() {
                 {businessName}
               </Text>
             ) : null}
+            <View style={styles.quickLinks}>
+              <TouchableOpacity
+                style={[styles.quickLink, { borderColor: theme.cardBorder, backgroundColor: theme.cardSecondary }]}
+                onPress={() => router.push("/student-reminders" as never)}
+                activeOpacity={0.82}
+                accessibilityRole="button"
+                accessibilityLabel="Lembretes"
+              >
+                <Ionicons name="alarm-outline" size={14} color={primaryColor} />
+                <Text style={[styles.quickLinkText, { color: theme.text }]}>Lembretes</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.quickLink, { borderColor: theme.cardBorder, backgroundColor: theme.cardSecondary }]}
+                onPress={() => router.push("/student-achievements" as never)}
+                activeOpacity={0.82}
+                accessibilityRole="button"
+                accessibilityLabel="Conquistas"
+              >
+                <Ionicons name="trophy-outline" size={14} color={primaryColor} />
+                <Text style={[styles.quickLinkText, { color: theme.text }]}>Conquistas</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
 
@@ -457,6 +500,18 @@ export default function StudentHomeScreen() {
           />
         </View>
 
+        </HomeReveal>
+
+        {/* 3b. RESUMO DA SEMANA (domingo, segunda até 12h ou se treinou na semana anterior) */}
+        <HomeReveal index={4}>
+          <WeeklySummaryCard
+            trainedKeys={trainedKeys}
+            trainingsGoal={progressGoal}
+            waterGoalMl={WATER_GOAL_ML}
+            trainerNote={/^plano migrado/i.test(dashboard.training.plan?.notes ?? "") ? undefined : dashboard.training.plan?.notes}
+            color={primaryColor || theme.primary}
+            onOpenActivity={() => router.push("/student-activity" as never)}
+          />
         </HomeReveal>
 
         {/* 4. EVOLUÇÃO RECENTE */}
@@ -644,6 +699,19 @@ export default function StudentHomeScreen() {
       />
 
       <OnboardingModal role="STUDENT" />
+
+      <AchievementToast
+        achievement={achievementToast}
+        color={primaryColor || theme.primary}
+        onHide={() => {
+          if (achievementToast && studentId) void markAchievementsSeen(studentId, [achievementToast.id]);
+          setAchievementToast(null);
+        }}
+        onPress={() => {
+          setAchievementToast(null);
+          router.push("/student-achievements" as never);
+        }}
+      />
     </View>
   );
 }
@@ -767,6 +835,24 @@ const styles = StyleSheet.create({
   logo: {
     width: 140,
     height: 42,
+  },
+  quickLinks: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 12,
+  },
+  quickLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    height: 32,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  quickLinkText: {
+    fontSize: 12.5,
+    fontWeight: "700",
   },
   headerActions: {
     flexDirection: "row",

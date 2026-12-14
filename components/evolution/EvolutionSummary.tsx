@@ -40,9 +40,9 @@ export function EvolutionSummary<T extends string>({
 
   const total = evolvingCount + stableCount + decliningCount;
   const percent = total > 0 ? Math.round((evolvingCount / total) * 100) : 0;
-  const green = theme.success;
-  const neutral = theme.textSecondary;
-  const red = theme.error;
+  const green = "#34C759";
+  const neutral = "rgba(255,255,255,0.7)";
+  const red = "#FF6B6B";
 
   const stats: {
     id: Exclude<EvolutionStatusFilter, "all">;
@@ -58,35 +58,35 @@ export function EvolutionSummary<T extends string>({
 
   return (
     <View>
-      <Animated.View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }, heroIn]}>
+      <Animated.View style={[styles.card, { backgroundColor: accent, borderColor: accent }, heroIn]}>
         <View style={styles.heroTop}>
           <View style={styles.flex}>
-            <Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>
+            <Text style={[styles.title, { color: "#FFFFFF" }]} numberOfLines={1}>
               Evolução de Cargas
             </Text>
-            <Text style={[styles.subtitle, { color: theme.textSecondary }]} numberOfLines={2}>
+            <Text style={[styles.subtitle, { color: "rgba(255,255,255,0.8)" }]} numberOfLines={2}>
               {total} exercícios acompanhados no período
             </Text>
           </View>
-          <View style={[styles.iconBox, { backgroundColor: `${accent}1F` }]}>
-            <Ionicons name="stats-chart" size={17} color={accent} />
+          <View style={[styles.iconBox, { backgroundColor: "rgba(255,255,255,0.18)" }]}>
+            <Ionicons name="stats-chart" size={17} color="#FFFFFF" />
           </View>
         </View>
 
         <View style={styles.bigRow}>
-          <Text style={[styles.bigNumber, { color: theme.text }]}>{percent}</Text>
-          <Text style={[styles.bigUnit, { color: theme.textSecondary }]}>%</Text>
-          <Text style={[styles.bigCaption, { color: theme.textSecondary }]} numberOfLines={2}>
+          <Text style={[styles.bigNumber, { color: "#FFFFFF" }]}>{percent}</Text>
+          <Text style={[styles.bigUnit, { color: "rgba(255,255,255,0.75)" }]}>%</Text>
+          <Text style={[styles.bigCaption, { color: "rgba(255,255,255,0.85)" }]} numberOfLines={2}>
             dos exercícios{"\n"}em evolução
           </Text>
         </View>
 
-        <View style={[styles.track, { backgroundColor: theme.cardBorder }]}>
+        <View style={[styles.track, { backgroundColor: "rgba(0,0,0,0.25)" }]}>
           {total > 0 ? (
             <>
-              <View style={{ flex: evolvingCount, backgroundColor: green }} />
-              <View style={{ flex: stableCount, backgroundColor: `${neutral}66` }} />
-              <View style={{ flex: decliningCount, backgroundColor: red }} />
+              <View style={{ flex: evolvingCount, backgroundColor: "#FFFFFF" }} />
+              <View style={{ flex: stableCount, backgroundColor: "rgba(255,255,255,0.55)" }} />
+              <View style={{ flex: decliningCount, backgroundColor: "#0E0E0E" }} />
             </>
           ) : null}
         </View>
@@ -104,15 +104,14 @@ export function EvolutionSummary<T extends string>({
                 accessibilityLabel={`${stat.label}: ${stat.value}`}
                 style={[
                   styles.stat,
-                  { borderColor: active ? stat.color : theme.cardBorder },
-                  active && { backgroundColor: `${stat.color}1F` },
+                  { backgroundColor: "#0E0E0E", borderColor: active ? "#FFFFFF" : "#0E0E0E" },
                 ]}
               >
                 <View style={styles.statHead}>
                   <Ionicons name={stat.icon} size={14} color={stat.color} />
-                  <Text style={[styles.statValue, { color: theme.text }]}>{stat.value}</Text>
+                  <Text style={[styles.statValue, { color: "#FFFFFF" }]}>{stat.value}</Text>
                 </View>
-                <Text style={[styles.statLabel, narrow && styles.statLabelNarrow, { color: active ? stat.color : theme.textSecondary }]} numberOfLines={2}>
+                <Text style={[styles.statLabel, narrow && styles.statLabelNarrow, { color: active ? "#FFFFFF" : "rgba(255,255,255,0.6)" }]} numberOfLines={2}>
                   {stat.label}
                 </Text>
               </TouchableOpacity>

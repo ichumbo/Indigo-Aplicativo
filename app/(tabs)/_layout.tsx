@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Redirect, Tabs, useLocalSearchParams, useNavigation, usePathname, useRouter } from 'expo-router';
+import { Redirect, Tabs, useLocalSearchParams, useNavigation, usePathname, useRouter, useSegments } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,6 +17,7 @@ import { getUnreadChatCountForUser } from '@/services/chat-store';
 import { useCurrentSession } from '@/hooks/use-current-session';
 import { useTrainerBranding } from '@/hooks/use-trainer-branding';
 import { useAppTheme } from '@/hooks/use-app-theme';
+import { useStudentReminders } from '@/hooks/use-student-reminders';
 
 // 🎨 Dimensões da TabBar
 const TAB_SIZES = {
@@ -46,7 +47,14 @@ export default function TabsContainer() {
   const pathname = usePathname();
   const sessionUserId = session?.user.id;
   const role = session?.user.role;
-  const routeAllowed = session ? canAccessRoute(session, pathname) : false;
+  // O layout das abas continua montado embaixo das telas do Stack raiz
+  // (/student-diet, /account-profile...). Só aplicar a guarda quando as abas
+  // são a rota ativa; senão um pathname externo fora da lista de papéis desmonta
+  // o <Tabs> via <Redirect>, perdendo o histórico e o "voltar" cai na Home.
+  const segments = useSegments();
+  const insideTabs = segments[0] === '(tabs)';
+  const routeAllowed = session ? !insideTabs || canAccessRoute(session, pathname) : false;
+  useStudentReminders(sessionUserId, role);
 
   useEffect(() => {
     if (!sessionUserId || !role) return;

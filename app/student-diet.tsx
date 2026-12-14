@@ -21,6 +21,10 @@ import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { createThemedStyleSheet } from "@/services/theme-store";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
 import { shareDietAsPdf } from "@/services/student-diet-pdf-service";
+import { useResponsiveLayout } from "@/constants/responsive";
+import { HomeReveal } from "@/components/home-motion";
+import { DietHero } from "@/components/internal/DietHero";
+import { IconTile, SectionLabel } from "@/components/internal/ui";
 
 interface MealItem {
   id: string;
@@ -148,6 +152,7 @@ export default function StudentDietScreen() {
   const { theme, isDark } = useAppTheme();
   const { primaryColor } = useTrainerBranding();
   const brandColor = primaryColor || theme.brand.primary;
+  const layout = useResponsiveLayout();
   const isTrainer = session?.user.role === "TRAINER";
 
   const storageKey = `@dragoncorp_student_diet_${params.studentId || "default"}`;
@@ -315,146 +320,165 @@ export default function StudentDietScreen() {
       />
 
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[ui.scroll, { paddingHorizontal: layout.horizontalPadding }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* HERO MACROS CARD */}
-        <View style={styles.heroCard}>
-          <View style={styles.heroHeader}>
-            <View>
-              <Text style={styles.heroPreTitle}>META DIÁRIA CALCULADA</Text>
-              <Text style={styles.heroCalories}>{diet.dailyCalories} <Text style={styles.heroCaloriesUnit}>Kcal / dia</Text></Text>
-            </View>
-            <View style={styles.heroIconBox}>
-              <Ionicons name="nutrition" size={24} color={brandColor} />
-            </View>
-          </View>
+        <HomeReveal index={0}>
+          <DietHero diet={diet} accent={brandColor} />
+        </HomeReveal>
 
-          <View style={styles.macroGrid}>
-            <View style={styles.macroBox}>
-              <Text style={styles.macroValue}>{diet.proteinGrams}g</Text>
-              <Text style={styles.macroLabel}>Proteínas</Text>
-              <View style={[styles.macroBar, { backgroundColor: brandColor }]} />
-            </View>
-
-            <View style={styles.macroBox}>
-              <Text style={styles.macroValue}>{diet.carbsGrams}g</Text>
-              <Text style={styles.macroLabel}>Carboidratos</Text>
-              <View style={[styles.macroBar, { backgroundColor: "#3B82F6" }]} />
-            </View>
-
-            <View style={styles.macroBox}>
-              <Text style={styles.macroValue}>{diet.fatsGrams}g</Text>
-              <Text style={styles.macroLabel}>Gorduras</Text>
-              <View style={[styles.macroBar, { backgroundColor: "#EAB308" }]} />
-            </View>
-          </View>
-        </View>
-
-        {/* WATER TRACKER CARD */}
-        <View style={styles.waterCard}>
-          <View style={styles.waterHeader}>
-            <View style={styles.waterIconBox}>
-              <Ionicons name="water" size={20} color="#38BDF8" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.waterTitle}>Meta de Hidratação</Text>
-              <Text style={styles.waterSubtitle}>Recomendado: {diet.waterLiters}L por dia</Text>
-            </View>
-            <TouchableOpacity
-              style={styles.waterAddBtn}
-              onPress={() => setWaterDrunk((prev) => Math.min(prev + 0.5, diet.waterLiters + 1))}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="add" size={16} color="#FFFFFF" />
-              <Text style={styles.waterAddBtnText}>+500ml</Text>
-            </TouchableOpacity>
-          </View>
-          {waterDrunk > 0 && (
-            <View style={styles.waterProgressWrap}>
-              <Text style={styles.waterProgressText}>
-                Registrado hoje: {waterDrunk.toFixed(1)}L / {diet.waterLiters}L
-              </Text>
-            </View>
-          )}
-        </View>
-
-        {/* MEALS SECTION HEADER */}
-        <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionTitle}>Refeições Prescritas</Text>
-          <Text style={styles.sectionCount}>{diet.meals.length} refeições</Text>
-        </View>
-
-        {/* MEALS LIST */}
-        <View style={styles.mealsList}>
-          {diet.meals.map((meal, index) => (
-            <View key={meal.id} style={styles.mealCard}>
-              <View style={styles.mealCardTop}>
-                <View style={styles.mealIndexBadge}>
-                  <Text style={styles.mealIndexText}>#{index + 1}</Text>
-                </View>
-                <View style={styles.mealTitleBlock}>
-                  <Text style={styles.mealName}>{meal.name}</Text>
-                  <View style={styles.mealTimeRow}>
-                    <Ionicons name="time-outline" size={13} color="#888888" />
-                    <Text style={styles.mealTimeText}>{meal.time}</Text>
-                    <Text style={styles.mealCalText}>• ~{meal.calories} kcal</Text>
-                  </View>
-                </View>
-
-                {isTrainer && (
-                  <TouchableOpacity
-                    style={styles.mealDeleteBtn}
-                    onPress={() => handleDeleteMeal(meal.id)}
-                    activeOpacity={0.8}
-                    hitSlop={8}
-                  >
-                    <Ionicons name="trash-outline" size={16} color="#888888" />
-                  </TouchableOpacity>
-                )}
+        <HomeReveal index={1}>
+          <View style={[ui.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+            <View style={ui.row}>
+              <IconTile name="water" color="#38BDF8" />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[ui.cardTitle, { color: theme.text }]}>Hidratação</Text>
+                <Text style={[ui.cardSub, { color: theme.textSecondary }]} numberOfLines={1}>
+                  {waterDrunk > 0
+                    ? `${waterDrunk.toFixed(1)}L de ${diet.waterLiters}L hoje`
+                    : `Meta: ${diet.waterLiters}L por dia`}
+                </Text>
               </View>
+              <TouchableOpacity
+                style={ui.waterBtn}
+                onPress={() => setWaterDrunk((prev) => Math.min(prev + 0.5, diet.waterLiters + 1))}
+                activeOpacity={0.75}
+                accessibilityLabel="Registrar 500 ml de água"
+              >
+                <Ionicons name="add" size={16} color="#FFFFFF" />
+                <Text style={ui.waterBtnText}>500ml</Text>
+              </TouchableOpacity>
+            </View>
+            <View style={[ui.track, { backgroundColor: theme.cardSecondary, marginTop: 14 }]}>
+              <View
+                style={[
+                  ui.fill,
+                  { backgroundColor: "#38BDF8", width: `${Math.min(100, (waterDrunk / (diet.waterLiters || 1)) * 100)}%` },
+                ]}
+              />
+            </View>
+          </View>
+        </HomeReveal>
 
-              <View style={styles.mealDivider} />
+        <HomeReveal index={2}>
+          <SectionLabel
+            title="Refeições do dia"
+            meta={`${diet.meals.length} ${diet.meals.length === 1 ? "refeição" : "refeições"}`}
+            theme={theme}
+          />
 
-              <View style={styles.mealItemsList}>
-                {meal.items.map((item, itemIdx) => (
-                  <View key={itemIdx} style={styles.mealItemRow}>
-                    <View style={styles.mealItemBullet} />
-                    <Text style={styles.mealItemText}>{item}</Text>
+          {diet.meals.length === 0 ? (
+            <View style={[ui.card, ui.empty, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+              <IconTile name="restaurant-outline" color={brandColor} size={18} />
+              <Text style={[ui.emptyTitle, { color: theme.text }]}>Nenhuma refeição no plano</Text>
+              <Text style={[ui.emptyText, { color: theme.textSecondary }]}>
+                {isTrainer
+                  ? "Toque no + acima para montar a primeira refeição deste aluno."
+                  : "Seu personal ainda não montou suas refeições. Elas aparecem aqui assim que forem prescritas."}
+              </Text>
+              {isTrainer ? (
+                <TouchableOpacity
+                  style={[ui.emptyBtn, { backgroundColor: brandColor }]}
+                  onPress={() => setNewMealModal(true)}
+                  activeOpacity={0.75}
+                >
+                  <Ionicons name="add" size={16} color="#FFFFFF" />
+                  <Text style={ui.emptyBtnText}>Adicionar refeição</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          ) : (
+            <View>
+              {[...diet.meals]
+                .sort((x, y) => x.time.localeCompare(y.time))
+                .map((meal, index, arr) => (
+                  <View key={meal.id} style={ui.tlRow}>
+                    <View style={ui.tlRail}>
+                      <Text style={[ui.tlTime, { color: theme.text }]}>{meal.time}</Text>
+                      <View style={[ui.tlDot, { backgroundColor: brandColor, borderColor: theme.background }]} />
+                      {index < arr.length - 1 ? <View style={[ui.tlLine, { backgroundColor: theme.cardBorder }]} /> : null}
+                    </View>
+
+                    <View style={[ui.card, ui.mealCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+                      <View style={ui.row}>
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text style={[ui.cardTitle, { color: theme.text }]} numberOfLines={2}>
+                            {meal.name}
+                          </Text>
+                          <Text style={[ui.cardSub, { color: theme.textSecondary }]}>
+                            ~{meal.calories} kcal · P {meal.protein}g · C {meal.carbs}g · G {meal.fats}g
+                          </Text>
+                        </View>
+                        {isTrainer ? (
+                          <TouchableOpacity
+                            style={[ui.iconBtn, { backgroundColor: theme.cardSecondary }]}
+                            onPress={() => handleDeleteMeal(meal.id)}
+                            activeOpacity={0.75}
+                            hitSlop={6}
+                            accessibilityLabel={`Remover ${meal.name}`}
+                          >
+                            <Ionicons name="trash-outline" size={16} color={theme.textMuted} />
+                          </TouchableOpacity>
+                        ) : null}
+                      </View>
+
+                      <View style={ui.foods}>
+                        {meal.items.map((item, itemIdx) => (
+                          <View key={itemIdx} style={[ui.foodRow, { backgroundColor: theme.cardSecondary }]}>
+                            <View style={[ui.foodDot, { backgroundColor: brandColor }]} />
+                            <Text style={[ui.foodText, { color: theme.text }]}>{item}</Text>
+                          </View>
+                        ))}
+                      </View>
+
+                      {!!meal.notes && (
+                        <View style={[ui.note, { backgroundColor: `${brandColor}14` }]}>
+                          <Ionicons name="bulb-outline" size={15} color={brandColor} />
+                          <Text style={[ui.noteText, { color: theme.textSecondary }]}>{meal.notes}</Text>
+                        </View>
+                      )}
+                    </View>
                   </View>
                 ))}
-              </View>
-
-              {!!meal.notes && (
-                <View style={styles.mealNotesBox}>
-                  <Ionicons name="bulb-outline" size={14} color={brandColor} />
-                  <Text style={styles.mealNotesText}>{meal.notes}</Text>
-                </View>
-              )}
             </View>
-          ))}
-        </View>
+          )}
+        </HomeReveal>
 
-        {/* SUPPLEMENTATION CARD */}
-        <View style={styles.supplementsCard}>
-          <View style={styles.supplementsHeader}>
-            <Ionicons name="medkit-outline" size={20} color={brandColor} />
-            <Text style={styles.supplementsTitle}>Suplementação Recomendada</Text>
-          </View>
-          <View style={styles.supplementsList}>
-            {diet.supplements.map((supp, sIdx) => (
-              <View key={sIdx} style={styles.supplementItemRow}>
-                <Ionicons name="checkmark-circle" size={16} color="#22C55E" />
-                <Text style={styles.supplementText}>{supp}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
+        {diet.supplements.length > 0 ? (
+          <HomeReveal index={3}>
+            <SectionLabel title="Suplementação" meta={`${diet.supplements.length} itens`} theme={theme} />
+            <View style={[ui.card, { backgroundColor: theme.card, borderColor: theme.cardBorder, paddingVertical: 6 }]}>
+              {diet.supplements.map((supp, sIdx) => {
+                const [name, ...rest] = supp.split("•");
+                return (
+                  <View
+                    key={sIdx}
+                    style={[ui.suppRow, sIdx > 0 && { borderTopWidth: 1, borderTopColor: theme.cardBorder }]}
+                  >
+                    <IconTile name="medkit-outline" color="#22C55E" size={15} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={[ui.suppName, { color: theme.text }]}>{name.trim()}</Text>
+                      {rest.length ? (
+                        <Text style={[ui.cardSub, { color: theme.textSecondary }]}>{rest.join("•").trim()}</Text>
+                      ) : null}
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          </HomeReveal>
+        ) : null}
 
-        {/* FOOTER SHARE CTA */}
-        <TouchableOpacity style={styles.bottomShareBtn} onPress={handleShareDiet} activeOpacity={0.85}>
+        {diet.notes ? (
+          <View style={[ui.card, ui.row, { backgroundColor: theme.card, borderColor: theme.cardBorder, alignItems: "flex-start" }]}>
+            <IconTile name="information-circle-outline" color={brandColor} />
+            <Text style={[ui.noteText, { color: theme.textSecondary, flex: 1 }]}>{diet.notes}</Text>
+          </View>
+        ) : null}
+
+        <TouchableOpacity style={ui.shareBtn} onPress={handleShareDiet} activeOpacity={0.75}>
           <Ionicons name="logo-whatsapp" size={20} color="#FFFFFF" />
-          <Text style={styles.bottomShareBtnText}>Enviar Dieta via WhatsApp</Text>
+          <Text style={ui.shareBtnText}>Enviar dieta via WhatsApp</Text>
         </TouchableOpacity>
       </ScrollView>
 
@@ -963,3 +987,37 @@ const styles = createThemedStyleSheet(StyleSheet.create({
     fontWeight: "900",
   },
 }));
+
+const ui = StyleSheet.create({
+  scroll: { paddingTop: 12, paddingBottom: 48, gap: 14 },
+  card: { borderRadius: 20, borderWidth: 1, padding: 16 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  cardTitle: { fontSize: 15, fontWeight: "800" },
+  cardSub: { fontSize: 12, fontWeight: "600", marginTop: 3, lineHeight: 17 },
+  track: { height: 6, borderRadius: 999, overflow: "hidden" },
+  fill: { height: 6, borderRadius: 999 },
+  waterBtn: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#0EA5E9", height: 38, paddingHorizontal: 12, borderRadius: 999 },
+  waterBtnText: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
+  empty: { alignItems: "center", gap: 10, paddingVertical: 30 },
+  emptyTitle: { fontSize: 16, fontWeight: "800", textAlign: "center" },
+  emptyText: { fontSize: 13, lineHeight: 19, textAlign: "center", maxWidth: 290 },
+  emptyBtn: { flexDirection: "row", alignItems: "center", gap: 6, height: 44, paddingHorizontal: 18, borderRadius: 12, marginTop: 4 },
+  emptyBtnText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
+  tlRow: { flexDirection: "row", gap: 10 },
+  tlRail: { width: 48, alignItems: "center", paddingTop: 16 },
+  tlTime: { fontSize: 13, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  tlDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, marginTop: 8 },
+  tlLine: { width: 2, flex: 1, marginTop: 4, borderRadius: 1 },
+  mealCard: { flex: 1, minWidth: 0, marginBottom: 12, gap: 12 },
+  iconBtn: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+  foods: { gap: 6 },
+  foodRow: { flexDirection: "row", alignItems: "flex-start", gap: 10, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  foodDot: { width: 6, height: 6, borderRadius: 3, marginTop: 7 },
+  foodText: { flex: 1, fontSize: 14, lineHeight: 20 },
+  note: { flexDirection: "row", gap: 8, borderRadius: 12, padding: 12, alignItems: "flex-start" },
+  noteText: { flex: 1, fontSize: 13, lineHeight: 19 },
+  suppRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  suppName: { fontSize: 14, fontWeight: "700" },
+  shareBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 52, borderRadius: 16, backgroundColor: "#16A34A", marginTop: 4 },
+  shareBtnText: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
+});

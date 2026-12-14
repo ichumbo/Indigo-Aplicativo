@@ -22,7 +22,7 @@ test("Auditoria e Validação de UX & Arquitetura de Informação", async (t) =>
     assert.ok(content.includes("heroWorkoutCard"), "Card Hero de Treino de Hoje configurado");
     assert.ok(content.includes("nextActionCard"), "Card de Próxima Ação contextual configurado");
     assert.ok(content.includes("OnboardingModal"), "Onboarding integrado na tela do aluno");
-    assert.ok(content.includes("Continue registrando seus treinos para acompanhar sua evolução."), "Texto de evolução amigável presente");
+    assert.ok(content.includes("WeekCheckinStrip"), "Semana com check-in presente");
   });
 
   await t.test("Home do Personal prioriza 4 Ações Rápidas, Alunos com atenção e Onboarding", () => {

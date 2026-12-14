@@ -17,6 +17,18 @@ import {
 } from "@/services/activity-calendar-service";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getStudentHomeDashboard } from "@/services/student-home-store";
+import { captureImageFromCamera, pickImageFromGallery } from "@/services/media-picker-service";
+import {
+  type WorkoutPhoto,
+  addWorkoutPhoto,
+  listWorkoutPhotos,
+  photoDateKey,
+  photosInMonth,
+  removeWorkoutPhoto,
+} from "@/services/workout-photos-store";
+import { WorkoutPhotoGrid } from "@/components/workout-photos/workout-photo-grid";
+import { PhotoConfirmModal, PhotoSourceSheet, PhotoViewer, formatPhotoDate } from "@/components/workout-photos/workout-photo-modals";
+import { Image } from "expo-image";
 
 const historyKey = (studentId: string) => `@dragoncorp/student_checkin_history:${studentId}`;
 
@@ -65,24 +77,31 @@ function DayDot({
   isToday,
   inMonth,
   color,
+  hasPhoto,
 }: {
   day: number;
   trained: boolean;
   isToday: boolean;
   inMonth: boolean;
   color: string;
+  hasPhoto?: boolean;
 }) {
   return (
     <View
       style={[
         styles.dot,
         { backgroundColor: inMonth ? "#2C2C30" : "transparent" },
-        trained && { backgroundColor: color, borderColor: "#FFFFFF", borderWidth: 2 },
-        isToday && !trained && { borderColor: "#FFFFFF", borderWidth: 2 },
+        trained && { backgroundColor: color },
+        isToday && !trained && { borderColor: color, borderWidth: 1.5 },
       ]}
       accessible
-      accessibilityLabel={`Dia ${day}${trained ? ", treinou" : ""}${isToday ? ", hoje" : ""}`}
+      accessibilityLabel={`Dia ${day}${trained ? ", treinou" : ""}${hasPhoto ? ", com foto" : ""}${isToday ? ", hoje" : ""}`}
     >
+      {hasPhoto ? (
+        <View style={[styles.photoBadge, { borderColor: color }]}>
+          <Ionicons name="camera" size={8} color={color} />
+        </View>
+      ) : null}
       {trained ? (
         <Ionicons name="checkmark" size={16} color="#FFFFFF" />
       ) : (
@@ -101,6 +120,10 @@ export default function StudentActivityScreen() {
   const today = useMemo(() => new Date(), []);
   const [month, setMonth] = useState({ y: today.getFullYear(), m: today.getMonth() });
   const [trainedKeys, setTrainedKeys] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<WorkoutPhoto[]>([]);
+  const [sourceOpen, setSourceOpen] = useState(false);
+  const [pendingUri, setPendingUri] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<WorkoutPhoto | null>(null);
   const fade = useRef(new Animated.Value(1)).current;
   const pop = useRef(new Animated.Value(1)).current;
 
@@ -108,6 +131,9 @@ export default function StudentActivityScreen() {
     if (!session) return;
     loadTrainedKeys(session.user.id)
       .then(setTrainedKeys)
+      .catch(() => undefined);
+    listWorkoutPhotos(session.user.id)
+      .then(setPhotos)
       .catch(() => undefined);
   }, [session]);
 
@@ -118,6 +144,50 @@ export default function StudentActivityScreen() {
   const streakWeeks = useMemo(() => weeksInARow(trainedKeys, today), [trainedKeys, today]);
   const isCurrentMonth = month.y === today.getFullYear() && month.m === today.getMonth();
   const trainedToday = trainedKeys.includes(dateKey(today));
+  const monthPhotos = useMemo(() => photosInMonth(photos, month.y, month.m), [photos, month]);
+  const photosByDay = useMemo(() => {
+    const map = new Map<string, WorkoutPhoto[]>();
+    for (const p of photos) {
+      const k = photoDateKey(p.takenAt);
+      const arr = map.get(k);
+      if (arr) arr.push(p);
+      else map.set(k, [p]);
+    }
+    return map;
+  }, [photos]);
+  // Dias com foto também contam como dia treinado no histórico do mês
+  const historyKeys = useMemo(() => {
+    const set = new Set(inMonth);
+    monthPhotos.forEach((p) => set.add(photoDateKey(p.takenAt)));
+    return [...set].sort().reverse();
+  }, [inMonth, monthPhotos]);
+
+  const pickPhoto = async (source: "camera" | "gallery") => {
+    setSourceOpen(false);
+    const opts = { quality: 0.7, allowsEditing: false };
+    const result = source === "camera" ? await captureImageFromCamera(opts) : await pickImageFromGallery(opts);
+    const asset = result && !result.canceled ? result.assets?.[0] : undefined;
+    if (asset?.uri) setPendingUri(asset.uri);
+  };
+
+  const savePhoto = async (caption: string) => {
+    if (!session || !pendingUri) return;
+    const now = new Date();
+    const photo = await addWorkoutPhoto(session.user.id, { sourceUri: pendingUri, caption, takenAt: now });
+    await addCheckin(session.user.id, dateKey(now));
+    setPendingUri(null);
+    setPhotos((prev) => [photo, ...prev]);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    setMonth({ y: now.getFullYear(), m: now.getMonth() });
+    load();
+  };
+
+  const deletePhoto = async (photo: WorkoutPhoto) => {
+    if (!session) return;
+    await removeWorkoutPhoto(session.user.id, photo.id);
+    setPhotos((prev) => prev.filter((p) => p.id !== photo.id));
+    setViewing(null);
+  };
 
   const changeMonth = (delta: number) => {
     if (delta > 0 && isCurrentMonth) return;
@@ -174,16 +244,27 @@ export default function StudentActivityScreen() {
             {streakWeeks === 1 ? "semana seguida de treino!" : "semanas seguidas de treino!"}
           </Text>
 
+          <View style={styles.heroActions}>
           <Pressable
             onPress={registerToday}
             disabled={trainedToday}
-            style={({ pressed }) => [styles.registerBtn, pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] }]}
+            style={({ pressed }) => [styles.registerBtn, !trainedToday && { backgroundColor: "#FFFFFF" }, pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] }]}
             accessibilityRole="button"
             accessibilityLabel="Registrar atividade de hoje"
           >
-            <Ionicons name={trainedToday ? "checkmark" : "add"} size={20} color="#FFFFFF" />
-            <Text style={styles.registerText}>{trainedToday ? "Hoje registrado" : "Registrar Atividade"}</Text>
+            <Ionicons name={trainedToday ? "checkmark" : "add"} size={20} color={trainedToday ? "#FFFFFF" : color} />
+            <Text style={[styles.registerText, !trainedToday && { color }]}>{trainedToday ? "Hoje registrado" : "Registrar Atividade"}</Text>
           </Pressable>
+          <Pressable
+            onPress={() => setSourceOpen(true)}
+            style={({ pressed }) => [styles.registerBtn, styles.photoBtn, pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] }]}
+            accessibilityRole="button"
+            accessibilityLabel="Registrar treino com foto"
+          >
+            <Ionicons name="camera-outline" size={19} color="#FFFFFF" />
+            <Text style={styles.registerText}>Com foto</Text>
+          </Pressable>
+          </View>
         </View>
 
         <View style={styles.monthNav}>
@@ -200,23 +281,28 @@ export default function StudentActivityScreen() {
 
         <Animated.View style={{ opacity: fade }}>
           <View style={styles.stats}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.statLabel, { color: theme.text }]}>Check-ins no mês</Text>
-              <Text style={[styles.statValue, { color: theme.text }]}>
-                {inMonth.length} {inMonth.length === 1 ? "CHECK-IN" : "CHECK-INS"}
-              </Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.statLabel, { color: theme.text }]}>Sequência</Text>
-              <Text style={[styles.statValue, { color }]}>
-                {streakWeeks} {streakWeeks === 1 ? "semana" : "semanas"}
-              </Text>
-            </View>
+            {[
+              { icon: "checkmark-done" as const, value: inMonth.length, unit: inMonth.length === 1 ? "treino" : "treinos", label: "no mês" },
+              { icon: "flame" as const, value: streakWeeks, unit: streakWeeks === 1 ? "semana" : "semanas", label: "em sequência" },
+            ].map((stat) => (
+              <View key={stat.label} style={[styles.statCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+                <View style={[styles.statIcon, { backgroundColor: `${color}1F` }]}>
+                  <Ionicons name={stat.icon} size={16} color={color} />
+                </View>
+                <Text style={[styles.statValue, { color: theme.text }]}>
+                  {stat.value}
+                  <Text style={[styles.statUnit, { color: theme.textSecondary }]}> {stat.unit}</Text>
+                </Text>
+                <Text style={[styles.statLabel, { color: theme.textSecondary }]}>{stat.label}</Text>
+              </View>
+            ))}
           </View>
+
+          <View style={[styles.calendarCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
 
           <View style={styles.weekHeader}>
             {WEEKDAY_LABELS.map((label) => (
-              <Text key={label} style={[styles.weekHeaderText, { color: theme.text }]}>
+              <Text key={label} style={[styles.weekHeaderText, { color: theme.textSecondary }]}>
                 {label}
               </Text>
             ))}
@@ -228,41 +314,70 @@ export default function StudentActivityScreen() {
                 key={week.days[0].key}
                 style={[
                   styles.weekRow,
-                  { borderColor: "rgba(255,255,255,0.55)" },
-                  week.isCurrent && { borderColor: color, backgroundColor: `${color}33` },
+                  week.isCurrent && { backgroundColor: `${color}1F`, borderColor: `${color}66` },
                 ]}
               >
                 {week.days.map((d) => (
-                  <DayDot key={d.key} day={d.day} trained={d.trained} isToday={d.isToday} inMonth={d.inMonth} color={color} />
+                  <DayDot key={d.key} day={d.day} trained={d.trained || photosByDay.has(d.key)} hasPhoto={photosByDay.has(d.key)} isToday={d.isToday} inMonth={d.inMonth} color={color} />
                 ))}
               </View>
             ))}
           </View>
 
+          </View>
+
+          <WorkoutPhotoGrid
+            photos={monthPhotos}
+            monthLabel={`${MONTH_NAMES[month.m]} de ${month.y}`}
+            color={color}
+            onOpen={setViewing}
+            onAdd={() => setSourceOpen(true)}
+          />
+
           <Text style={[styles.historyTitle, { color: theme.text }]}>Histórico diário de atividades</Text>
-          {inMonth.length === 0 ? (
+          {historyKeys.length === 0 ? (
             <Text style={[styles.historyEmpty, { color: theme.textSecondary }]}>
               Nenhuma atividade neste mês. Conclua um treino ou toque em Registrar Atividade.
             </Text>
           ) : (
-            inMonth.map((key) => (
-              <View key={key} style={[styles.historyItem, { borderColor: theme.cardBorder, backgroundColor: theme.card }]}>
-                <View style={[styles.historyIcon, { backgroundColor: `${color}26` }]}>
-                  <Ionicons name="checkmark" size={16} color={color} />
+            historyKeys.map((key) => {
+              const dayPhotos = photosByDay.get(key) ?? [];
+              return (
+                <View key={key} style={[styles.historyItem, { borderColor: theme.cardBorder, backgroundColor: theme.card }]}>
+                  <View style={[styles.historyIcon, { backgroundColor: `${color}26` }]}>
+                    <Ionicons name={dayPhotos.length ? "camera" : "checkmark"} size={16} color={color} />
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={[styles.historyText, { color: theme.text }]}>{longDate(key)}</Text>
+                    {dayPhotos.length ? (
+                      <Text style={[styles.historyMeta, { color: theme.textSecondary }]} numberOfLines={1}>
+                        {dayPhotos.map((p) => formatPhotoDate(p.takenAt).time).join(" · ")}
+                        {dayPhotos[0].caption ? `  ${dayPhotos[0].caption}` : ""}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {dayPhotos.slice(0, 2).map((p) => (
+                    <TouchableOpacity key={p.id} onPress={() => setViewing(p)} activeOpacity={0.75} accessibilityLabel="Abrir foto">
+                      <Image source={{ uri: p.uri }} style={styles.historyThumb} contentFit="cover" />
+                    </TouchableOpacity>
+                  ))}
                 </View>
-                <Text style={[styles.historyText, { color: theme.text }]}>{longDate(key)}</Text>
-              </View>
-            ))
+              );
+            })
           )}
         </Animated.View>
       </ScrollView>
+
+      <PhotoSourceSheet visible={sourceOpen} color={color} onClose={() => setSourceOpen(false)} onPick={pickPhoto} />
+      <PhotoConfirmModal uri={pendingUri} color={color} onCancel={() => setPendingUri(null)} onSave={savePhoto} />
+      <PhotoViewer photo={viewing} color={color} onClose={() => setViewing(null)} onDelete={deletePhoto} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  hero: { paddingHorizontal: 22, paddingBottom: 26, overflow: "hidden" },
+  hero: { paddingHorizontal: 22, paddingBottom: 28, overflow: "hidden", borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   heroArt: { position: "absolute", right: -24, bottom: -6, transform: [{ rotate: "-20deg" }] },
   nav: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 22 },
   navTitle: { color: "#FFFFFF", fontSize: 18, fontWeight: "600" },
@@ -280,6 +395,23 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 26,
   },
+  heroActions: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  photoBtn: { paddingHorizontal: 18 },
+  photoBadge: {
+    position: "absolute",
+    top: -3,
+    right: -3,
+    width: 15,
+    height: 15,
+    borderRadius: 8,
+    borderWidth: 1,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 1,
+  },
+  historyMeta: { fontSize: 12.5, marginTop: 2, fontVariant: ["tabular-nums"] },
+  historyThumb: { width: 40, height: 40, borderRadius: 10 },
   registerText: { color: "#FFFFFF", fontSize: 16, fontWeight: "500" },
   monthNav: {
     flexDirection: "row",
@@ -289,23 +421,27 @@ const styles = StyleSheet.create({
     paddingTop: 22,
     paddingBottom: 18,
   },
-  monthTitle: { fontSize: 18, fontWeight: "600" },
-  stats: { flexDirection: "row", paddingHorizontal: 22, gap: 12, marginBottom: 22 },
-  statLabel: { fontSize: 14, fontWeight: "600", marginBottom: 6 },
-  statValue: { fontSize: 15, fontWeight: "700" },
-  weekHeader: { flexDirection: "row", paddingHorizontal: 14, marginBottom: 12 },
-  weekHeaderText: { flex: 1, textAlign: "center", fontSize: 16, fontWeight: "600" },
-  grid: { paddingHorizontal: 14, gap: 10 },
-  weekRow: { flexDirection: "row", justifyContent: "space-around", borderWidth: 1.5, borderRadius: 16, paddingVertical: 9 },
+  monthTitle: { fontSize: 18, fontWeight: "800" },
+  stats: { flexDirection: "row", paddingHorizontal: 16, gap: 10, marginBottom: 12 },
+  statCard: { flex: 1, borderWidth: 1, borderRadius: 18, padding: 14, gap: 4 },
+  statIcon: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center", marginBottom: 6 },
+  statValue: { fontSize: 24, fontWeight: "800", letterSpacing: -0.4 },
+  statUnit: { fontSize: 13, fontWeight: "600" },
+  statLabel: { fontSize: 12, fontWeight: "600" },
+  calendarCard: { marginHorizontal: 16, borderWidth: 1, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 6 },
+  weekHeader: { flexDirection: "row", paddingHorizontal: 8, marginBottom: 8 },
+  weekHeaderText: { flex: 1, textAlign: "center", fontSize: 12, fontWeight: "700" },
+  grid: { paddingHorizontal: 4, gap: 6 },
+  weekRow: { flexDirection: "row", justifyContent: "space-around", borderWidth: 1, borderColor: "transparent", borderRadius: 14, paddingVertical: 6 },
   dot: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
   dotText: { fontSize: 13, fontWeight: "700" },
-  historyTitle: { fontSize: 18, fontWeight: "700", paddingHorizontal: 22, marginTop: 30, marginBottom: 12 },
+  historyTitle: { fontSize: 18, fontWeight: "800", paddingHorizontal: 22, marginTop: 26, marginBottom: 12 },
   historyEmpty: { paddingHorizontal: 22, fontSize: 14, lineHeight: 20 },
   historyItem: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    marginHorizontal: 22,
+    marginHorizontal: 16,
     marginBottom: 8,
     padding: 14,
     borderRadius: 14,

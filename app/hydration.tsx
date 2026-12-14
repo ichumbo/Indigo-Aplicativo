@@ -17,7 +17,13 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Calendar } from "react-native-calendars";
 
-import ModernBottleVisualizer from "@/components/ModernBottleVisualizer";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { HomeReveal } from "@/components/home-motion";
+import { HydrationGoalCard } from "@/components/hydration/HydrationGoalCard";
+import { HydrationHero } from "@/components/hydration/HydrationHero";
+import { HydrationTimeline } from "@/components/hydration/HydrationTimeline";
+import { HydrationWeek, type WeekBar } from "@/components/hydration/HydrationWeek";
+import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
 import {
@@ -32,16 +38,14 @@ import {
 
 const METAS_RAPIDAS = [1500, 2000, 2500, 3000, 3500];
 
-const QUICK_CUPS = [
-  { amount: 200, label: "Copo", icon: "water-outline" as const, source: "cup" as const },
-  { amount: 300, label: "Copo Cheio", icon: "water" as const, source: "cup" as const },
-  { amount: 500, label: "Garrafinha", icon: "fitness-outline" as const, source: "bottle" as const },
-  { amount: 750, label: "Shaker / Squeeze", icon: "flash-outline" as const, source: "shaker" as const },
-];
+// Mesma chave do serviço; leitura apenas (não cria registros para outros dias).
+const HYDRATION_RECORDS_KEY = "@dragoncorp/hydration_records_v2";
 
 export default function HydrationScreen() {
   const router = useRouter();
   const { theme, isDark } = useAppTheme();
+  const { primaryColor } = useTrainerBranding();
+  const accent = "#2F8CFF"; // hidratação usa azul (água), independente da cor da marca
 
   const [showCalendar, setShowCalendar] = useState(false);
   const [showCustomModal, setShowCustomModal] = useState(false);
@@ -64,21 +68,19 @@ export default function HydrationScreen() {
   const [calcIntensity, setCalcIntensity] = useState<"low" | "moderate" | "high">("moderate");
 
   useEffect(() => {
-    void loadData(selectedDate);
+    let alive = true;
+    getDailyHydrationRecord(selectedDate).then((data) => {
+      if (alive) setDayRecord(data);
+    });
+    return () => {
+      alive = false;
+    };
   }, [selectedDate]);
-
-  const loadData = async (date: string) => {
-    const data = await getDailyHydrationRecord(date);
-    setDayRecord(data);
-  };
 
   const aguaBebida = dayRecord.consumedMl;
   const metaAgua = dayRecord.targetMl;
   const waterHistory = dayRecord.logs;
 
-  const porcentagem = Math.min(100, Math.max(0, Math.round((aguaBebida / metaAgua) * 100)));
-  const restante = Math.max(0, metaAgua - aguaBebida);
-  const coposRestantes = Math.ceil(restante / 250);
 
   const calculatedPlan = useMemo(() => {
     const w = parseFloat(calcWeight) || 75;
@@ -162,6 +164,35 @@ export default function HydrationScreen() {
     return days;
   }, [selectedDate, todayStr]);
 
+  const [weekTotals, setWeekTotals] = useState<Record<string, { consumedMl: number; targetMl: number }>>({});
+  useEffect(() => {
+    let alive = true;
+    AsyncStorage.getItem(HYDRATION_RECORDS_KEY)
+      .then((raw) => {
+        if (alive) setWeekTotals(raw ? JSON.parse(raw) : {});
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [dayRecord]);
+
+  const weekBars: WeekBar[] = weekDays.map((d) => {
+    const rec = d.iso === selectedDate ? dayRecord : weekTotals[d.iso];
+    return {
+      ...d,
+      consumed: rec?.consumedMl ?? 0,
+      target: rec?.targetMl ?? metaAgua,
+      isFuture: d.iso > todayStr,
+    };
+  });
+
+  const formatDayLabel = (iso: string) => {
+    const d = new Date(iso + "T00:00:00");
+    const names = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+    return `${names[d.getDay()]}, ${d.getDate()}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+  };
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={["left", "right", "bottom"]}>
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
@@ -236,250 +267,41 @@ export default function HydrationScreen() {
           </View>
         )}
 
-        {/* SELETOR DE DIAS DA SEMANA */}
-        <View style={styles.weekSection}>
-          <View style={styles.monthHeaderRow}>
-            <Text style={[styles.monthTitleText, { color: theme.text }]}>{formatMonthTitle(selectedDate)}</Text>
-            {selectedDate !== todayStr && (
-              <TouchableOpacity
-                onPress={() => setSelectedDate(todayStr)}
-                style={styles.todayPill}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.todayPillText}>Hoje</Text>
-              </TouchableOpacity>
-            )}
-          </View>
+        <HomeReveal index={0}>
+          <HydrationHero
+            accent={accent}
+            label={selectedDate === todayStr ? "Hoje" : formatDayLabel(selectedDate)}
+            consumed={aguaBebida}
+            target={metaAgua}
+            onAdd={(ml) => adicionarAgua(ml, ml >= 500 ? "bottle" : "cup")}
+            onCustom={() => setShowCustomModal(true)}
+          />
+        </HomeReveal>
 
-          <View style={styles.weekRow}>
-            {weekDays.map((item) => (
-              <TouchableOpacity
-                key={item.iso}
-                style={[
-                  styles.dayCard,
-                  { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder },
-                  item.isSelected && styles.dayCardSelected,
-                  item.isToday && !item.isSelected && styles.dayCardToday,
-                ]}
-                onPress={() => setSelectedDate(item.iso)}
-                activeOpacity={0.8}
-              >
-                <Text
-                  style={[
-                    styles.dayNameText,
-                    { color: theme.textSecondary },
-                    item.isSelected && styles.dayNameTextSelected,
-                  ]}
-                >
-                  {item.name}
-                </Text>
-                <Text
-                  style={[
-                    styles.dayNumberText,
-                    { color: theme.text },
-                    item.isSelected && styles.dayNumberTextSelected,
-                  ]}
-                >
-                  {item.number}
-                </Text>
-                {item.isToday && !item.isSelected && <View style={styles.todayDot} />}
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
+        <HomeReveal index={1}>
+          <HydrationTimeline accent={accent} logs={waterHistory} onRemove={removerRegistro} />
+        </HomeReveal>
 
-        {/* HERO CARD: GARRAFA ESPORTIVA REALISTA + MÉTRICAS */}
-        <View style={[styles.heroCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <View style={styles.heroHeader}>
-            <View style={styles.heroBadgeRow}>
-              <View style={styles.waterDropIconBox}>
-                <Ionicons name="water" size={15} color="#00A3FF" />
-              </View>
-              <Text style={[styles.heroBadgeTitle, { color: theme.textSecondary }]}>
-                Meta Diária: <Text style={[styles.whiteBold, { color: theme.text }]}>{metaAgua.toLocaleString("pt-BR")} ml</Text>
-              </Text>
-            </View>
+        <HomeReveal index={2}>
+          <HydrationWeek
+            accent={accent}
+            title={formatMonthTitle(selectedDate)}
+            days={weekBars}
+            onSelect={setSelectedDate}
+            showToday={selectedDate !== todayStr}
+            onToday={() => setSelectedDate(todayStr)}
+          />
+        </HomeReveal>
 
-            <View style={styles.progressPercentPill}>
-              <Text style={styles.progressPercentText}>{porcentagem}%</Text>
-            </View>
-          </View>
-
-          <View style={styles.heroContentRow}>
-            {/* Garrafa Grande de Alta Precisão */}
-            <View style={styles.bottleCenterWrap}>
-              <ModernBottleVisualizer
-                consumedMl={aguaBebida}
-                targetMl={metaAgua}
-                size="large"
-              />
-            </View>
-
-            {/* Métricas e Estatísticas */}
-            <View style={styles.metricsCol}>
-              <View style={[styles.kpiContainer, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-                <View style={styles.kpiBox}>
-                  <Text style={[styles.kpiLabel, { color: theme.textMuted }]}>CONSUMIDO</Text>
-                  <View style={styles.kpiValueRow}>
-                    <Text style={[styles.kpiNumber, { color: theme.text }]}>{aguaBebida.toLocaleString("pt-BR")}</Text>
-                    <Text style={[styles.kpiUnit, { color: theme.textSecondary }]}>ml</Text>
-                  </View>
-                </View>
-
-                <View style={[styles.kpiDivider, { backgroundColor: theme.divider }]} />
-
-                <View style={styles.kpiBox}>
-                  <Text style={[styles.kpiLabel, { color: theme.textMuted }]}>RESTANTE</Text>
-                  <View style={styles.kpiValueRow}>
-                    <Text style={[styles.kpiNumber, styles.kpiNumberCyan]}>
-                      {restante.toLocaleString("pt-BR")}
-                    </Text>
-                    <Text style={[styles.kpiUnit, styles.kpiNumberCyan]}>ml</Text>
-                  </View>
-                </View>
-              </View>
-
-              <View style={[styles.insightBox, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-                <Ionicons
-                  name={porcentagem >= 100 ? "checkmark-circle" : "water-outline"}
-                  size={14}
-                  color={porcentagem >= 100 ? "#10b981" : "#00A3FF"}
-                />
-                <Text style={[styles.insightText, { color: theme.textSecondary }]}>
-                  {porcentagem >= 100
-                    ? "Meta diária alcançada com sucesso!"
-                    : `Restam aproximadamente ${coposRestantes} copo${coposRestantes > 1 ? "s" : ""} de 250ml.`}
-                </Text>
-              </View>
-
-              <TouchableOpacity
-                style={styles.calcTriggerBtn}
-                onPress={() => setShowCalculatorModal(true)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="calculator-outline" size={13} color="#00A3FF" />
-                <Text style={styles.calcTriggerBtnText}>Calcular Meta Científica</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-
-        {/* SEÇÃO 1: ADICIONAR ÁGUA (TILES MINIMALISTAS) */}
-        <View style={[styles.actionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <View style={styles.actionCardHeader}>
-            <View style={styles.actionTitleRow}>
-              <Ionicons name="add-circle-outline" size={16} color="#00A3FF" />
-              <Text style={[styles.actionCardTitle, { color: theme.text }]}>Registro Rápido de Água</Text>
-            </View>
-
-            <TouchableOpacity
-              onPress={() => setShowCustomModal(true)}
-              style={[styles.customAddBtn, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder, borderWidth: 1 }]}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="create-outline" size={12} color="#00A3FF" />
-              <Text style={styles.customAddBtnText}>Outro valor</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.cupsGrid}>
-            {QUICK_CUPS.map((copo) => (
-              <TouchableOpacity
-                key={copo.amount}
-                style={[styles.cupActionBtn, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
-                onPress={() => adicionarAgua(copo.amount, copo.source)}
-                activeOpacity={0.8}
-              >
-                <View style={[styles.cupIconCircle, { backgroundColor: theme.card }]}>
-                  <Ionicons name={copo.icon} size={16} color="#00A3FF" />
-                </View>
-                <Text style={[styles.cupActionAmountText, { color: theme.text }]}>+{copo.amount} ml</Text>
-                <Text style={[styles.cupActionLabelText, { color: theme.textSecondary }]}>{copo.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-
-        {/* SEÇÃO 2: DEFINIR META DIÁRIA */}
-        <View style={[styles.actionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <View style={styles.actionCardHeader}>
-            <View style={styles.actionTitleRow}>
-              <Ionicons name="flag-outline" size={15} color="#D90000" />
-              <Text style={[styles.actionCardTitle, { color: theme.text }]}>Meta Diária Manual</Text>
-            </View>
-            <Text style={[styles.currentGoalHint, { color: theme.textSecondary }]}>{metaAgua.toLocaleString("pt-BR")} ml/dia</Text>
-          </View>
-
-          <View style={styles.goalsRow}>
-            {METAS_RAPIDAS.map((meta) => {
-              const isActive = metaAgua === meta;
-              return (
-                <TouchableOpacity
-                  key={meta}
-                  style={[styles.goalPill, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }, isActive && styles.goalPillActive]}
-                  onPress={() => updateDailyHydrationGoal(meta, selectedDate).then(setDayRecord)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={[styles.goalPillText, { color: theme.textSecondary }, isActive && styles.goalPillTextActive]}>
-                    {(meta / 1000).toFixed(1)}L
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </View>
-
-        {/* SEÇÃO 3: HISTÓRICO DE CONSUMO DO DIA */}
-        <View style={[styles.actionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <View style={styles.actionCardHeader}>
-            <View style={styles.actionTitleRow}>
-              <Ionicons name="time-outline" size={15} color="#888" />
-              <Text style={[styles.actionCardTitle, { color: theme.text }]}>Registros de Hoje</Text>
-            </View>
-            <Text style={[styles.historyCountText, { color: theme.textSecondary }]}>{waterHistory.length} registro(s)</Text>
-          </View>
-
-          <View style={styles.historyList}>
-            {waterHistory.length > 0 ? (
-              waterHistory.map((item) => (
-                <View key={item.id} style={styles.historyItemRow}>
-                  <View style={styles.historyItemLeft}>
-                    <View style={styles.historyItemIconBox}>
-                      <Ionicons
-                        name={
-                          item.source === "bottle"
-                            ? "fitness-outline"
-                            : item.source === "shaker"
-                            ? "flash-outline"
-                            : "water"
-                        }
-                        size={13}
-                        color="#00A3FF"
-                      />
-                    </View>
-                    <View>
-                      <Text style={styles.historyItemAmount}>+{item.amount} ml</Text>
-                      <Text style={styles.historyItemTime}>{item.timeFormatted}</Text>
-                    </View>
-                  </View>
-
-                  <TouchableOpacity
-                    onPress={() => removerRegistro(item.id)}
-                    style={styles.historyDeleteBtn}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  >
-                    <Ionicons name="trash-outline" size={15} color="#666" />
-                  </TouchableOpacity>
-                </View>
-              ))
-            ) : (
-              <View style={styles.emptyHistoryBox}>
-                <Ionicons name="water-outline" size={24} color="#444" />
-                <Text style={styles.emptyHistoryText}>Nenhum registro de água nesta data.</Text>
-              </View>
-            )}
-          </View>
-        </View>
+        <HomeReveal index={3}>
+          <HydrationGoalCard
+            accent={accent}
+            target={metaAgua}
+            options={METAS_RAPIDAS}
+            onPick={(meta) => updateDailyHydrationGoal(meta, selectedDate).then(setDayRecord)}
+            onCalculate={() => setShowCalculatorModal(true)}
+          />
+        </HomeReveal>
       </ScrollView>
 
       {/* MODAL: CALCULADORA DE HIDRATAÇÃO PERSONALIZADA */}

@@ -82,6 +82,8 @@ export default function RootLayout() {
         <Stack.Screen name="exercises" options={{ headerShown: false }} />
         <Stack.Screen name="hydration" options={{ headerShown: false }} />
         <Stack.Screen name="weight-progress" options={{ headerShown: false }} />
+        <Stack.Screen name="student-reminders" options={{ headerShown: false }} />
+        <Stack.Screen name="student-achievements" options={{ headerShown: false }} />
         <Stack.Screen name="notifications" options={{ headerShown: false }} />
         <Stack.Screen name="training-feedback" options={{ headerShown: false }} />
         <Stack.Screen name="assessment-editor" options={{ headerShown: false }} />
