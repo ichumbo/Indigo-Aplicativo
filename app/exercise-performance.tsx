@@ -28,13 +28,14 @@ import { getExercisePerformanceDashboard } from "@/services/training-plan-store"
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { EvolutionSummary } from "@/components/evolution/EvolutionSummary";
 import { ExerciseEvolutionRow } from "@/components/evolution/ExerciseEvolutionRow";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 // Design Tokens - DragonCorp Crimson Red Visual Identity
 const BG_DARK = "#0f0f0f";
 const CARD_BG = "#181818";
 const CARD_SOFT = "#222222";
 const BORDER_COLOR = "#2a2a2a";
-const ACCENT_RED = "#D90000";
+const ACCENT_RED = getActiveBrandColor();
 const TEXT_WHITE = "#ffffff";
 const TEXT_MUTED = "#9a9a9a";
 const TEXT_SUBTLE = "#666666";
@@ -627,7 +628,7 @@ export default function ExercisePerformanceScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: BG_DARK,

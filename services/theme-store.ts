@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import type { StyleSheet } from "react-native";
 import {
   BrandTokens,
   generateBrandTokens,
@@ -303,6 +304,11 @@ export function getActiveBrandColor(): string {
   return activeBrandColor;
 }
 
+/** Cor da marca ativa com transparência (substitui rgba(217, 0, 0, a) fixo). */
+export function brandRgba(alpha: number): string {
+  return `rgba(${hexToRgbString(activeBrandColor)}, ${alpha})`;
+}
+
 export async function getStoredActiveBrandColor(): Promise<string> {
   try {
     const stored = await AsyncStorage.getItem(BRAND_STORAGE_KEY);
@@ -447,7 +453,7 @@ export function patchThemedStyle(style: any, brandColor: string): any {
     const val = copy[key];
     if (typeof val === "string") {
       const lower = val.toLowerCase().trim();
-      if (lower === "#d90000") {
+      if (lower === "#d90000" || lower === "#b30000") {
         copy[key] = brandColor;
       } else if (lower.startsWith("#d90000") && lower.length === 9) {
         const alphaHex = lower.substring(7);
@@ -479,7 +485,11 @@ export function patchThemedStyle(style: any, brandColor: string): any {
   return copy;
 }
 
-export function createThemedStyleSheet<T extends Record<string, any>>(styles: T): T {
+type NamedStyleSheet = Parameters<typeof StyleSheet.create>[0];
+
+export function createThemedStyleSheet<S extends NamedStyleSheet>(rawStyles: S & NamedStyleSheet): Readonly<S> {
+  // StyleSheet.create é identidade no RN atual; mantemos o objeto puro para não acoplar o store ao runtime nativo.
+  const styles = rawStyles as Readonly<S>;
   return new Proxy(styles, {
     get(target: any, prop: string) {
       const orig = target[prop];

@@ -35,13 +35,14 @@ import {
   isSubscriptionStatusActive,
   resolveStoreProductId,
 } from "@/services/subscription-store-config";
+import { createThemedStyleSheet, getActiveBrandColor, brandRgba } from "@/services/theme-store";
 
 export default function SubscriptionScreen() {
   const router = useRouter();
   const { session } = useCurrentSession();
   const { theme, isDark } = useAppTheme();
   const { primaryColor } = useTrainerBranding();
-  const brandColor = primaryColor || "#D90000";
+  const brandColor = primaryColor || getActiveBrandColor();
   const layout = useResponsiveLayout();
 
   const [loading, setLoading] = useState(true);
@@ -299,13 +300,13 @@ export default function SubscriptionScreen() {
                 width: 64,
                 height: 64,
                 borderRadius: 32,
-                backgroundColor: "rgba(217, 0, 0, 0.15)",
+                backgroundColor: brandRgba(0.15),
                 alignItems: "center",
                 justifyContent: "center",
                 marginBottom: 16,
               }}
             >
-              <Ionicons name="school" size={32} color="#D90000" />
+              <Ionicons name="school" size={32} color={getActiveBrandColor()} />
             </View>
             <Text
               style={{
@@ -345,7 +346,7 @@ export default function SubscriptionScreen() {
         </View>
       ) : loading ? (
         <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color="#D90000" />
+          <ActivityIndicator size="large" color={getActiveBrandColor()} />
         </View>
       ) : products.length === 0 ? (
         <View style={styles.centerContainer}>
@@ -368,7 +369,7 @@ export default function SubscriptionScreen() {
           {/* HERO SECTION DE ALTO IMPACTO */}
           <View style={styles.heroSection}>
             <View style={styles.heroBadge}>
-              <Ionicons name="sparkles" size={13} color="#D90000" style={{ marginRight: 6 }} />
+              <Ionicons name="sparkles" size={13} color={getActiveBrandColor()} style={{ marginRight: 6 }} />
               <Text style={styles.heroBadgeText}>DRAGONCORP PRO ACCESS</Text>
             </View>
 
@@ -382,7 +383,7 @@ export default function SubscriptionScreen() {
           <View style={styles.featuresGrid}>
             <View style={styles.featureCard}>
               <View style={styles.featureIconWrap}>
-                <Ionicons name="people" size={18} color="#D90000" />
+                <Ionicons name="people" size={18} color={getActiveBrandColor()} />
               </View>
               <Text style={styles.featureCardTitle}>Alunos Ilimitados</Text>
               <Text style={styles.featureCardDesc}>Cadastre e prescreva sem nenhuma trava de quantidade</Text>
@@ -390,7 +391,7 @@ export default function SubscriptionScreen() {
 
             <View style={styles.featureCard}>
               <View style={styles.featureIconWrap}>
-                <Ionicons name="flash" size={18} color="#D90000" />
+                <Ionicons name="flash" size={18} color={getActiveBrandColor()} />
               </View>
               <Text style={styles.featureCardTitle}>Assistente IA 24/7</Text>
               <Text style={styles.featureCardDesc}>Criação ágil de treinos e análises automáticas</Text>
@@ -398,7 +399,7 @@ export default function SubscriptionScreen() {
 
             <View style={styles.featureCard}>
               <View style={styles.featureIconWrap}>
-                <Ionicons name="analytics" size={18} color="#D90000" />
+                <Ionicons name="analytics" size={18} color={getActiveBrandColor()} />
               </View>
               <Text style={styles.featureCardTitle}>Avaliações Físicas</Text>
               <Text style={styles.featureCardDesc}>Bioimpedância, dobras, postural e gráficos 1RM</Text>
@@ -406,7 +407,7 @@ export default function SubscriptionScreen() {
 
             <View style={styles.featureCard}>
               <View style={styles.featureIconWrap}>
-                <Ionicons name="color-palette" size={18} color="#D90000" />
+                <Ionicons name="color-palette" size={18} color={getActiveBrandColor()} />
               </View>
               <Text style={styles.featureCardTitle}>Marca Própria</Text>
               <Text style={styles.featureCardDesc}>Seu logo e identidade visual personalizada para o aluno</Text>
@@ -615,7 +616,7 @@ export default function SubscriptionScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0A0A0A",

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { UserSession, getCurrentSession, subscribeSessionStorage } from "@/services/auth-store";
-import { getTrainerBranding } from "@/services/trainer-branding-store";
+import { getTrainerBranding, syncTrainerBrandingFromRemote } from "@/services/trainer-branding-store";
 import { resetBrandPrimary, setBrandPrimary } from "@/services/theme-store";
 
 // Cache em memória para evitar tela branca e flashes ao trocar de abas
@@ -38,11 +38,19 @@ export function notifySessionChanged(newSession: UserSession | null) {
       });
     } else if (user.role === "STUDENT") {
       const trainerId = user.trainerId || "trainer";
+      // 1) aplica o cache na hora (offline-first); 2) busca o branding do personal no backend
       void getTrainerBranding(trainerId).then((branding) => {
         void setBrandPrimary(branding.primaryColor, { persist: true });
       }).catch(() => {
         void resetBrandPrimary({ persist: true });
       });
+      void syncTrainerBrandingFromRemote(trainerId, { accessToken: newSession.accessToken })
+        .then((branding) => {
+          if (inMemorySession?.user.id === user.id) {
+            void setBrandPrimary(branding.primaryColor, { persist: true });
+          }
+        })
+        .catch(() => undefined);
     } else {
       void resetBrandPrimary({ persist: true });
     }

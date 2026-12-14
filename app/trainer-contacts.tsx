@@ -1,5 +1,5 @@
-import { TrainerProfileToolScreen } from "@/components/trainer-profile-tool-screen";
+import { ContactsScreen } from "@/components/trainer-contacts/contacts-screen";
 
 export default function TrainerContactsScreen() {
-  return <TrainerProfileToolScreen mode="contacts" />;
+  return <ContactsScreen />;
 }

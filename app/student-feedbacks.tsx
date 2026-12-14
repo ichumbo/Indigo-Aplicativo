@@ -25,6 +25,7 @@ import { StandardScreenHeader } from "@/components/StandardScreenHeader";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { HomeReveal } from "@/components/home-motion";
 import { StudentFeedbackCard, StudentFeedbackEmpty, StudentFeedbackSummary } from "@/components/profile/student-feedback-card";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 export default function StudentFeedbacksScreen() {
   const { session, loadingSession } = useCurrentSession();
@@ -75,7 +76,7 @@ export default function StudentFeedbacksScreen() {
           key={star}
           name={value >= star ? "star" : "star-outline"}
           size={14}
-          color="#D90000"
+          color={getActiveBrandColor()}
         />
       ))}
     </View>
@@ -105,7 +106,7 @@ export default function StudentFeedbacksScreen() {
     >
       <View style={styles.cardHeader}>
         <View style={[styles.iconBox, { backgroundColor: theme.cardSecondary }]}>
-          <Ionicons name="fitness-outline" size={18} color="#D90000" />
+          <Ionicons name="fitness-outline" size={18} color={getActiveBrandColor()} />
         </View>
         <View style={styles.cardTitleBlock}>
           <Text style={[styles.workoutName, { color: theme.text }]}>{item.workoutName}</Text>
@@ -130,7 +131,7 @@ export default function StudentFeedbacksScreen() {
           <Ionicons
             name={item.responses.length > 0 ? "chatbubble" : "chatbubble-outline"}
             size={14}
-            color="#D90000"
+            color={getActiveBrandColor()}
           />
           <Text style={[styles.footerText, { color: theme.textSecondary }]}>
             {item.responses.length > 0
@@ -151,7 +152,7 @@ export default function StudentFeedbacksScreen() {
   if (loadingSession || (loading && !refreshing)) {
     return (
       <View style={styles.centerState}>
-        <ActivityIndicator color="#D90000" />
+        <ActivityIndicator color={getActiveBrandColor()} />
         <Text style={styles.centerText}>Carregando feedbacks...</Text>
       </View>
     );
@@ -200,7 +201,7 @@ export default function StudentFeedbacksScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => loadFeedbacks(true)}
-            tintColor="#D90000"
+            tintColor={getActiveBrandColor()}
           />
         }
         ListEmptyComponent={
@@ -210,7 +211,7 @@ export default function StudentFeedbacksScreen() {
             </HomeReveal>
           ) : (
           <View style={styles.emptyState}>
-            <Ionicons name="chatbubble-ellipses-outline" size={38} color="#D90000" />
+            <Ionicons name="chatbubble-ellipses-outline" size={38} color={getActiveBrandColor()} />
             <Text style={styles.centerTitle}>Nenhum feedback enviado</Text>
             <Text style={styles.centerText}>
               Depois de finalizar um treino, seu feedback aparecerá aqui.
@@ -223,7 +224,7 @@ export default function StudentFeedbacksScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0f0f0fff",

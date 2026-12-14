@@ -20,6 +20,7 @@ import {
   AIAssistantMessage,
 } from "@/services/ai-assistant-service";
 import { PaywallModal } from "@/components/PaywallModal";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 // expo-speech-recognition é um módulo nativo: no Expo Go ou Web ele não existe e o
 // require lança ou falha na hora do listener. Carregamos de forma segura para o app
@@ -268,7 +269,7 @@ export function AIAssistantModal({
                     style={styles.chipButton}
                     onPress={() => handleSendPrompt(chip)}
                   >
-                    <Ionicons name="flash-outline" size={12} color="#D90000" style={{ marginRight: 5 }} />
+                    <Ionicons name="flash-outline" size={12} color={getActiveBrandColor()} style={{ marginRight: 5 }} />
                     <Text style={styles.chipButtonText} numberOfLines={1}>
                       {chip}
                     </Text>
@@ -298,7 +299,7 @@ export function AIAssistantModal({
                     {m.draftType === "STUDENT_CREATION" && m.studentDraft && m.status === "PENDING_REVIEW" && (
                       <View style={styles.draftCard}>
                         <View style={styles.draftCardHeader}>
-                          <Ionicons name="person-add-outline" size={16} color="#D90000" />
+                          <Ionicons name="person-add-outline" size={16} color={getActiveBrandColor()} />
                           <Text style={styles.draftCardTitle}>Prévia de Cadastro</Text>
                         </View>
                         <Text style={styles.draftItem}><Text style={styles.bold}>Nome:</Text> {m.studentDraft.fullName}</Text>
@@ -334,7 +335,7 @@ export function AIAssistantModal({
                     {m.draftType === "WORKOUT_PRESCRIPTION" && m.workoutDraft && m.status === "PENDING_REVIEW" && (
                       <View style={styles.draftCard}>
                         <View style={styles.draftCardHeader}>
-                          <Ionicons name="barbell-outline" size={16} color="#D90000" />
+                          <Ionicons name="barbell-outline" size={16} color={getActiveBrandColor()} />
                           <Text style={styles.draftCardTitle}>{m.workoutDraft.divisionName}</Text>
                         </View>
 
@@ -381,7 +382,7 @@ export function AIAssistantModal({
 
               {loading && (
                 <View style={styles.aiLoadingWrap}>
-                  <ActivityIndicator size="small" color="#D90000" />
+                  <ActivityIndicator size="small" color={getActiveBrandColor()} />
                   <Text style={styles.aiLoadingText}>Assistente IA está processando...</Text>
                 </View>
               )}
@@ -403,7 +404,7 @@ export function AIAssistantModal({
               <TextInput
                 style={styles.textInput}
                 placeholder={isListening ? "Ouvindo... fale agora" : "Peça um treino, cadastro de aluno ou análise..."}
-                placeholderTextColor={isListening ? "#D90000" : "#555555"}
+                placeholderTextColor={isListening ? getActiveBrandColor() : "#555555"}
                 value={inputText}
                 onChangeText={setInputText}
                 onSubmitEditing={() => handleSendPrompt()}
@@ -432,7 +433,7 @@ export function AIAssistantModal({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.85)",

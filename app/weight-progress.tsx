@@ -24,6 +24,7 @@ import { WeightHero } from "@/components/weight/WeightHero";
 import { WeightTimeline } from "@/components/weight/WeightTimeline";
 import { fmtKg } from "@/components/weight/types";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 const STORAGE_KEY = "@dragoncorp/weight_progress_store/v2";
 
@@ -293,7 +294,7 @@ export default function WeightProgressScreen() {
           <View style={[styles.modalSheet, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <View style={styles.modalTopHeader}>
               <View style={styles.modalTitleIconBox}>
-                <Ionicons name="scale" size={18} color="#D90000" />
+                <Ionicons name="scale" size={18} color={getActiveBrandColor()} />
                 <Text style={[styles.modalHeaderTitle, { color: theme.text }]}>Nova Pesagem</Text>
               </View>
               <TouchableOpacity onPress={() => setAddModalVisible(false)} style={[styles.modalCloseBtn, { backgroundColor: theme.cardSecondary }]}>
@@ -361,7 +362,7 @@ export default function WeightProgressScreen() {
           <View style={[styles.modalSheet, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <View style={styles.modalTopHeader}>
               <View style={styles.modalTitleIconBox}>
-                <Ionicons name="options" size={18} color="#D90000" />
+                <Ionicons name="options" size={18} color={getActiveBrandColor()} />
                 <Text style={[styles.modalHeaderTitle, { color: theme.text }]}>Ajustar Meta</Text>
               </View>
               <TouchableOpacity onPress={() => setConfigModalVisible(false)} style={[styles.modalCloseBtn, { backgroundColor: theme.cardSecondary }]}>
@@ -432,7 +433,7 @@ export default function WeightProgressScreen() {
 }
 
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0d0d0d",

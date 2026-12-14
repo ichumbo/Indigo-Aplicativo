@@ -31,6 +31,7 @@ import { useCurrentSession } from "@/hooks/use-current-session";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 type IoniconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -101,7 +102,7 @@ export default function AssessmentDetailScreen() {
   if (loadingSession || loading) {
     return (
       <View style={styles.centerState}>
-        <ActivityIndicator color="#D90000" size="large" />
+        <ActivityIndicator color={getActiveBrandColor()} size="large" />
         <Text style={styles.centerText}>Carregando relatório detalhado...</Text>
       </View>
     );
@@ -179,7 +180,7 @@ export default function AssessmentDetailScreen() {
                 pathname: "/assessment-compare" as never,
                 params: { id: assessment.id },
               }),
-            color: primaryColor || "#D90000",
+            color: primaryColor || getActiveBrandColor(),
             accessibilityLabel: "Comparar avaliações",
           },
         ]}
@@ -193,7 +194,7 @@ export default function AssessmentDetailScreen() {
               <Image source={{ uri: assessment.studentAvatar }} style={styles.studentAvatarImg} />
             ) : (
               <View style={styles.studentAvatarFallback}>
-                <Ionicons name="person" size={22} color="#D90000" />
+                <Ionicons name="person" size={22} color={getActiveBrandColor()} />
               </View>
             )}
             <View style={styles.studentHeroInfo}>
@@ -214,7 +215,7 @@ export default function AssessmentDetailScreen() {
               <Ionicons
                 name={isCompleted ? "checkmark-circle" : "time-outline"}
                 size={14}
-                color={isCompleted ? "#10B981" : "#D90000"}
+                color={isCompleted ? "#10B981" : getActiveBrandColor()}
               />
               <Text style={[styles.progressRingText, isCompleted && styles.progressRingTextComplete]}>
                 {summary.completedSteps}/{summary.totalSteps}
@@ -226,7 +227,7 @@ export default function AssessmentDetailScreen() {
           <View style={styles.kpiGrid}>
             <View style={styles.kpiTile}>
               <View style={styles.kpiIconWrap}>
-                <Ionicons name="scale-outline" size={15} color="#D90000" />
+                <Ionicons name="scale-outline" size={15} color={getActiveBrandColor()} />
               </View>
               <Text style={styles.kpiLabel}>Peso</Text>
               <Text style={styles.kpiValue}>
@@ -239,7 +240,7 @@ export default function AssessmentDetailScreen() {
 
             <View style={styles.kpiTile}>
               <View style={styles.kpiIconWrap}>
-                <Ionicons name="flame-outline" size={15} color="#D90000" />
+                <Ionicons name="flame-outline" size={15} color={getActiveBrandColor()} />
               </View>
               <Text style={styles.kpiLabel}>% Gordura</Text>
               <Text style={styles.kpiValue}>
@@ -252,7 +253,7 @@ export default function AssessmentDetailScreen() {
 
             <View style={styles.kpiTile}>
               <View style={styles.kpiIconWrap}>
-                <Ionicons name="barbell-outline" size={15} color="#D90000" />
+                <Ionicons name="barbell-outline" size={15} color={getActiveBrandColor()} />
               </View>
               <Text style={styles.kpiLabel}>Massa Magra</Text>
               <Text style={styles.kpiValue}>
@@ -265,7 +266,7 @@ export default function AssessmentDetailScreen() {
 
             <View style={styles.kpiTile}>
               <View style={styles.kpiIconWrap}>
-                <Ionicons name="speedometer-outline" size={15} color="#D90000" />
+                <Ionicons name="speedometer-outline" size={15} color={getActiveBrandColor()} />
               </View>
               <Text style={styles.kpiLabel}>IMC</Text>
               <Text style={styles.kpiValue}>
@@ -320,7 +321,7 @@ export default function AssessmentDetailScreen() {
           <View style={styles.reportCard}>
             <View style={styles.reportCardHeader}>
               <View style={styles.reportIconBox}>
-                <Ionicons name="pie-chart-outline" size={17} color="#D90000" />
+                <Ionicons name="pie-chart-outline" size={17} color={getActiveBrandColor()} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.reportCardTitle}>Composição Corporal</Text>
@@ -433,7 +434,7 @@ export default function AssessmentDetailScreen() {
 
             {/* Detalhe da Equação Científica */}
             <View style={styles.scientificEquationBox}>
-              <Ionicons name="calculator-outline" size={14} color="#D90000" />
+              <Ionicons name="calculator-outline" size={14} color={getActiveBrandColor()} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.scientificEquationTitle}>Fórmula e Referência</Text>
                 <Text style={styles.scientificEquationText}>
@@ -449,7 +450,7 @@ export default function AssessmentDetailScreen() {
           <View style={styles.reportCard}>
             <View style={styles.reportCardHeader}>
               <View style={styles.reportIconBox}>
-                <Ionicons name="body-outline" size={17} color="#D90000" />
+                <Ionicons name="body-outline" size={17} color={getActiveBrandColor()} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.reportCardTitle}>Perímetros & Assimetrias</Text>
@@ -465,7 +466,7 @@ export default function AssessmentDetailScreen() {
                 return (
                   <View key={item.key} style={styles.perimeterTile}>
                     <View style={styles.perimeterTileIcon}>
-                      <Ionicons name={item.icon} size={14} color="#D90000" />
+                      <Ionicons name={item.icon} size={14} color={getActiveBrandColor()} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.perimeterTileLabel}>{item.label}</Text>
@@ -491,7 +492,7 @@ export default function AssessmentDetailScreen() {
                   <View key={label} style={styles.bilateralCard}>
                     <View style={styles.bilateralHeader}>
                       <View style={styles.bilateralHeaderLeft}>
-                        <Ionicons name={icon} size={14} color="#D90000" />
+                        <Ionicons name={icon} size={14} color={getActiveBrandColor()} />
                         <Text style={styles.bilateralTitle}>{label}</Text>
                       </View>
                       {typeof diff === "number" ? (
@@ -574,7 +575,7 @@ export default function AssessmentDetailScreen() {
           <View style={styles.reportCard}>
             <View style={styles.reportCardHeader}>
               <View style={styles.reportIconBox}>
-                <Ionicons name="heart-outline" size={17} color="#D90000" />
+                <Ionicons name="heart-outline" size={17} color={getActiveBrandColor()} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.reportCardTitle}>Avaliação Cardiorrespiratória</Text>
@@ -649,7 +650,7 @@ export default function AssessmentDetailScreen() {
           <View style={styles.reportCard}>
             <View style={styles.reportCardHeader}>
               <View style={styles.reportIconBox}>
-                <Ionicons name="fitness-outline" size={17} color="#D90000" />
+                <Ionicons name="fitness-outline" size={17} color={getActiveBrandColor()} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.reportCardTitle}>Neuromotora & Funcional</Text>
@@ -727,7 +728,7 @@ export default function AssessmentDetailScreen() {
           <View style={styles.reportCard}>
             <View style={styles.reportCardHeader}>
               <View style={styles.reportIconBox}>
-                <Ionicons name="camera-outline" size={17} color="#D90000" />
+                <Ionicons name="camera-outline" size={17} color={getActiveBrandColor()} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.reportCardTitle}>Fotos & Análise Postural</Text>
@@ -781,7 +782,7 @@ export default function AssessmentDetailScreen() {
           <View style={styles.reportCard}>
             <View style={styles.reportCardHeader}>
               <View style={styles.reportIconBox}>
-                <Ionicons name="medkit-outline" size={17} color="#D90000" />
+                <Ionicons name="medkit-outline" size={17} color={getActiveBrandColor()} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.reportCardTitle}>Anamnese & Saúde</Text>
@@ -792,24 +793,24 @@ export default function AssessmentDetailScreen() {
             {/* 4 Lifestyle Tiles */}
             <View style={styles.lifestyleGrid}>
               <View style={styles.lifestyleTile}>
-                <Ionicons name="moon-outline" size={15} color="#D90000" />
+                <Ionicons name="moon-outline" size={15} color={getActiveBrandColor()} />
                 <Text style={styles.lifestyleLabel}>Sono</Text>
                 <Text style={styles.lifestyleValue}>{display(assessment.anamnesis.sleepQuality)}</Text>
               </View>
               <View style={styles.lifestyleTile}>
-                <Ionicons name="pulse-outline" size={15} color="#D90000" />
+                <Ionicons name="pulse-outline" size={15} color={getActiveBrandColor()} />
                 <Text style={styles.lifestyleLabel}>Estresse</Text>
                 <Text style={styles.lifestyleValue}>{display(assessment.anamnesis.stressLevel)}</Text>
               </View>
               <View style={styles.lifestyleTile}>
-                <Ionicons name="water-outline" size={15} color="#D90000" />
+                <Ionicons name="water-outline" size={15} color={getActiveBrandColor()} />
                 <Text style={styles.lifestyleLabel}>Água</Text>
                 <Text style={styles.lifestyleValue}>
                   {assessment.anamnesis.waterIntakeLiters ? `${assessment.anamnesis.waterIntakeLiters} L/dia` : empty}
                 </Text>
               </View>
               <View style={styles.lifestyleTile}>
-                <Ionicons name="wine-outline" size={15} color="#D90000" />
+                <Ionicons name="wine-outline" size={15} color={getActiveBrandColor()} />
                 <Text style={styles.lifestyleLabel}>Álcool</Text>
                 <Text style={styles.lifestyleValue}>{display(assessment.anamnesis.alcoholUse)}</Text>
               </View>
@@ -841,7 +842,7 @@ export default function AssessmentDetailScreen() {
           <View style={styles.reportCard}>
             <View style={styles.reportCardHeader}>
               <View style={styles.reportIconBox}>
-                <Ionicons name="document-text-outline" size={17} color="#D90000" />
+                <Ionicons name="document-text-outline" size={17} color={getActiveBrandColor()} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.reportCardTitle}>Conclusão & Prescrição</Text>
@@ -862,7 +863,7 @@ export default function AssessmentDetailScreen() {
             {assessment.conclusion.definedGoals ? (
               <View style={styles.calloutCard}>
                 <View style={styles.calloutHeader}>
-                  <Ionicons name="flag-outline" size={15} color="#D90000" />
+                  <Ionicons name="flag-outline" size={15} color={getActiveBrandColor()} />
                   <Text style={styles.calloutTitle}>Objetivos Definidos</Text>
                 </View>
                 <Text style={styles.calloutContent}>{assessment.conclusion.definedGoals}</Text>
@@ -928,7 +929,7 @@ export default function AssessmentDetailScreen() {
               onPress={() => router.push({ pathname: "/assessment-compare" as never, params: { id: assessment.id } })}
               activeOpacity={0.85}
             >
-              <Ionicons name="git-compare-outline" size={16} color="#D90000" />
+              <Ionicons name="git-compare-outline" size={16} color={getActiveBrandColor()} />
               <Text style={styles.secondaryActionButtonText}>Comparar Histórico</Text>
             </TouchableOpacity>
 
@@ -951,7 +952,7 @@ export default function AssessmentDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0F0F0F",

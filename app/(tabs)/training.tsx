@@ -35,8 +35,6 @@ import {
   TrainingExecution,
   TrainingSession,
   TrainingSessionInput,
-  TrainingSessionStatus,
-  TrainingSessionVersion,
   TrainingSessionsPage,
   TrainingExercisePrescription,
   buildTrainingLoadSummaries,
@@ -67,7 +65,10 @@ import {
   getSectionIcon,
 } from "@/components/trainer-workout-editor";
 import { shareWorkoutAsPdf } from "@/services/workout-pdf-service";
+import { TrainerStudentSessions } from "@/components/trainer-training/trainer-student-sessions";
+import { TrainerTrainingHub } from "@/components/trainer-training/trainer-training-hub";
 import { formatDateInput } from "@/services/student-profile-store";
+import { createThemedStyleSheet } from "@/services/theme-store";
 
 type Perspective = "trainer" | "student";
 
@@ -144,6 +145,8 @@ export default function TrainingScreen() {
   const [sessionsPageNumber, setSessionsPageNumber] = useState(1);
   const [loadingSessionsList, setLoadingSessionsList] = useState(false);
   const [studentSearchQuery, setStudentSearchQuery] = useState("");
+  const [pickStudentForNew, setPickStudentForNew] = useState(false);
+  const [releaseBusyId, setReleaseBusyId] = useState<string | null>(null);
 
   // Se veio de "Ver treinos" do perfil de um aluno específico, pula a lista e abre direto o treino dele
   useEffect(() => {
@@ -701,6 +704,33 @@ export default function TrainingScreen() {
     }
   };
 
+  /** 1 toque: rascunho publica, bloqueado/pausado libera, liberado/programado bloqueia. */
+  const toggleSessionRelease = async (item: TrainingSession) => {
+    if (!session || session.user.role !== "TRAINER" || releaseBusyId) return;
+    const status = getSessionEffectiveStatus(item);
+    setReleaseBusyId(item.id);
+    try {
+      if (status === "rascunho") {
+        await publishTrainingSession(item.id, session.user.id);
+        showSaved("Treino enviado ao aluno.");
+      } else if (status === "bloqueado" || status === "pausado") {
+        await setTrainingSessionStatus(item.id, "liberado", "Liberado pelo treinador.", session.user.id);
+        showSaved("Treino liberado.");
+      } else if (status === "liberado" || status === "programado") {
+        await setTrainingSessionStatus(item.id, "bloqueado", "Bloqueado pelo treinador.", session.user.id);
+        showSaved("Treino bloqueado.");
+      } else {
+        return;
+      }
+      void Haptics.selectionAsync().catch(() => undefined);
+      await Promise.all([loadSessionsList(sessionsPageNumber), loadDashboard(true, perspective)]);
+    } catch (toggleError) {
+      Alert.alert("Nao foi possivel alterar", toggleError instanceof Error ? toggleError.message : "Tente novamente.");
+    } finally {
+      setReleaseBusyId(null);
+    }
+  };
+
   const extendSession = async () => {
     if (!selectedSession || session?.user.role !== "TRAINER") return;
 
@@ -729,205 +759,41 @@ export default function TrainingScreen() {
     );
   }
 
-  // Se for PERSONAL TRAINER e ainda não escolheu um aluno: mostra o Hub de Treinos com Header Padrão
+  // PERSONAL sem aluno escolhido: atalhos + busca + lista de alunos
   if (session?.user.role === "TRAINER" && !activeStudentId) {
-    const topInsetScreen = Math.max(52, insets.top + 8);
-    const totalStudents = trainerStudents.length;
-    const pendingCount = totalStudents;
-    const expiredCount = 0;
-
-    const filteredStudents = trainerStudents.filter((s) => {
-      if (!studentSearchQuery.trim()) return true;
-      const q = studentSearchQuery.toLowerCase();
-      return (
-        s.registration?.fullName?.toLowerCase().includes(q) ||
-        s.registration?.mainGoal?.toLowerCase().includes(q)
-      );
-    });
-
     return (
-      <View style={[styles.container, { flex: 1 }]}>
-        <StatusBar barStyle="light-content" />
-
-        {/* 1. TOP BAR PADRONIZADA */}
-        <View style={[styles.headerBar, { paddingTop: topInsetScreen, paddingHorizontal: layout.horizontalPadding }]}>
-          <TouchableOpacity
-            style={[styles.headerActionButton, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
-            onPress={() => router.back()}
-            activeOpacity={0.75}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            accessibilityLabel="Voltar"
-          >
-            <Ionicons name="chevron-back" size={20} color={theme.text} />
-          </TouchableOpacity>
-
-          <Text style={[styles.headerTitle, { color: theme.text }]} numberOfLines={1}>
-            Treinos
-          </Text>
-
-          <View style={styles.headerRightActions}>
-            <TouchableOpacity
-              style={[styles.headerActionButton, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
-              onPress={() => {}}
-              activeOpacity={0.8}
-              hitSlop={6}
-            >
-              <Ionicons name="filter" size={18} color={theme.text} />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.headerActionButton, { backgroundColor: brandColor, borderColor: brandColor }]}
-              onPress={() => router.push("/(tabs)/profile")}
-              activeOpacity={0.8}
-              hitSlop={6}
-            >
-              <Ionicons name="add" size={20} color="#FFFFFF" />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        <ScrollView
-          contentContainerStyle={{
-            paddingHorizontal: layout.horizontalPadding,
-            paddingBottom: layout.tabBarContentPadding + 20,
-            paddingTop: 8,
-          }}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={() => loadDashboard(true)} tintColor={brandColor} />
+      <TrainerTrainingHub
+        theme={theme}
+        brandColor={brandColor}
+        topInset={topInset}
+        horizontalPadding={layout.horizontalPadding}
+        bottomPadding={layout.tabBarContentPadding + 20}
+        students={trainerStudents}
+        loading={loading}
+        refreshing={refreshing}
+        search={studentSearchQuery}
+        onSearch={setStudentSearchQuery}
+        pickingForNewWorkout={pickStudentForNew}
+        onTogglePickForNew={setPickStudentForNew}
+        onRefresh={() => loadDashboard(true)}
+        onBack={() => router.back()}
+        onAddStudent={() => router.push("/(tabs)/profile")}
+        onOpenTemplates={() => router.push("/trainer-workout-templates" as never)}
+        onOpenMyExercises={() => router.push("/trainer-my-exercises" as never)}
+        onSelectStudent={(id) => {
+          if (pickStudentForNew) {
+            setPickStudentForNew(false);
+            setIsCreatingNewSession(true);
+            setTrainerEditorOpen(true);
           }
-        >
-          {/* 2. SUMMARY / HERO CARD PADRONIZADO */}
-          <View style={[styles.summaryCard, { backgroundColor: brandColor, borderColor: brandColor }]}>
-            <Image
-              source={require("@/assets/images/logo-white.png")}
-              style={styles.heroWatermark}
-              resizeMode="contain"
-            />
-            <View style={styles.summaryTop}>
-              <View style={styles.summaryCopy}>
-                <Text style={styles.summaryEyebrow} numberOfLines={1}>HOJE</Text>
-                <Text style={styles.summaryTitle} numberOfLines={1}>
-                  {totalStudents} {totalStudents === 1 ? "aluno" : "alunos"}
-                </Text>
-                <Text style={styles.summarySubtitle} numberOfLines={1}>
-                  Vencidos, próximos e prontos para criar
-                </Text>
-              </View>
-              <TouchableOpacity style={styles.summaryAction} onPress={() => {}} activeOpacity={0.85}>
-                <Ionicons name="locate-outline" size={16} color="#FFFFFF" />
-                <Text style={styles.summaryActionText} numberOfLines={1}>Hoje</Text>
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.summaryStats}>
-              <View style={styles.metricPill}>
-                <View style={styles.metricTopRow}>
-                  <Ionicons name="calendar-outline" size={15} color="rgba(255, 255, 255, 0.85)" />
-                  <Text style={styles.metricValue} numberOfLines={1}>{expiredCount}</Text>
-                </View>
-                <Text style={styles.metricLabel} numberOfLines={1}>VENCIDAS</Text>
-              </View>
-
-              <View style={styles.metricPill}>
-                <View style={styles.metricTopRow}>
-                  <Ionicons name="barbell-outline" size={15} color="rgba(255, 255, 255, 0.85)" />
-                  <Text style={styles.metricValue} numberOfLines={1}>{pendingCount || totalStudents}</Text>
-                </View>
-                <Text style={styles.metricLabel} numberOfLines={1}>PENDÊNCIAS</Text>
-              </View>
-
-              <View style={styles.metricPill}>
-                <View style={styles.metricTopRow}>
-                  <Ionicons name="alert-circle-outline" size={15} color="rgba(255, 255, 255, 0.85)" />
-                  <Text style={styles.metricValue} numberOfLines={1}>{totalStudents}</Text>
-                </View>
-                <Text style={styles.metricLabel} numberOfLines={1}>ALUNOS</Text>
-              </View>
-            </View>
-          </View>
-
-          {/* 3. SEARCH BOX */}
-          <View style={styles.searchBox}>
-            <Ionicons name="search-outline" size={18} color={brandColor} />
-            <TextInput
-              style={styles.searchInput}
-              value={studentSearchQuery}
-              onChangeText={setStudentSearchQuery}
-              placeholder="Buscar por aluno, objetivo ou status"
-              placeholderTextColor="#666"
-              autoCapitalize="none"
-            />
-            {studentSearchQuery ? (
-              <TouchableOpacity onPress={() => setStudentSearchQuery("")} hitSlop={8}>
-                <Ionicons name="close-circle" size={18} color="#888" />
-              </TouchableOpacity>
-            ) : null}
-          </View>
-
-          {/* 4. LISTA DE ALUNOS */}
-          {loading ? (
-            <View style={styles.centerState}>
-              <ActivityIndicator color={brandColor} />
-              <Text style={styles.centerText}>Carregando alunos...</Text>
-            </View>
-          ) : trainerStudents.length === 0 ? (
-            <View style={styles.centerState}>
-              <Ionicons name="people-outline" size={42} color="#444" />
-              <Text style={styles.centerTitle}>Nenhum Aluno Cadastrado</Text>
-              <Text style={styles.centerText}>
-                Cadastre seu primeiro aluno para começar a prescrever e organizar treinos.
-              </Text>
-              <TouchableOpacity
-                style={[styles.primaryButton, { backgroundColor: brandColor }]}
-                onPress={() => router.push("/(tabs)/profile")}
-                activeOpacity={0.85}
-              >
-                <Text style={[styles.primaryButtonText, { color: theme.brand?.onPrimary || "#fff" }]}>Cadastrar Novo Aluno</Text>
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <View style={{ gap: 8 }}>
-              {filteredStudents.map((s) => (
-                <TouchableOpacity
-                  key={s.id}
-                  style={styles.studentPickerRow}
-                  onPress={() => setActiveStudentId(s.id)}
-                  activeOpacity={0.76}
-                >
-                  <View style={styles.avatarWrapper}>
-                    <Image
-                      source={{
-                        uri: s.registration?.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200",
-                      }}
-                      style={styles.studentPickerAvatar}
-                    />
-                    <View style={styles.avatarOnlineDot} />
-                  </View>
-
-                  <View style={styles.studentInfoCol}>
-                    <Text style={styles.studentPickerName} numberOfLines={1}>
-                      {s.registration?.fullName || "Aluno"}
-                    </Text>
-                    <Text style={styles.studentPickerSub} numberOfLines={1}>
-                      {s.registration?.mainGoal || "Objetivo não informado"}
-                    </Text>
-                  </View>
-
-                  <Ionicons name="chevron-forward" size={16} color="#71717A" />
-                </TouchableOpacity>
-              ))}
-            </View>
-          )}
-        </ScrollView>
-      </View>
+          setActiveStudentId(id);
+        }}
+      />
     );
   }
 
-  // Se for PERSONAL TRAINER com aluno escolhido: renderiza a tela interativa de gestão e montagem de treino
+  // PERSONAL com aluno escolhido: plano, sessões (liberar/bloquear) e editor
   if (session?.user.role === "TRAINER" && activeStudentId) {
-    const currentStudent = trainerStudents.find((s) => s.id === activeStudentId) ?? trainerStudents[0];
-    const currentStudentName = currentStudent?.registration?.fullName || "Aluno";
     const currentStudentAvatar = currentStudent?.registration?.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200";
 
     if (loading && !dashboard) {
@@ -962,14 +828,22 @@ export default function TrainingScreen() {
     }
 
     return (
-      <TrainerSessionsListScreen
-        layout={layout}
-        currentStudentName={currentStudentName}
+      <TrainerStudentSessions
+        theme={theme}
+        brandColor={brandColor}
+        topInset={topInset}
+        horizontalPadding={layout.horizontalPadding}
+        bottomPadding={layout.tabBarContentPadding + 20}
+        student={currentStudent}
+        studentName={currentStudentName}
+        plan={dashboard?.plan}
         pageData={sessionsPageData}
         loading={loadingSessionsList}
+        busySessionId={releaseBusyId}
         onRefresh={() => loadSessionsList(sessionsPageNumber)}
         onPrevPage={() => setSessionsPageNumber((value) => Math.max(1, value - 1))}
         onNextPage={() => setSessionsPageNumber((value) => value + 1)}
+        onBack={() => setActiveStudentId(null)}
         onCreateNew={() => {
           setIsCreatingNewSession(true);
           setTrainerEditorOpen(true);
@@ -981,7 +855,9 @@ export default function TrainingScreen() {
         }}
         onDuplicateSession={(id) => duplicateSession(id)}
         onDeleteSession={(id, name) => deleteSessionFromList(id, name)}
-        onBackToStudents={() => setActiveStudentId(null)}
+        onToggleRelease={toggleSessionRelease}
+        onOpenTemplates={() => router.push("/trainer-workout-templates" as never)}
+        onOpenMyExercises={() => router.push("/trainer-my-exercises" as never)}
       />
     );
   }
@@ -1742,463 +1618,6 @@ export default function TrainingScreen() {
   );
 }
 
-const WORKOUT_COVER_IMAGES: Record<string, string> = {
-  peito: "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&auto=format&fit=crop&q=80",
-  peitoral: "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&auto=format&fit=crop&q=80",
-  costas: "https://images.unsplash.com/photo-1605296867304-46d5465a13f1?w=400&auto=format&fit=crop&q=80",
-  dorsal: "https://images.unsplash.com/photo-1605296867304-46d5465a13f1?w=400&auto=format&fit=crop&q=80",
-  perna: "https://images.unsplash.com/photo-1434682881908-b43d0467b798?w=400&auto=format&fit=crop&q=80",
-  pernas: "https://images.unsplash.com/photo-1434682881908-b43d0467b798?w=400&auto=format&fit=crop&q=80",
-  quadriceps: "https://images.unsplash.com/photo-1434682881908-b43d0467b798?w=400&auto=format&fit=crop&q=80",
-  posterior: "https://images.unsplash.com/photo-1434682881908-b43d0467b798?w=400&auto=format&fit=crop&q=80",
-  posteriors: "https://images.unsplash.com/photo-1434682881908-b43d0467b798?w=400&auto=format&fit=crop&q=80",
-  gluteo: "https://images.unsplash.com/photo-1574680096145-d05b474e2155?w=400&auto=format&fit=crop&q=80",
-  gluteos: "https://images.unsplash.com/photo-1574680096145-d05b474e2155?w=400&auto=format&fit=crop&q=80",
-  ombro: "https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?w=400&auto=format&fit=crop&q=80",
-  ombros: "https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?w=400&auto=format&fit=crop&q=80",
-  deltoide: "https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?w=400&auto=format&fit=crop&q=80",
-  deltoides: "https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?w=400&auto=format&fit=crop&q=80",
-  biceps: "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=400&auto=format&fit=crop&q=80",
-  triceps: "https://images.unsplash.com/photo-1530822847156-5df684ec5ee1?w=400&auto=format&fit=crop&q=80",
-  braco: "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=400&auto=format&fit=crop&q=80",
-  bracos: "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=400&auto=format&fit=crop&q=80",
-  core: "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=400&auto=format&fit=crop&q=80",
-  abs: "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=400&auto=format&fit=crop&q=80",
-  abdomen: "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=400&auto=format&fit=crop&q=80",
-  mobilidade: "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=400&auto=format&fit=crop&q=80",
-  recuperacao: "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=400&auto=format&fit=crop&q=80",
-  alongamento: "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=400&auto=format&fit=crop&q=80",
-  cardio: "https://images.unsplash.com/photo-1538805060514-97d9cc17730c?w=400&auto=format&fit=crop&q=80",
-  corrida: "https://images.unsplash.com/photo-1538805060514-97d9cc17730c?w=400&auto=format&fit=crop&q=80",
-  condicionamento: "https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=400&auto=format&fit=crop&q=80",
-  forca: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=400&auto=format&fit=crop&q=80",
-  hipertrofia: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=400&auto=format&fit=crop&q=80",
-  default: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=400&auto=format&fit=crop&q=80",
-};
-
-function getWorkoutThumbnail(version: TrainingSessionVersion): string {
-  if (version.coverUrl && version.coverUrl.trim() !== "") {
-    return version.coverUrl;
-  }
-
-  if (version.exercises && version.exercises.length > 0) {
-    const exerciseWithThumb = version.exercises.find(
-      (ex) => ex.thumbnailUrl && ex.thumbnailUrl.trim() !== ""
-    );
-    if (exerciseWithThumb?.thumbnailUrl) {
-      return exerciseWithThumb.thumbnailUrl;
-    }
-  }
-
-  const textToMatch = `${version.name || ""} ${version.identifier || ""} ${(version.muscleGroups || []).join(" ")} ${version.objective || ""}`
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-
-  for (const [key, url] of Object.entries(WORKOUT_COVER_IMAGES)) {
-    if (key !== "default" && textToMatch.includes(key)) {
-      return url;
-    }
-  }
-
-  return WORKOUT_COVER_IMAGES.default;
-}
-
-function getSessionStatusIconConfig(status: TrainingSessionStatus): {
-  icon: keyof typeof Ionicons.glyphMap;
-  color: string;
-  label: string;
-} {
-  switch (status) {
-    case "liberado":
-      return {
-        icon: "checkmark-circle",
-        color: "#22C55E",
-        label: "Liberado",
-      };
-    case "programado":
-      return {
-        icon: "time-outline",
-        color: "#F59E0B",
-        label: "Programado",
-      };
-    case "bloqueado":
-      return {
-        icon: "lock-closed-outline",
-        color: "#EF4444",
-        label: "Bloqueado",
-      };
-    case "vencido":
-      return {
-        icon: "alert-circle-outline",
-        color: "#EF4444",
-        label: "Vencido",
-      };
-    case "pausado":
-      return {
-        icon: "pause-circle-outline",
-        color: "#A1A1AA",
-        label: "Pausado",
-      };
-    case "rascunho":
-      return {
-        icon: "document-text-outline",
-        color: "#71717A",
-        label: "Rascunho",
-      };
-    case "substituido":
-    case "arquivado":
-    default:
-      return {
-        icon: "archive-outline",
-        color: "#71717A",
-        label: "Arquivado",
-      };
-  }
-}
-
-function TrainerSessionsListScreen({
-  layout,
-  currentStudentName,
-  pageData,
-  loading,
-  onRefresh,
-  onPrevPage,
-  onNextPage,
-  onCreateNew,
-  onOpenSession,
-  onDuplicateSession,
-  onDeleteSession,
-  onBackToStudents,
-}: {
-  layout: ReturnType<typeof useResponsiveLayout>;
-  currentStudentName: string;
-  pageData: TrainingSessionsPage | null;
-  loading: boolean;
-  onRefresh: () => void;
-  onPrevPage: () => void;
-  onNextPage: () => void;
-  onCreateNew: () => void;
-  onOpenSession: (id: string) => void;
-  onDuplicateSession: (id: string) => void;
-  onDeleteSession: (id: string, name: string) => void;
-  onBackToStudents?: () => void;
-}) {
-  const insets = useSafeAreaInsets();
-  const { theme, isDark } = useAppTheme();
-  const { branding } = useTrainerBranding();
-  const brandColor = branding.primaryColor || theme.primary;
-  const topInset = Math.max(52, insets.top + 8);
-  const [sessionSearch, setSessionSearch] = useState("");
-
-  const totalSessions = pageData?.total ?? 0;
-  const activeSessionsCount =
-    pageData?.items?.filter((i) => getSessionEffectiveStatus(i) === "liberado").length ?? totalSessions;
-  const firstDuration = pageData?.items?.[0]
-    ? getActiveVersion(pageData.items[0])?.estimatedDurationMinutes || 60
-    : 60;
-
-  const filteredItems = useMemo(() => {
-    if (!pageData?.items) return [];
-    if (!sessionSearch.trim()) return pageData.items;
-    const q = sessionSearch.toLowerCase();
-    return pageData.items.filter((item) => {
-      const v = getActiveVersion(item);
-      return v.name?.toLowerCase().includes(q) || v.identifier?.toLowerCase().includes(q);
-    });
-  }, [pageData?.items, sessionSearch]);
-
-  return (
-    <View style={[styles.container, { flex: 1 }]}>
-      <StatusBar barStyle="light-content" />
-
-      {/* 1. TOP BAR PADRONIZADA */}
-      <View style={[styles.headerBar, { paddingTop: topInset, paddingHorizontal: layout.horizontalPadding }]}>
-        {onBackToStudents ? (
-          <TouchableOpacity
-            style={[styles.headerActionButton, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
-            onPress={onBackToStudents}
-            activeOpacity={0.75}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            accessibilityLabel="Voltar"
-          >
-            <Ionicons name="chevron-back" size={20} color={theme.text} />
-          </TouchableOpacity>
-        ) : (
-          <View style={styles.headerActionPlaceholder} />
-        )}
-
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          Treinos de {currentStudentName.split(" ")[0]}
-        </Text>
-
-        <View style={styles.headerRightActions}>
-          <TouchableOpacity
-            style={styles.headerActionButton}
-            onPress={onRefresh}
-            activeOpacity={0.8}
-            hitSlop={6}
-          >
-            <Ionicons name="filter" size={18} color={brandColor} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.headerActionButton}
-            onPress={onCreateNew}
-            activeOpacity={0.8}
-            hitSlop={6}
-          >
-            <Ionicons name="add" size={20} color={brandColor} />
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      <ScrollView
-        contentContainerStyle={[
-          styles.sessionsListContent,
-          {
-            paddingHorizontal: layout.horizontalPadding,
-            paddingBottom: layout.tabBarContentPadding + 20,
-            paddingTop: 8,
-          },
-        ]}
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={onRefresh} tintColor={brandColor} />}
-      >
-        {/* 2. SUMMARY / HERO CARD PADRONIZADO */}
-        <View style={[styles.summaryCard, { backgroundColor: brandColor, borderColor: brandColor }]}>
-          <Image
-            source={require("@/assets/images/logo-white.png")}
-            style={styles.heroWatermark}
-            resizeMode="contain"
-          />
-          <View style={styles.summaryTop}>
-            <View style={styles.summaryCopy}>
-              <Text style={styles.summaryEyebrow} numberOfLines={1}>ALUNO ATIVO</Text>
-              <Text style={styles.summaryTitle} numberOfLines={1}>
-                {totalSessions} {totalSessions === 1 ? "treino" : "treinos"}
-              </Text>
-              <Text style={styles.summarySubtitle} numberOfLines={1}>
-                Prescrições oficiais de {currentStudentName}
-              </Text>
-            </View>
-            <TouchableOpacity style={styles.summaryAction} onPress={onCreateNew} activeOpacity={0.85}>
-              <Ionicons name="add" size={16} color="#FFFFFF" />
-              <Text style={styles.summaryActionText} numberOfLines={1}>Novo</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.summaryStats}>
-            <View style={styles.metricPill}>
-              <View style={styles.metricTopRow}>
-                <Ionicons name="barbell-outline" size={15} color="rgba(255, 255, 255, 0.85)" />
-                <Text style={styles.metricValue} numberOfLines={1}>{activeSessionsCount}</Text>
-              </View>
-              <Text style={styles.metricLabel} numberOfLines={1}>ATIVOS</Text>
-            </View>
-
-            <View style={styles.metricPill}>
-              <View style={styles.metricTopRow}>
-                <Ionicons name="time-outline" size={15} color="rgba(255, 255, 255, 0.85)" />
-                <Text style={styles.metricValue} numberOfLines={1}>{firstDuration}m</Text>
-              </View>
-              <Text style={styles.metricLabel} numberOfLines={1}>MÉDIA</Text>
-            </View>
-
-            <View style={styles.metricPill}>
-              <View style={styles.metricTopRow}>
-                <Ionicons name="calendar-outline" size={15} color="rgba(255, 255, 255, 0.85)" />
-                <Text style={styles.metricValue} numberOfLines={1}>{totalSessions}</Text>
-              </View>
-              <Text style={styles.metricLabel} numberOfLines={1}>SESSÕES</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* 3. SEARCH BOX */}
-        <View style={styles.searchBox}>
-          <Ionicons name="search-outline" size={16} color={brandColor} />
-          <TextInput
-            style={styles.searchInput}
-            value={sessionSearch}
-            onChangeText={setSessionSearch}
-            placeholder="Buscar por nome do treino ou identificador"
-            placeholderTextColor="#666"
-            autoCapitalize="none"
-          />
-          {sessionSearch ? (
-            <TouchableOpacity onPress={() => setSessionSearch("")} hitSlop={8}>
-              <Ionicons name="close-circle" size={16} color="#888" />
-            </TouchableOpacity>
-          ) : null}
-        </View>
-
-        {/* 4. CONTEÚDO */}
-        {loading && !pageData ? (
-          <View style={styles.centerState}>
-            <ActivityIndicator color={brandColor} />
-            <Text style={styles.centerText}>Carregando treinos...</Text>
-          </View>
-        ) : !pageData || pageData.items.length === 0 ? (
-          <View style={{ alignItems: "center", paddingTop: 20 }}>
-            <View style={styles.emptyCard}>
-              <Ionicons name="barbell-outline" size={42} color={brandColor} />
-              <Text style={styles.centerTitle}>Nenhum treino cadastrado</Text>
-              <Text style={styles.centerText}>Crie o primeiro treino para {currentStudentName}.</Text>
-              <TouchableOpacity style={[styles.primaryButton, { backgroundColor: brandColor }]} onPress={onCreateNew} activeOpacity={0.85}>
-                <Text style={[styles.primaryButtonText, { color: theme.brand?.onPrimary || "#fff" }]}>Criar Treino</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        ) : (
-          <View style={{ gap: 8 }}>
-            {filteredItems.map((item) => {
-              const version = getActiveVersion(item);
-              const effectiveStatus = getSessionEffectiveStatus(item);
-              const statusConfig = getSessionStatusIconConfig(effectiveStatus);
-              const thumbUrl = getWorkoutThumbnail(version);
-              const exerciseCount = version.exercises?.length ?? 0;
-
-              return (
-                <TouchableOpacity
-                  key={item.id}
-                  style={styles.workoutCard}
-                  onPress={() => onOpenSession(item.id)}
-                  activeOpacity={0.85}
-                >
-                  {/* Top: Header Info with Thumbnail, Title, Status & Chevron */}
-                  <View style={styles.workoutCardTop}>
-                    <View style={styles.workoutThumbContainer}>
-                      <Image
-                        source={{ uri: thumbUrl }}
-                        style={styles.workoutThumbImage}
-                        resizeMode="cover"
-                      />
-                    </View>
-
-                    <View style={styles.workoutCardMainContent}>
-                      <View style={styles.workoutCardTitleRow}>
-                        <Text style={styles.workoutCardTitle} numberOfLines={1}>
-                          {version.name || version.identifier || "Treino"}
-                        </Text>
-                        <Ionicons
-                          name={statusConfig.icon}
-                          size={16}
-                          color={statusConfig.color}
-                          accessibilityLabel={statusConfig.label}
-                        />
-                      </View>
-
-                      {/* Clean Stats Subtitle */}
-                      <View style={styles.workoutCardStatsRow}>
-                        <View style={styles.workoutStatItem}>
-                          <Ionicons name="barbell-outline" size={13} color={brandColor} />
-                          <Text style={styles.workoutStatItemText}>
-                            {exerciseCount} {exerciseCount === 1 ? "exercício" : "exercícios"}
-                          </Text>
-                        </View>
-
-                        {version.estimatedDurationMinutes ? (
-                          <>
-                            <Text style={styles.workoutStatSeparator}>•</Text>
-                            <View style={styles.workoutStatItem}>
-                              <Ionicons name="time-outline" size={13} color="#888888" />
-                              <Text style={styles.workoutStatItemText}>
-                                {version.estimatedDurationMinutes} min
-                              </Text>
-                            </View>
-                          </>
-                        ) : null}
-                      </View>
-                    </View>
-
-                    <Ionicons name="chevron-forward" size={16} color="#555555" />
-                  </View>
-
-                  {/* Single Clean Schedule Bar */}
-                  <View style={styles.workoutScheduleStrip}>
-                    <View style={styles.workoutScheduleLeft}>
-                      <Ionicons name="calendar-outline" size={12} color={brandColor} />
-                      <Text style={styles.workoutScheduleLabel}>Vigência:</Text>
-                      <Text style={styles.workoutScheduleDates}>
-                        {formatTrainingDate(version.validFrom)} até {formatTrainingDate(version.validUntil)}
-                      </Text>
-                    </View>
-
-                    {version.identifier && version.identifier !== version.name && (
-                      <View style={styles.workoutIdBadge}>
-                        <Text style={styles.workoutIdBadgeText}>{version.identifier}</Text>
-                      </View>
-                    )}
-                  </View>
-
-                  {/* Bottom: Modern Action Buttons */}
-                  <View style={styles.workoutCardActions}>
-                    <TouchableOpacity
-                      style={styles.workoutActionBtn}
-                      onPress={() => onOpenSession(item.id)}
-                      activeOpacity={0.75}
-                      hitSlop={4}
-                    >
-                      <Ionicons name="create-outline" size={13} color="#FFFFFF" />
-                      <Text style={styles.workoutActionText}>Editar</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={styles.workoutActionBtn}
-                      onPress={() => onDuplicateSession(item.id)}
-                      activeOpacity={0.75}
-                      hitSlop={4}
-                    >
-                      <Ionicons name="copy-outline" size={13} color="#CCCCCC" />
-                      <Text style={styles.workoutActionText}>Duplicar</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={[styles.workoutActionBtn, styles.workoutActionDeleteBtn]}
-                      onPress={() => onDeleteSession(item.id, version.name)}
-                      activeOpacity={0.75}
-                      hitSlop={4}
-                    >
-                      <Ionicons name="trash-outline" size={13} color="#FF5A5A" />
-                      <Text style={[styles.workoutActionText, { color: "#FF5A5A" }]}>Excluir</Text>
-                    </TouchableOpacity>
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        )}
-
-        {pageData && pageData.totalPages > 1 && (
-          <View style={styles.sessionsPaginationRow}>
-            <TouchableOpacity
-              style={[styles.sessionsPaginationBtn, pageData.page <= 1 && styles.sessionsPaginationBtnDisabled]}
-              onPress={onPrevPage}
-              disabled={pageData.page <= 1}
-            >
-              <Text style={styles.sessionsPaginationText}>Anterior</Text>
-            </TouchableOpacity>
-            <Text style={styles.sessionsPaginationLabel}>
-              Página {pageData.page} de {pageData.totalPages}
-            </Text>
-            <TouchableOpacity
-              style={[
-                styles.sessionsPaginationBtn,
-                pageData.page >= pageData.totalPages && styles.sessionsPaginationBtnDisabled,
-              ]}
-              onPress={onNextPage}
-              disabled={pageData.page >= pageData.totalPages}
-            >
-              <Text style={styles.sessionsPaginationText}>Próxima</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-      </ScrollView>
-    </View>
-  );
-}
-
 function HistoryPanel({ executions }: { executions: TrainingExecution[] }) {
   const { theme } = useAppTheme();
   return (
@@ -2458,7 +1877,7 @@ function splitList(value: string) {
     .filter(Boolean);
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   progressPercentUnit: { fontSize: 16, color: "rgba(255,255,255,0.75)" },
   progressEyebrow: { color: "rgba(255,255,255,0.75)", fontSize: 11, fontWeight: "800", letterSpacing: 0.8, marginTop: 4 },
   progressTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" },

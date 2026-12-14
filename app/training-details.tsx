@@ -44,7 +44,7 @@ import { useResponsiveLayout } from "@/constants/responsive";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
-import { createThemedStyleSheet } from "@/services/theme-store";
+import { createThemedStyleSheet, brandRgba } from "@/services/theme-store";
 import { getLastExerciseSets, suggestLoad } from "@/services/load-suggestion-service";
 import { resolveRestSeconds } from "@/services/rest-timer-service";
 import { useRestTimer } from "@/components/workout-session/use-rest-timer";
@@ -913,7 +913,7 @@ function StatBox({
   const { theme, isDark } = useAppTheme();
   return (
     <View style={[styles.statBox, { backgroundColor: theme.card, borderColor: theme.cardBorder }, danger && styles.statBoxDanger]}>
-      <View style={[styles.statIconBox, { backgroundColor: isDark ? "rgba(217, 0, 0, 0.12)" : "rgba(217, 0, 0, 0.08)" }, danger && styles.statIconBoxDanger]}>
+      <View style={[styles.statIconBox, { backgroundColor: isDark ? brandRgba(0.12) : brandRgba(0.08) }, danger && styles.statIconBoxDanger]}>
         <Ionicons name={icon} size={17} color={danger ? "#ff4444" : theme.brand.primary} />
       </View>
       <Text style={[styles.statValue, { color: theme.text }]} numberOfLines={1}>{value}</Text>

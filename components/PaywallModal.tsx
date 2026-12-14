@@ -23,6 +23,7 @@ import {
   StoreProductInfo,
 } from "@/services/subscription-service";
 import { resolveStoreProductId } from "@/services/subscription-store-config";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 interface PaywallModalProps {
   visible: boolean;
@@ -254,7 +255,7 @@ export function PaywallModal({
               </View>
 
               <View style={styles.giftOfferRow}>
-                <Ionicons name="gift" size={15} color="#D90000" style={{ marginRight: 6 }} />
+                <Ionicons name="gift" size={15} color={getActiveBrandColor()} style={{ marginRight: 6 }} />
                 <Text style={styles.giftOfferText}>
                   Ganhe 2 meses grátis (pague 10, use 12)
                 </Text>
@@ -302,7 +303,7 @@ export function PaywallModal({
               <Text style={[styles.benefitsTitle, { color: theme.text }]}>Tudo o que está incluso no Pro:</Text>
               {PRO_BENEFITS.map((item) => (
                 <View key={item.id} style={styles.benefitRow}>
-                  <Ionicons name="checkmark-circle" size={18} color="#D90000" style={{ marginRight: 8, marginTop: 1 }} />
+                  <Ionicons name="checkmark-circle" size={18} color={getActiveBrandColor()} style={{ marginRight: 8, marginTop: 1 }} />
                   <View style={styles.benefitTextWrap}>
                     <Text style={[styles.benefitItemTitle, { color: theme.text }]}>{item.title}</Text>
                     <Text style={[styles.benefitItemDesc, { color: theme.textSecondary }]}>{item.desc}</Text>
@@ -393,7 +394,7 @@ export function PaywallModal({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   overlay: {
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.82)",

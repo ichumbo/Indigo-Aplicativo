@@ -11,6 +11,7 @@ import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { AppRole } from "@/services/auth-store";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 interface OnboardingStep {
   title: string;
@@ -140,7 +141,7 @@ export function OnboardingModal({ role, forceVisible, onDismiss }: OnboardingMod
                     {
                       backgroundColor:
                         idx === currentStep
-                          ? "#D90000"
+                          ? getActiveBrandColor()
                           : isDark
                           ? "#333333"
                           : "#CCCCCC",
@@ -163,7 +164,7 @@ export function OnboardingModal({ role, forceVisible, onDismiss }: OnboardingMod
           {/* Ícone e Conteúdo */}
           <View style={styles.content}>
             <View style={[styles.iconWrapper, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-              <Ionicons name={currentStepData.icon} size={44} color="#D90000" />
+              <Ionicons name={currentStepData.icon} size={44} color={getActiveBrandColor()} />
             </View>
 
             <Text style={[styles.title, { color: theme.text }]}>
@@ -199,7 +200,7 @@ export function OnboardingModal({ role, forceVisible, onDismiss }: OnboardingMod
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   overlay: {
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.82)",

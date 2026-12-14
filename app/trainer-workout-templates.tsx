@@ -1,5 +1,5 @@
-import { TrainerProfileToolScreen } from "@/components/trainer-profile-tool-screen";
+import { WorkoutTemplatesScreen } from "@/components/trainer-templates/workout-templates-screen";
 
 export default function TrainerWorkoutTemplatesScreen() {
-  return <TrainerProfileToolScreen mode="workout-templates" />;
+  return <WorkoutTemplatesScreen />;
 }

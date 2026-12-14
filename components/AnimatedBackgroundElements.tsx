@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { StyleSheet, View, Animated } from "react-native";
+import { createThemedStyleSheet } from "@/services/theme-store";
 
 export function AnimatedBackgroundElements() {
   const circleAnim = useRef(new Animated.Value(0)).current;
@@ -82,7 +83,7 @@ export function AnimatedBackgroundElements() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   backgroundElements: {
     position: "absolute",
     width: "100%",

@@ -31,6 +31,7 @@ import {
   dismissNotification,
 } from "@/services/feedback-store";
 import { navigateNotificationDeepLink } from "@/services/notification-deep-link-handler";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 const WORKOUT_TIME_PRESETS = ["06:00", "07:00", "08:00", "09:00", "18:00", "19:00", "20:00"];
 const HYDRATION_INTERVAL_PRESETS = [
@@ -115,7 +116,7 @@ export default function NotificationsScreen() {
   const [testingNotification, setTestingNotification] = useState(false);
 
   const isTrainer = session?.user?.role === "TRAINER";
-  const brandColor = primaryColor || "#D90000";
+  const brandColor = primaryColor || getActiveBrandColor();
 
   const loadNotifications = useCallback(
     async (asRefresh = false) => {
@@ -757,7 +758,7 @@ export default function NotificationsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0F0F0F",

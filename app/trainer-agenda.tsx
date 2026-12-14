@@ -24,7 +24,7 @@ import { useAppTheme } from "@/hooks/use-app-theme";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { useResponsiveLayout } from "@/constants/responsive";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
-import { createThemedStyleSheet } from "@/services/theme-store";
+import { createThemedStyleSheet, getActiveBrandColor, brandRgba } from "@/services/theme-store";
 import {
   TrainerAgendaEventTone,
   TrainerAgendaEventType,
@@ -74,9 +74,9 @@ type CalendarCell = {
   hasCriticalEvent: boolean;
 };
 
-const ACCENT = "#D90000";
-const ACCENT_SOFT = "rgba(217, 0, 0, 0.1)";
-const ACCENT_BORDER = "rgba(217, 0, 0, 0.28)";
+const ACCENT = getActiveBrandColor();
+const ACCENT_SOFT = brandRgba(0.1);
+const ACCENT_BORDER = brandRgba(0.28);
 const BACKGROUND = "#0f0f0f";
 const CARD = "#1a1a1a";
 const CARD_ELEVATED = "#202020";

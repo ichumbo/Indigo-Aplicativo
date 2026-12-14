@@ -24,6 +24,7 @@ import {
   shareConconiProtocolAsPdf,
 } from "@/services/conconi-protocol-service";
 import { TrainerHomeStudentSummary } from "@/services/trainer-home-store";
+import { createThemedStyleSheet, getActiveBrandColor, brandRgba } from "@/services/theme-store";
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/);
@@ -208,7 +209,7 @@ export function TrainerConconiProtocolModal({
                 <Ionicons name="document-text-outline" size={18} color="#FFFFFF" />
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.topRoundBtn, { backgroundColor: "#D90000", borderColor: "#D90000" }]}
+                style={[styles.topRoundBtn, { backgroundColor: getActiveBrandColor(), borderColor: getActiveBrandColor() }]}
                 onPress={handleSave}
                 disabled={saving}
                 activeOpacity={0.75}
@@ -317,7 +318,7 @@ export function TrainerConconiProtocolModal({
                   width: 36,
                   height: 36,
                   borderRadius: 8,
-                  backgroundColor: "#D90000",
+                  backgroundColor: getActiveBrandColor(),
                   alignItems: "center",
                   justifyContent: "center",
                 }}
@@ -333,13 +334,13 @@ export function TrainerConconiProtocolModal({
                 </Text>
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={16} color="#D90000" />
+            <Ionicons name="chevron-forward" size={16} color={getActiveBrandColor()} />
           </TouchableOpacity>
           {/* STUDENT SELECTOR CAROUSEL WITH PHOTOS */}
           {students.length > 0 && (
             <View style={styles.studentSelectorBlock}>
               <View style={styles.studentSelectorHeader}>
-                <Ionicons name="people-outline" size={14} color="#D90000" />
+                <Ionicons name="people-outline" size={14} color={getActiveBrandColor()} />
                 <Text style={styles.blockLabel}>Aluno selecionado:</Text>
               </View>
               <ScrollView
@@ -407,7 +408,7 @@ export function TrainerConconiProtocolModal({
                       </View>
 
                       {isSelected && (
-                        <Ionicons name="checkmark-circle" size={17} color="#D90000" />
+                        <Ionicons name="checkmark-circle" size={17} color={getActiveBrandColor()} />
                       )}
                     </TouchableOpacity>
                   );
@@ -423,7 +424,7 @@ export function TrainerConconiProtocolModal({
               <View style={styles.sectionCard}>
                 <View style={styles.sectionCardHeader}>
                   <View style={styles.iconCircleSmall}>
-                    <Ionicons name="document-text-outline" size={16} color="#D90000" />
+                    <Ionicons name="document-text-outline" size={16} color={getActiveBrandColor()} />
                   </View>
                   <Text style={styles.sectionCardTitle}>Identificação do Protocolo</Text>
                 </View>
@@ -431,7 +432,7 @@ export function TrainerConconiProtocolModal({
                 {/* Título do Protocolo */}
                 <View style={styles.fieldGroup}>
                   <View style={styles.inputWithIconHeader}>
-                    <Ionicons name="pencil-outline" size={13} color="#D90000" />
+                    <Ionicons name="pencil-outline" size={13} color={getActiveBrandColor()} />
                     <Text style={styles.fieldLabel}>Título da Prescrição</Text>
                   </View>
                   <TextInput
@@ -446,11 +447,11 @@ export function TrainerConconiProtocolModal({
                 {/* Aquecimento */}
                 <View style={styles.fieldGroup}>
                   <View style={styles.inputWithIconHeader}>
-                    <Ionicons name="flame-outline" size={13} color="#D90000" />
+                    <Ionicons name="flame-outline" size={13} color={getActiveBrandColor()} />
                     <Text style={styles.fieldLabel}>Aquecimento (Obrigatório)</Text>
                   </View>
                   <TextInput
-                    style={[styles.input, styles.multilineInput, { borderColor: "rgba(217, 0, 0, 0.4)" }]}
+                    style={[styles.input, styles.multilineInput, { borderColor: brandRgba(0.4) }]}
                     value={warmupText}
                     onChangeText={setWarmupText}
                     placeholder="Ex: 5 minutos de aquecimento na esteira - 4 a 6km/h (progressivo)"
@@ -464,7 +465,7 @@ export function TrainerConconiProtocolModal({
               <View style={styles.sectionCard}>
                 <View style={styles.sectionCardHeader}>
                   <View style={styles.iconCircleSmall}>
-                    <Ionicons name="calendar-outline" size={16} color="#D90000" />
+                    <Ionicons name="calendar-outline" size={16} color={getActiveBrandColor()} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.sectionCardTitle}>Prescrição dos Dias da Semana</Text>
@@ -486,7 +487,7 @@ export function TrainerConconiProtocolModal({
                         onPress={() => handleAddDay(dayName)}
                         activeOpacity={0.8}
                       >
-                        <Ionicons name="add-circle-outline" size={13} color="#D90000" />
+                        <Ionicons name="add-circle-outline" size={13} color={getActiveBrandColor()} />
                         <Text style={styles.quickAddDayChipText}>{dayName}</Text>
                       </TouchableOpacity>
                     )
@@ -520,7 +521,7 @@ export function TrainerConconiProtocolModal({
                         </View>
 
                         <View style={styles.inputWithIconHeader}>
-                          <Ionicons name="fitness-outline" size={12} color="#D90000" />
+                          <Ionicons name="fitness-outline" size={12} color={getActiveBrandColor()} />
                           <Text style={styles.fieldSubLabel}>Descrição da Sessão (séries, ritmo e velocidade)</Text>
                         </View>
 
@@ -542,7 +543,7 @@ export function TrainerConconiProtocolModal({
               <View style={styles.sectionCard}>
                 <View style={styles.sectionCardHeader}>
                   <View style={styles.iconCircleSmall}>
-                    <Ionicons name="information-circle-outline" size={16} color="#D90000" />
+                    <Ionicons name="information-circle-outline" size={16} color={getActiveBrandColor()} />
                   </View>
                   <Text style={styles.sectionCardTitle}>Recomendações e Orientações Gerais</Text>
                 </View>
@@ -571,7 +572,7 @@ export function TrainerConconiProtocolModal({
                     Gera ficha executiva com sua foto, logo, cores e laudo de Conconi
                   </Text>
                 </View>
-                <Ionicons name="share-social-outline" size={20} color="#D90000" />
+                <Ionicons name="share-social-outline" size={20} color={getActiveBrandColor()} />
               </TouchableOpacity>
             </View>
           )}
@@ -582,7 +583,7 @@ export function TrainerConconiProtocolModal({
               <View style={styles.conconiCard}>
                 <View style={styles.conconiCardHeader}>
                   <View style={styles.iconCircleSmall}>
-                    <Ionicons name="pulse-outline" size={16} color="#D90000" />
+                    <Ionicons name="pulse-outline" size={16} color={getActiveBrandColor()} />
                   </View>
                   <Text style={styles.conconiCardTitle}>Parâmetros do Teste de Conconi</Text>
                 </View>
@@ -590,7 +591,7 @@ export function TrainerConconiProtocolModal({
                 <View style={styles.twoColGrid}>
                   <View style={styles.col}>
                     <View style={styles.inputWithIconHeader}>
-                      <Ionicons name="heart-outline" size={13} color="#D90000" />
+                      <Ionicons name="heart-outline" size={13} color={getActiveBrandColor()} />
                       <Text style={styles.fieldLabel}>FC Limiar (bpm)</Text>
                     </View>
                     <TextInput
@@ -605,7 +606,7 @@ export function TrainerConconiProtocolModal({
 
                   <View style={styles.col}>
                     <View style={styles.inputWithIconHeader}>
-                      <Ionicons name="speedometer-outline" size={13} color="#D90000" />
+                      <Ionicons name="speedometer-outline" size={13} color={getActiveBrandColor()} />
                       <Text style={styles.fieldLabel}>Velocidade Limiar (km/h)</Text>
                     </View>
                     <TextInput
@@ -622,7 +623,7 @@ export function TrainerConconiProtocolModal({
                 <View style={styles.twoColGrid}>
                   <View style={styles.col}>
                     <View style={styles.inputWithIconHeader}>
-                      <Ionicons name="flame-outline" size={13} color="#D90000" />
+                      <Ionicons name="flame-outline" size={13} color={getActiveBrandColor()} />
                       <Text style={styles.fieldLabel}>FC Máxima (bpm)</Text>
                     </View>
                     <TextInput
@@ -637,7 +638,7 @@ export function TrainerConconiProtocolModal({
 
                   <View style={styles.col}>
                     <View style={styles.inputWithIconHeader}>
-                      <Ionicons name="fitness-outline" size={13} color="#D90000" />
+                      <Ionicons name="fitness-outline" size={13} color={getActiveBrandColor()} />
                       <Text style={styles.fieldLabel}>VO₂ Máx (ml/kg/min)</Text>
                     </View>
                     <TextInput
@@ -655,7 +656,7 @@ export function TrainerConconiProtocolModal({
               <View style={styles.zonesBox}>
                 <View style={styles.conconiCardHeader}>
                   <View style={styles.iconCircleSmall}>
-                    <Ionicons name="bar-chart-outline" size={16} color="#D90000" />
+                    <Ionicons name="bar-chart-outline" size={16} color={getActiveBrandColor()} />
                   </View>
                   <Text style={styles.zonesBoxTitle}>Zonas de Frequência Cardíaca Calculadas</Text>
                 </View>
@@ -720,7 +721,7 @@ export function TrainerConconiProtocolModal({
             <View style={styles.previewContainer}>
               <View style={styles.previewHeaderRow}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
-                  <Ionicons name="pulse" size={18} color="#D90000" />
+                  <Ionicons name="pulse" size={18} color={getActiveBrandColor()} />
                   <Text style={styles.previewMainTitle} numberOfLines={1}>
                     {title || "PROTOCOLO AERÓBIO"}
                   </Text>
@@ -736,7 +737,7 @@ export function TrainerConconiProtocolModal({
               {/* Observação de Atualização do Protocolo */}
               <View style={styles.aerobicObservationCard}>
                 <View style={styles.aerobicObservationHeader}>
-                  <Ionicons name="repeat" size={13} color="#D90000" />
+                  <Ionicons name="repeat" size={13} color={getActiveBrandColor()} />
                   <Text style={styles.aerobicObservationTitle}>Observação do Treinador:</Text>
                 </View>
                 <Text style={styles.aerobicObservationText}>
@@ -747,7 +748,7 @@ export function TrainerConconiProtocolModal({
               {/* Aquecimento */}
               <View style={styles.previewWarmupCard}>
                 <View style={styles.previewWarmupHeader}>
-                  <Ionicons name="flame-outline" size={15} color="#D90000" />
+                  <Ionicons name="flame-outline" size={15} color={getActiveBrandColor()} />
                   <Text style={styles.previewWarmupTitle}>Aquecimento Sugerido</Text>
                 </View>
                 <Text style={styles.previewWarmupText}>{warmupText}</Text>
@@ -789,7 +790,7 @@ export function TrainerConconiProtocolModal({
                     Compartilhe direto via WhatsApp para {selectedStudentName}
                   </Text>
                 </View>
-                <Ionicons name="share-social-outline" size={20} color="#D90000" />
+                <Ionicons name="share-social-outline" size={20} color={getActiveBrandColor()} />
               </TouchableOpacity>
             </View>
           )}
@@ -800,7 +801,7 @@ export function TrainerConconiProtocolModal({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0F0F0F",

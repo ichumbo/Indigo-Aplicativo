@@ -495,6 +495,8 @@ const TRAINER_ROUTES = new Set([
   "/",
   "/admin",
   "/admin-dashboard",
+  "/students",
+  "/trainer-branding",
   "/assessment-compare",
   "/assessment-detail",
   "/assessment-editor",
@@ -518,9 +520,15 @@ const TRAINER_ROUTES = new Set([
   "/student-feedbacks",
   "/timer",
   "/trainer-agenda",
+  "/trainer-attention",
   "/trainer-reassessments",
   "/trainer-workout-templates",
   "/trainer-expirations",
+  "/trainer-finance",
+  "/trainer-finance-settings",
+  "/trainer-finance-plan",
+  "/trainer-checkins",
+  "/trainer-student-report",
   "/trainer-ranking-frequency",
   "/trainer-ranking-evolution",
   "/trainer-registration-link",
@@ -533,6 +541,7 @@ const TRAINER_ROUTES = new Set([
 ]);
 
 const STUDENT_ROUTES = new Set([
+  "/student-checkin",
   "/account-profile",
   "/assessment-detail",
   "/blocked-details",

@@ -147,8 +147,12 @@ test("Perfil do Professor: Suporte a credenciais e compartilhamento de acesso do
   const profilePath = path.resolve(root, "app/(tabs)/profile.tsx");
   const content = fs.readFileSync(profilePath, "utf-8");
 
-  assert.ok(content.includes("createStudentUserByTrainer"), "Perfil deve invocar criação de usuário do aluno");
-  assert.ok(content.includes("StudentCreatedCredentialsModal"), "Deve exibir modal de credenciais do aluno");
+  // Cadastro de aluno pelo personal mudou do Perfil para a aba "Alunos"
+  const studentsScreen = fs.readFileSync(path.resolve(root, "components/trainer-students/trainer-students-screen.tsx"), "utf-8");
+  const studentForms = fs.readFileSync(path.resolve(root, "components/trainer-students/student-forms.tsx"), "utf-8");
+  assert.ok(studentsScreen.includes("createStudentUserByTrainer"), "Aba Alunos deve invocar criação de usuário do aluno");
+  assert.ok(studentsScreen.includes("<StudentCreatedCredentialsModal"), "Deve exibir modal de credenciais do aluno");
+  assert.ok(studentForms.includes("export function StudentCreatedCredentialsModal"), "Modal de credenciais deve existir");
   assert.ok(content.includes("handleShareStudentAccess"), "Deve conter ação para compartilhar acesso no WhatsApp");
   assert.ok(content.includes("handleResetStudentPassword"), "Deve conter ação para redefinir senha do aluno");
 });

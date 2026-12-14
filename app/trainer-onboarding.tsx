@@ -31,6 +31,7 @@ import { getSubscriptionForUser } from "@/services/subscription-service";
 import { PasswordStrengthMeter, evaluatePasswordStrength } from "@/components/password-strength-meter";
 import { UserAvatar } from "@/components/user-avatar";
 import { BrandLogo } from "@/components/brand-logo";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 const UF_LIST = [
   "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA",
@@ -334,7 +335,7 @@ export default function TrainerOnboardingScreen() {
                 <View style={styles.fieldGroup}>
                   <Text style={styles.label}>Nome Completo *</Text>
                   <View style={styles.inputWrap}>
-                    <Ionicons name="person-outline" size={18} color="#D90000" style={styles.inputIcon} />
+                    <Ionicons name="person-outline" size={18} color={getActiveBrandColor()} style={styles.inputIcon} />
                     <TextInput
                       style={styles.input}
                       placeholder="Ex: Carlos Eduardo Silva"
@@ -350,7 +351,7 @@ export default function TrainerOnboardingScreen() {
                 <View style={styles.fieldGroup}>
                   <Text style={styles.label}>E-mail de Acesso *</Text>
                   <View style={styles.inputWrap}>
-                    <Ionicons name="mail-outline" size={18} color="#D90000" style={styles.inputIcon} />
+                    <Ionicons name="mail-outline" size={18} color={getActiveBrandColor()} style={styles.inputIcon} />
                     <TextInput
                       style={styles.input}
                       placeholder="carlos.personal@exemplo.com"
@@ -368,7 +369,7 @@ export default function TrainerOnboardingScreen() {
                 <View style={styles.fieldGroup}>
                   <Text style={styles.label}>CPF *</Text>
                   <View style={styles.inputWrap}>
-                    <Ionicons name="card-outline" size={18} color="#D90000" style={styles.inputIcon} />
+                    <Ionicons name="card-outline" size={18} color={getActiveBrandColor()} style={styles.inputIcon} />
                     <TextInput
                       style={styles.input}
                       placeholder="000.000.000-00"
@@ -385,7 +386,7 @@ export default function TrainerOnboardingScreen() {
                 <View style={styles.fieldGroup}>
                   <Text style={styles.label}>Celular / WhatsApp *</Text>
                   <View style={styles.inputWrap}>
-                    <Ionicons name="call-outline" size={18} color="#D90000" style={styles.inputIcon} />
+                    <Ionicons name="call-outline" size={18} color={getActiveBrandColor()} style={styles.inputIcon} />
                     <TextInput
                       style={styles.input}
                       placeholder="(11) 90000-0000"
@@ -402,7 +403,7 @@ export default function TrainerOnboardingScreen() {
                 <View style={styles.fieldGroup}>
                   <Text style={styles.label}>Data de Nascimento (mínimo 18 anos) *</Text>
                   <View style={styles.inputWrap}>
-                    <Ionicons name="calendar-outline" size={18} color="#D90000" style={styles.inputIcon} />
+                    <Ionicons name="calendar-outline" size={18} color={getActiveBrandColor()} style={styles.inputIcon} />
                     <TextInput
                       style={styles.input}
                       placeholder="DD/MM/AAAA"
@@ -419,7 +420,7 @@ export default function TrainerOnboardingScreen() {
                 <View style={styles.fieldGroup}>
                   <Text style={styles.label}>Senha de Acesso (mínimo 8 caracteres) *</Text>
                   <View style={styles.inputWrap}>
-                    <Ionicons name="lock-closed-outline" size={18} color="#D90000" style={styles.inputIcon} />
+                    <Ionicons name="lock-closed-outline" size={18} color={getActiveBrandColor()} style={styles.inputIcon} />
                     <TextInput
                       style={styles.input}
                       placeholder="Crie sua senha segura"
@@ -454,7 +455,7 @@ export default function TrainerOnboardingScreen() {
                 <View style={styles.fieldGroup}>
                   <Text style={styles.label}>Confirmar Senha *</Text>
                   <View style={styles.inputWrap}>
-                    <Ionicons name="lock-closed-outline" size={18} color="#D90000" style={styles.inputIcon} />
+                    <Ionicons name="lock-closed-outline" size={18} color={getActiveBrandColor()} style={styles.inputIcon} />
                     <TextInput
                       style={styles.input}
                       placeholder="Repita sua senha"
@@ -505,7 +506,7 @@ export default function TrainerOnboardingScreen() {
                   <Text style={styles.label}>Número do CREF (Opcional)</Text>
                   <View style={styles.row}>
                     <View style={[styles.inputWrap, { flex: 1, marginRight: 10 }]}>
-                      <Ionicons name="ribbon-outline" size={18} color="#D90000" style={styles.inputIcon} />
+                      <Ionicons name="ribbon-outline" size={18} color={getActiveBrandColor()} style={styles.inputIcon} />
                       <TextInput
                         style={styles.input}
                         placeholder="Ex: 123456"
@@ -534,7 +535,7 @@ export default function TrainerOnboardingScreen() {
                 <View style={styles.fieldGroup}>
                   <Text style={styles.label}>Cidade Base</Text>
                   <View style={styles.inputWrap}>
-                    <Ionicons name="location-outline" size={18} color="#D90000" style={styles.inputIcon} />
+                    <Ionicons name="location-outline" size={18} color={getActiveBrandColor()} style={styles.inputIcon} />
                     <TextInput
                       style={styles.input}
                       placeholder="Ex: São Paulo"
@@ -653,7 +654,7 @@ export default function TrainerOnboardingScreen() {
                   <Ionicons
                     name={acceptTerms ? "checkbox" : "square-outline"}
                     size={20}
-                    color="#D90000"
+                    color={getActiveBrandColor()}
                   />
                   <Text style={styles.checkboxTextItem}>
                     Li e concordo com os <Text style={styles.linkUnderline} onPress={() => router.push("/terms-of-use")}>Termos de Uso</Text> *
@@ -668,7 +669,7 @@ export default function TrainerOnboardingScreen() {
                   <Ionicons
                     name={acceptPrivacy ? "checkbox" : "square-outline"}
                     size={20}
-                    color="#D90000"
+                    color={getActiveBrandColor()}
                   />
                   <Text style={styles.checkboxTextItem}>
                     Li e aceito a <Text style={styles.linkUnderline} onPress={() => router.push("/privacy-policy")}>Política de Privacidade (LGPD)</Text> *
@@ -683,7 +684,7 @@ export default function TrainerOnboardingScreen() {
                   <Ionicons
                     name={acceptVeracity ? "checkbox" : "square-outline"}
                     size={20}
-                    color="#D90000"
+                    color={getActiveBrandColor()}
                   />
                   <Text style={styles.checkboxTextItem}>
                     Declaro que as informações fornecidas são verdadeiras e estou apto a atuar profissionalmente. *
@@ -733,7 +734,7 @@ export default function TrainerOnboardingScreen() {
                   <View style={styles.featureHighlightsList}>
                     <View style={styles.featureItemRow}>
                       <View style={styles.featureItemIconBox}>
-                        <Ionicons name="barbell-outline" size={16} color="#D90000" />
+                        <Ionicons name="barbell-outline" size={16} color={getActiveBrandColor()} />
                       </View>
                       <View style={styles.featureItemTextCol}>
                         <Text style={styles.featureItemTitle}>Prescrição Completa</Text>
@@ -743,7 +744,7 @@ export default function TrainerOnboardingScreen() {
 
                     <View style={styles.featureItemRow}>
                       <View style={styles.featureItemIconBox}>
-                        <Ionicons name="analytics-outline" size={16} color="#D90000" />
+                        <Ionicons name="analytics-outline" size={16} color={getActiveBrandColor()} />
                       </View>
                       <View style={styles.featureItemTextCol}>
                         <Text style={styles.featureItemTitle}>Avaliações Físicas</Text>
@@ -770,7 +771,7 @@ export default function TrainerOnboardingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0F0F0F",

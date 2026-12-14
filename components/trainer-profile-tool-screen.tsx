@@ -58,6 +58,7 @@ import {
   TrainerHomeStudentSummary,
   getTrainerHomeDashboard,
 } from "@/services/trainer-home-store";
+import { createThemedStyleSheet } from "@/services/theme-store";
 
 export type TrainerToolMode =
   | "evolution-ranking"
@@ -121,7 +122,7 @@ type WorkoutTemplate = {
   exercises?: TemplateExercise[];
 };
 
-const ACCENT = "#D90000";
+const ACCENT = getActiveBrandColor();
 const getAccent = () => getActiveBrandColor() || ACCENT;
 const BACKGROUND = "#0f0f0f";
 const CARD = "#191919";
@@ -3659,7 +3660,7 @@ async function openUrl(url?: string | null) {
   await Linking.openURL(url);
 }
 
-const baseStyles = StyleSheet.create({
+const baseStyles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: BACKGROUND,

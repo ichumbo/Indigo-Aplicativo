@@ -96,6 +96,7 @@ import {
   type FunctionalTestCategory,
   type FunctionalTestFieldDefinition,
 } from "@/services/functional-test-catalog";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 type SavingStatus = "idle" | "saving" | "saved" | "error";
 
@@ -475,7 +476,7 @@ export default function AssessmentEditorScreen() {
   if (loadingSession || loading) {
     return (
       <View style={styles.centerState}>
-        <ActivityIndicator color="#D90000" />
+        <ActivityIndicator color={getActiveBrandColor()} />
         <Text style={styles.centerText}>Abrindo avaliação...</Text>
       </View>
     );
@@ -525,7 +526,7 @@ export default function AssessmentEditorScreen() {
               <Image source={{ uri: assessment.studentAvatar }} style={styles.avatar} />
             ) : (
               <View style={[styles.avatarFallback, { backgroundColor: theme.cardSecondary }]}>
-                <Ionicons name="person" size={22} color="#D90000" />
+                <Ionicons name="person" size={22} color={getActiveBrandColor()} />
               </View>
             )}
             <View style={styles.studentInfoBlock}>
@@ -598,7 +599,7 @@ export default function AssessmentEditorScreen() {
                     }}
                   >
                     <View style={[styles.sectionIconBubble, { backgroundColor: theme.cardSecondary }, complete && styles.sectionIconBubbleComplete]}>
-                      <Ionicons name={presentation.icon} size={22} color={complete ? "#FFFFFF" : "#D90000"} />
+                      <Ionicons name={presentation.icon} size={22} color={complete ? "#FFFFFF" : getActiveBrandColor()} />
                     </View>
                     <View style={styles.sectionRowText}>
                       <Text style={[styles.sectionRowTitle, { color: theme.text }]}>{presentation.title}</Text>
@@ -606,7 +607,7 @@ export default function AssessmentEditorScreen() {
                     </View>
                     <View style={styles.sectionRowRight}>
                       <Text style={[styles.sectionStateText, complete && styles.sectionStateTextComplete]}>{stateLabel}</Text>
-                      <Ionicons name={complete ? "checkmark-circle" : "chevron-forward"} size={20} color={complete ? "#D90000" : theme.textMuted} />
+                      <Ionicons name={complete ? "checkmark-circle" : "chevron-forward"} size={20} color={complete ? getActiveBrandColor() : theme.textMuted} />
                     </View>
                   </TouchableOpacity>
                 );
@@ -654,12 +655,12 @@ export default function AssessmentEditorScreen() {
                 onPress={() => setShowSectionForm(false)}
                 activeOpacity={0.75}
               >
-                <Ionicons name="chevron-back" size={15} color="#D90000" />
+                <Ionicons name="chevron-back" size={15} color={getActiveBrandColor()} />
                 <Text style={styles.sectionBackText}>Voltar ao menu</Text>
               </TouchableOpacity>
               <View style={styles.sectionDetailTitleRow}>
                 <View style={styles.sectionIconBubble}>
-                  <Ionicons name={activeStepPresentation.icon} size={18} color="#D90000" />
+                  <Ionicons name={activeStepPresentation.icon} size={18} color={getActiveBrandColor()} />
                 </View>
                 <View style={styles.sectionDetailTitleBlock}>
                   <Text style={styles.sectionDetailTitle}>{activeStepPresentation.title}</Text>
@@ -713,7 +714,7 @@ export default function AssessmentEditorScreen() {
                 disabled={activeStepIndex === 0}
                 onPress={() => setActiveStep(ASSESSMENT_STEPS[Math.max(0, activeStepIndex - 1)].id)}
               >
-                <Ionicons name="chevron-back" size={18} color="#D90000" />
+                <Ionicons name="chevron-back" size={18} color={getActiveBrandColor()} />
                 <Text style={styles.secondaryButtonText}>Anterior</Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -722,13 +723,13 @@ export default function AssessmentEditorScreen() {
                 onPress={() => setActiveStep(ASSESSMENT_STEPS[Math.min(ASSESSMENT_STEPS.length - 1, activeStepIndex + 1)].id)}
               >
                 <Text style={styles.secondaryButtonText}>Próxima</Text>
-                <Ionicons name="chevron-forward" size={18} color="#D90000" />
+                <Ionicons name="chevron-forward" size={18} color={getActiveBrandColor()} />
               </TouchableOpacity>
             </View>
 
             <View style={styles.footerActions}>
               <TouchableOpacity style={styles.secondaryFullButton} onPress={() => persist({}, "Rascunho salvo manualmente.")}>
-                <Ionicons name="save-outline" size={18} color="#D90000" />
+                <Ionicons name="save-outline" size={18} color={getActiveBrandColor()} />
                 <Text style={styles.secondaryButtonText}>Salvar rascunho</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.primaryButton} onPress={handleComplete}>
@@ -786,7 +787,7 @@ function renderGeneralStep(
       <View style={styles.sectionDividerRow}>
         <View style={styles.sectionDividerLeft}>
           <View style={styles.subsectionBullet} />
-          <Ionicons name="calendar-outline" size={14} color="#D90000" />
+          <Ionicons name="calendar-outline" size={14} color={getActiveBrandColor()} />
           <Text style={styles.subsectionTitle}>Agendamento & Retorno</Text>
         </View>
       </View>
@@ -812,7 +813,7 @@ function renderGeneralStep(
 
       <View style={styles.datePresetsContainer}>
         <View style={styles.datePresetsHeader}>
-          <Ionicons name="time-outline" size={13} color="#D90000" />
+          <Ionicons name="time-outline" size={13} color={getActiveBrandColor()} />
           <Text style={styles.datePresetsLabel}>Atalhos rápidos para retorno:</Text>
         </View>
         <View style={styles.datePresetsGrid}>
@@ -828,7 +829,7 @@ function renderGeneralStep(
               onPress={() => setNextDateDays(preset.days)}
               activeOpacity={0.8}
             >
-              <Ionicons name="calendar-outline" size={11} color="#D90000" />
+              <Ionicons name="calendar-outline" size={11} color={getActiveBrandColor()} />
               <Text style={styles.datePresetChipText} numberOfLines={1}>
                 {preset.label}
               </Text>
@@ -841,7 +842,7 @@ function renderGeneralStep(
       <View style={styles.sectionDividerRow}>
         <View style={styles.sectionDividerLeft}>
           <View style={styles.subsectionBullet} />
-          <Ionicons name="flag-outline" size={14} color="#D90000" />
+          <Ionicons name="flag-outline" size={14} color={getActiveBrandColor()} />
           <Text style={styles.subsectionTitle}>Objetivos do Aluno</Text>
         </View>
       </View>
@@ -880,7 +881,7 @@ function renderGeneralStep(
       <View style={styles.sectionDividerRow}>
         <View style={styles.sectionDividerLeft}>
           <View style={styles.subsectionBullet} />
-          <Ionicons name="briefcase-outline" size={14} color="#D90000" />
+          <Ionicons name="briefcase-outline" size={14} color={getActiveBrandColor()} />
           <Text style={styles.subsectionTitle}>Perfil & Rotina</Text>
         </View>
       </View>
@@ -900,7 +901,7 @@ function renderGeneralStep(
       {/* Frequência Semanal em Chips */}
       <View style={styles.fieldBlock}>
         <View style={styles.fieldLabelRow}>
-          <Ionicons name="fitness-outline" size={14} color="#D90000" />
+          <Ionicons name="fitness-outline" size={14} color={getActiveBrandColor()} />
           <Text style={styles.fieldLabel}>Frequência semanal de treino</Text>
         </View>
         <View style={styles.frequencyChipsRow}>
@@ -969,7 +970,7 @@ function renderAnamnesisStep(
       <View style={styles.sectionDividerRow}>
         <View style={styles.sectionDividerLeft}>
           <View style={styles.subsectionBullet} />
-          <Ionicons name="heart-outline" size={14} color="#D90000" />
+          <Ionicons name="heart-outline" size={14} color={getActiveBrandColor()} />
           <Text style={styles.subsectionTitle}>Hábitos & Estilo de Vida</Text>
         </View>
       </View>
@@ -1001,7 +1002,7 @@ function renderAnamnesisStep(
       {/* Consumo de água com Stepper/Chips */}
       <View style={styles.fieldBlock}>
         <View style={styles.fieldLabelRow}>
-          <Ionicons name="water-outline" size={14} color="#D90000" />
+          <Ionicons name="water-outline" size={14} color={getActiveBrandColor()} />
           <Text style={styles.fieldLabel}>Consumo de água (Litros/dia)</Text>
         </View>
         <View style={styles.waterChipsRow}>
@@ -1086,7 +1087,7 @@ function renderAnamnesisStep(
       <View style={styles.sectionDividerRow}>
         <View style={styles.sectionDividerLeft}>
           <View style={styles.subsectionBullet} />
-          <Ionicons name="medkit-outline" size={14} color="#D90000" />
+          <Ionicons name="medkit-outline" size={14} color={getActiveBrandColor()} />
           <Text style={styles.subsectionTitle}>Saúde & Condições Médicas</Text>
         </View>
       </View>
@@ -1374,7 +1375,7 @@ function renderCompositionStep(
 
         {selectedProtocol && (
           <View style={styles.protocolInfoBox}>
-            <Ionicons name="information-circle-outline" size={18} color="#D90000" />
+            <Ionicons name="information-circle-outline" size={18} color={getActiveBrandColor()} />
             <Text style={styles.warningText}>
               {selectedProtocol.displayName}: {selectedProtocol.description}
             </Text>
@@ -1746,7 +1747,7 @@ function renderPerimetersStep(
       <View style={styles.sectionDividerRow}>
         <View style={styles.sectionDividerLeft}>
           <View style={styles.subsectionBullet} />
-          <Ionicons name="body-outline" size={14} color="#D90000" />
+          <Ionicons name="body-outline" size={14} color={getActiveBrandColor()} />
           <Text style={styles.subsectionTitle}>Tronco e cabeça</Text>
         </View>
       </View>
@@ -1762,7 +1763,7 @@ function renderPerimetersStep(
       <View style={styles.sectionDividerRow}>
         <View style={styles.sectionDividerLeft}>
           <View style={styles.subsectionBullet} />
-          <Ionicons name="swap-horizontal-outline" size={14} color="#D90000" />
+          <Ionicons name="swap-horizontal-outline" size={14} color={getActiveBrandColor()} />
           <Text style={styles.subsectionTitle}>Membros Bilaterais (Direito / Esquerdo)</Text>
         </View>
       </View>
@@ -1780,7 +1781,7 @@ function renderPerimetersStep(
             <View key={label} style={styles.limbPairCard}>
               <View style={styles.limbPairHeader}>
                 <View style={styles.limbPairHeaderLeft}>
-                  <Ionicons name={icon} size={15} color="#D90000" />
+                  <Ionicons name={icon} size={15} color={getActiveBrandColor()} />
                   <Text style={styles.limbPairTitle}>{label}</Text>
                 </View>
                 <TouchableOpacity
@@ -1793,7 +1794,7 @@ function renderPerimetersStep(
                   activeOpacity={0.8}
                   disabled={rightValue === undefined}
                 >
-                  <Ionicons name="swap-horizontal" size={12} color={rightValue !== undefined ? "#D90000" : "#555555"} />
+                  <Ionicons name="swap-horizontal" size={12} color={rightValue !== undefined ? getActiveBrandColor() : "#555555"} />
                   <Text style={[styles.replicateButtonText, rightValue === undefined && styles.replicateButtonTextDisabled]}>
                     Replicar D → E
                   </Text>
@@ -1827,7 +1828,7 @@ function renderPerimetersStep(
       <View style={styles.sectionDividerRow}>
         <View style={styles.sectionDividerLeft}>
           <View style={styles.subsectionBullet} />
-          <Ionicons name="git-compare-outline" size={14} color="#D90000" />
+          <Ionicons name="git-compare-outline" size={14} color={getActiveBrandColor()} />
           <Text style={styles.subsectionTitle}>Resumo de assimetrias</Text>
         </View>
       </View>
@@ -2005,7 +2006,7 @@ function renderCardioStep(
       icon="heart-outline"
     >
       <View style={styles.protocolInfoBox}>
-        <Ionicons name="information-circle-outline" size={18} color="#D90000" />
+        <Ionicons name="information-circle-outline" size={18} color={getActiveBrandColor()} />
         <Text style={styles.warningText}>
           Nem todo protocolo estima VO₂máx. Conconi registra ponto de deflexão da FC/limiar estimado e pode ficar inconclusivo quando os dados não sustentam a análise.
         </Text>
@@ -2014,7 +2015,7 @@ function renderCardioStep(
       <View style={styles.sectionDividerRow}>
         <View style={styles.sectionDividerLeft}>
           <View style={styles.subsectionBullet} />
-          <Ionicons name="apps-outline" size={14} color="#D90000" />
+          <Ionicons name="apps-outline" size={14} color={getActiveBrandColor()} />
           <Text style={styles.subsectionTitle}>Catálogo de protocolos</Text>
         </View>
       </View>
@@ -2079,7 +2080,7 @@ function renderCardioStep(
           >
             <View style={styles.protocolCatalogHeader}>
               <View style={styles.protocolCatalogIconBox}>
-                <Ionicons name={getCardioProtocolIcon(protocol.id)} size={18} color="#D90000" />
+                <Ionicons name={getCardioProtocolIcon(protocol.id)} size={18} color={getActiveBrandColor()} />
               </View>
               <View style={styles.protocolCatalogInfo}>
                 <Text style={styles.protocolCatalogTitle}>{protocol.name}</Text>
@@ -2096,7 +2097,7 @@ function renderCardioStep(
             </View>
             <Text style={styles.protocolCatalogDesc}>{protocol.description}</Text>
             <View style={styles.protocolEstimatesRow}>
-              <Ionicons name="analytics-outline" size={12} color="#D90000" />
+              <Ionicons name="analytics-outline" size={12} color={getActiveBrandColor()} />
               <Text style={styles.protocolEstimatesLabel}>Estima:</Text>
               <Text style={styles.protocolEstimatesText}>
                 {formatCardioEstimates(protocol.estimates).join(" • ")}
@@ -2109,7 +2110,7 @@ function renderCardioStep(
       <View style={styles.sectionDividerRow}>
         <View style={styles.sectionDividerLeft}>
           <View style={styles.subsectionBullet} />
-          <Ionicons name="fitness-outline" size={14} color="#D90000" />
+          <Ionicons name="fitness-outline" size={14} color={getActiveBrandColor()} />
           <Text style={styles.subsectionTitle}>Protocolos adicionados ({selectedTests.length})</Text>
         </View>
       </View>
@@ -2187,7 +2188,7 @@ function renderCardioExecutionCard(
     <View key={test.id} style={styles.innerCard}>
       <View style={styles.functionalHeader}>
         <View style={styles.sectionIconBubble}>
-          <Ionicons name={getCardioProtocolIcon(test.protocolId)} size={20} color="#D90000" />
+          <Ionicons name={getCardioProtocolIcon(test.protocolId)} size={20} color={getActiveBrandColor()} />
         </View>
         <View style={styles.protocolTextBlock}>
           <Text style={styles.sectionTitle}>{index + 1}. {definition.name}</Text>
@@ -2204,7 +2205,7 @@ function renderCardioExecutionCard(
 
       <View style={styles.protocolGuideBox}>
         <View style={styles.protocolGuideRow}>
-          <Ionicons name="people-outline" size={14} color="#D90000" />
+          <Ionicons name="people-outline" size={14} color={getActiveBrandColor()} />
           <Text style={styles.protocolGuideText}>{definition.population}</Text>
         </View>
         <View style={styles.protocolGuideRow}>
@@ -2215,7 +2216,7 @@ function renderCardioExecutionCard(
 
       <View style={styles.fieldBlock}>
         <View style={styles.fieldLabelRow}>
-          <Ionicons name="pulse-outline" size={14} color="#D90000" />
+          <Ionicons name="pulse-outline" size={14} color={getActiveBrandColor()} />
           <Text style={styles.fieldLabel}>Status do teste</Text>
         </View>
         <ScrollView
@@ -2284,7 +2285,7 @@ function renderCardioExecutionCard(
               })
             }
           >
-            <Ionicons name="list-outline" size={18} color="#D90000" />
+            <Ionicons name="list-outline" size={18} color={getActiveBrandColor()} />
             <Text style={styles.secondaryButtonText}>Gerar estágios incrementais</Text>
           </TouchableOpacity>
           {renderCardioStages(test, updateStage)}
@@ -2346,7 +2347,7 @@ function renderCardioExternalFields(test: CardioTest, updateExternal: (patch: Ca
     <View style={{ gap: 10, marginTop: 10 }}>
       <View style={styles.sectionDividerLeft}>
         <View style={styles.subsectionBullet} />
-        <Ionicons name="speedometer-outline" size={14} color="#D90000" />
+        <Ionicons name="speedometer-outline" size={14} color={getActiveBrandColor()} />
         <Text style={styles.subsectionTitle}>Resultado Bruto do Teste</Text>
       </View>
 
@@ -2684,7 +2685,7 @@ function renderFunctionalStep(
       icon="fitness-outline"
     >
       <View style={styles.protocolInfoBox}>
-        <Ionicons name="shield-checkmark-outline" size={19} color="#D90000" />
+        <Ionicons name="shield-checkmark-outline" size={19} color={getActiveBrandColor()} />
         <Text style={styles.warningText}>
           Use termos como limitação observada, assimetria identificada e desconforto relatado.
         </Text>
@@ -2699,7 +2700,7 @@ function renderFunctionalStep(
           onPress={handleMarkAllReviewed}
           activeOpacity={0.8}
         >
-          <Ionicons name="checkmark-done" size={13} color="#D90000" />
+          <Ionicons name="checkmark-done" size={13} color={getActiveBrandColor()} />
           <Text style={styles.quickActionPillText}>Prontos (Sim)</Text>
         </TouchableOpacity>
       </View>
@@ -2811,7 +2812,7 @@ function renderFunctionalStep(
       <View style={styles.sectionDividerRow}>
         <View style={styles.sectionDividerLeft}>
           <View style={styles.subsectionBullet} />
-          <Ionicons name="albums-outline" size={14} color="#D90000" />
+          <Ionicons name="albums-outline" size={14} color={getActiveBrandColor()} />
           <Text style={styles.subsectionTitle}>Modelos de bateria rápida</Text>
         </View>
       </View>
@@ -2825,7 +2826,7 @@ function renderFunctionalStep(
           >
             <View style={styles.protocolCatalogHeader}>
               <View style={styles.protocolCatalogIconBox}>
-                <Ionicons name="albums-outline" size={18} color="#D90000" />
+                <Ionicons name="albums-outline" size={18} color={getActiveBrandColor()} />
               </View>
               <View style={styles.protocolCatalogInfo}>
                 <Text style={styles.protocolCatalogTitle}>{template.name}</Text>
@@ -2848,7 +2849,7 @@ function renderFunctionalStep(
       <View style={styles.sectionDividerRow}>
         <View style={styles.sectionDividerLeft}>
           <View style={styles.subsectionBullet} />
-          <Ionicons name="apps-outline" size={14} color="#D90000" />
+          <Ionicons name="apps-outline" size={14} color={getActiveBrandColor()} />
           <Text style={styles.subsectionTitle}>Catálogo de testes individuais</Text>
         </View>
       </View>
@@ -2909,7 +2910,7 @@ function renderFunctionalStep(
                   <Ionicons
                     name={added ? "checkmark-circle" : "barbell-outline"}
                     size={18}
-                    color={added ? "#10B981" : "#D90000"}
+                    color={added ? "#10B981" : getActiveBrandColor()}
                   />
                 </View>
                 <View style={styles.protocolCatalogInfo}>
@@ -2937,7 +2938,7 @@ function renderFunctionalStep(
 
               {definition.executionSteps[0] ? (
                 <View style={styles.protocolEstimatesRow}>
-                  <Ionicons name="information-circle-outline" size={12} color="#D90000" />
+                  <Ionicons name="information-circle-outline" size={12} color={getActiveBrandColor()} />
                   <Text style={styles.protocolEstimatesLabel}>Execução:</Text>
                   <Text style={styles.protocolEstimatesText} numberOfLines={1}>
                     {definition.executionSteps[0]}
@@ -2950,14 +2951,14 @@ function renderFunctionalStep(
       </View>
 
       <TouchableOpacity style={styles.secondaryFullButton} onPress={addCustomFunctionalTest} activeOpacity={0.85}>
-        <Ionicons name="construct-outline" size={18} color="#D90000" />
+        <Ionicons name="construct-outline" size={18} color={getActiveBrandColor()} />
         <Text style={styles.secondaryButtonText}>Adicionar teste personalizado</Text>
       </TouchableOpacity>
 
       <View style={styles.sectionDividerRow}>
         <View style={styles.sectionDividerLeft}>
           <View style={styles.subsectionBullet} />
-          <Ionicons name="body-outline" size={14} color="#D90000" />
+          <Ionicons name="body-outline" size={14} color={getActiveBrandColor()} />
           <Text style={styles.subsectionTitle}>Bateria selecionada ({selectedTests.length})</Text>
         </View>
       </View>
@@ -3031,7 +3032,7 @@ function renderFunctionalExecutionCard(
       {/* Header do Teste */}
       <View style={styles.functionalHeader}>
         <View style={styles.sectionIconBubble}>
-          <Ionicons name="body-outline" size={20} color="#D90000" />
+          <Ionicons name="body-outline" size={20} color={getActiveBrandColor()} />
         </View>
         <View style={styles.protocolTextBlock}>
           <Text style={styles.sectionTitle}>{index + 1}. {definition.name}</Text>
@@ -3049,7 +3050,7 @@ function renderFunctionalExecutionCard(
       {/* Guia Rápido do Teste */}
       <View style={styles.protocolGuideBox}>
         <View style={styles.protocolGuideRow}>
-          <Ionicons name="information-circle-outline" size={14} color="#D90000" />
+          <Ionicons name="information-circle-outline" size={14} color={getActiveBrandColor()} />
           <Text style={styles.protocolGuideText}>{definition.objective}</Text>
         </View>
         {definition.preparation ? (
@@ -3071,7 +3072,7 @@ function renderFunctionalExecutionCard(
       {/* Status do Teste */}
       <View style={styles.fieldBlock}>
         <View style={styles.fieldLabelRow}>
-          <Ionicons name="pulse-outline" size={14} color="#D90000" />
+          <Ionicons name="pulse-outline" size={14} color={getActiveBrandColor()} />
           <Text style={styles.fieldLabel}>Status do teste</Text>
         </View>
         <ScrollView
@@ -3165,7 +3166,7 @@ function renderFunctionalExecutionCard(
       {/* Equipamento */}
       <View style={styles.sectionDividerLeft}>
         <View style={styles.subsectionBullet} />
-        <Ionicons name="hardware-chip-outline" size={14} color="#D90000" />
+        <Ionicons name="hardware-chip-outline" size={14} color={getActiveBrandColor()} />
         <Text style={styles.subsectionTitle}>Equipamento Utilizado</Text>
       </View>
       <View style={styles.twoColumnRow}>
@@ -3192,7 +3193,7 @@ function renderFunctionalExecutionCard(
         <>
           <View style={styles.sectionDividerLeft}>
             <View style={styles.subsectionBullet} />
-            <Ionicons name="resize-outline" size={14} color="#D90000" />
+            <Ionicons name="resize-outline" size={14} color={getActiveBrandColor()} />
             <Text style={styles.subsectionTitle}>Medidas e Tentativas</Text>
           </View>
           {measurementFields.map((field) => renderFunctionalExecutionField(field, test.fields[field.id], updateField))}
@@ -3202,7 +3203,7 @@ function renderFunctionalExecutionCard(
       {/* Card de Observação e Critérios de Execução */}
       <View style={styles.functionalCriteriaCard}>
         <View style={styles.functionalCriteriaHeader}>
-          <Ionicons name="eye-outline" size={14} color="#D90000" />
+          <Ionicons name="eye-outline" size={14} color={getActiveBrandColor()} />
           <Text style={styles.functionalCriteriaTitle}>Critérios de Execução & Observação</Text>
         </View>
 
@@ -3294,7 +3295,7 @@ function renderFunctionalExecutionCard(
       {/* Resumo Calculado */}
       <View style={styles.calculationDetails}>
         <View style={styles.measureHeaderRow}>
-          <Ionicons name="analytics-outline" size={15} color="#D90000" />
+          <Ionicons name="analytics-outline" size={15} color={getActiveBrandColor()} />
           <Text style={styles.sectionTitle}>Resumo do Teste</Text>
         </View>
 
@@ -3382,7 +3383,7 @@ function renderFunctionalExecutionField(
     return (
       <View key={field.id} style={styles.measureBlock}>
         <View style={styles.measureHeaderRow}>
-          <Ionicons name="body-outline" size={15} color="#D90000" />
+          <Ionicons name="body-outline" size={15} color={getActiveBrandColor()} />
           <Text style={styles.measureHeaderTitle}>{field.label}</Text>
         </View>
         {field.help ? <Text style={styles.measureTip}>{field.help}</Text> : null}
@@ -3460,7 +3461,7 @@ function renderFunctionalExecutionField(
   return (
     <View key={field.id} style={styles.measureBlock}>
       <View style={styles.measureHeaderRow}>
-        <Ionicons name="fitness-outline" size={15} color="#D90000" />
+        <Ionicons name="fitness-outline" size={15} color={getActiveBrandColor()} />
         <Text style={styles.measureHeaderTitle}>{field.label}</Text>
       </View>
       {field.help ? <Text style={styles.measureTip}>{field.help}</Text> : null}
@@ -3543,7 +3544,7 @@ function renderPhotosStep(
         <View style={styles.consentBarCard}>
           <View style={styles.consentBarHeader}>
             <View style={styles.consentIconBox}>
-              <Ionicons name="document-lock-outline" size={18} color="#D90000" />
+              <Ionicons name="document-lock-outline" size={18} color={getActiveBrandColor()} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.consentBarTitle}>Consentimento de imagem</Text>
@@ -3622,7 +3623,7 @@ function renderPhotosStep(
                   onPress={() => handlePickPhoto(view.id, "library")}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="images" size={14} color="#D90000" />
+                  <Ionicons name="images" size={14} color={getActiveBrandColor()} />
                   <Text style={styles.photoPickBtnText}>Galeria</Text>
                 </TouchableOpacity>
               </View>
@@ -3657,7 +3658,7 @@ function renderPhotosStep(
                     onPress={() => handleAddAnnotation(photo.id)}
                     activeOpacity={0.85}
                   >
-                    <Ionicons name="add" size={16} color="#D90000" />
+                    <Ionicons name="add" size={16} color={getActiveBrandColor()} />
                     <Text style={styles.secondaryButtonText}>Adicionar marcação</Text>
                   </TouchableOpacity>
 
@@ -3785,7 +3786,7 @@ function StepCard({
       <View style={styles.stepCardHeader}>
         {icon && (
           <View style={styles.stepCardIconBox}>
-            <Ionicons name={icon} size={18} color="#D90000" />
+            <Ionicons name={icon} size={18} color={getActiveBrandColor()} />
           </View>
         )}
         <View style={{ flex: 1 }}>
@@ -3914,7 +3915,7 @@ function Field({
       <View style={styles.inputWithIconRow}>
         {icon && (
           <View style={styles.inputLeadingIcon}>
-            <Ionicons name={icon} size={15} color="#D90000" />
+            <Ionicons name={icon} size={15} color={getActiveBrandColor()} />
           </View>
         )}
         <TextInput
@@ -3997,7 +3998,7 @@ function NumericField({
   return (
     <View style={styles.fieldBlock}>
       <View style={styles.fieldLabelRow}>
-        {icon && <Ionicons name={icon} size={14} color="#D90000" />}
+        {icon && <Ionicons name={icon} size={14} color={getActiveBrandColor()} />}
         <Text style={styles.fieldLabel}>{label}</Text>
       </View>
       <View style={styles.numericRow}>
@@ -4037,7 +4038,7 @@ function TextArea({
   return (
     <View style={styles.fieldBlock}>
       <View style={styles.fieldLabelRow}>
-        {icon && <Ionicons name={icon} size={14} color="#D90000" />}
+        {icon && <Ionicons name={icon} size={14} color={getActiveBrandColor()} />}
         <Text style={styles.fieldLabel}>{label}</Text>
       </View>
       <TextInput
@@ -4067,7 +4068,7 @@ function TextArea({
               }}
               activeOpacity={0.8}
             >
-              <Ionicons name="add" size={11} color="#D90000" />
+              <Ionicons name="add" size={11} color={getActiveBrandColor()} />
               <Text style={styles.suggestionChipText}>{chip}</Text>
             </TouchableOpacity>
           ))}
@@ -4095,7 +4096,7 @@ function Segmented({
   return (
     <View style={styles.fieldBlock}>
       <View style={styles.fieldLabelRow}>
-        {icon && <Ionicons name={icon} size={14} color="#D90000" />}
+        {icon && <Ionicons name={icon} size={14} color={getActiveBrandColor()} />}
         <Text style={styles.fieldLabel}>{label}</Text>
       </View>
       <View style={[styles.segmentedContainer, isGrid && styles.segmentedGrid]}>
@@ -4238,7 +4239,7 @@ function ConditionalField({
                   }}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="add" size={11} color="#D90000" />
+                  <Ionicons name="add" size={11} color={getActiveBrandColor()} />
                   <Text style={styles.suggestionChipText}>{chip}</Text>
                 </TouchableOpacity>
               ))}
@@ -4262,7 +4263,7 @@ function Calculated({ label, value, suffix }: { label: string; value?: number; s
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0f0f0f",

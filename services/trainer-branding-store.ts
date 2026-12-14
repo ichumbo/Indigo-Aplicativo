@@ -6,6 +6,12 @@ import {
   normalizeHex,
 } from "./color-contrast-utils";
 import { resetBrandPrimary, setBrandPrimary } from "./theme-store";
+import {
+  fetchRemoteBranding,
+  mergeBranding,
+  pushRemoteBranding,
+  toRemotePayload,
+} from "./trainer-branding-sync";
 
 export type ColorPreset = {
   id: string;
@@ -107,7 +113,8 @@ export async function getTrainerBranding(trainerId = "trainer"): Promise<Trainer
 
 export async function saveTrainerBranding(
   updates: Partial<TrainerBranding>,
-  trainerId = "trainer"
+  trainerId = "trainer",
+  options: { accessToken?: string } = {}
 ): Promise<TrainerBranding> {
   const effectiveId = trainerId || "trainer";
   const current = await getTrainerBranding(effectiveId);
@@ -150,10 +157,18 @@ export async function saveTrainerBranding(
     notifyBrandingListeners(altId, next);
   }
 
+  // Envia ao backend para chegar no celular dos alunos (sem bloquear o salvar local)
+  if (options.accessToken) {
+    void pushRemoteBranding(toRemotePayload(next), { accessToken: options.accessToken });
+  }
+
   return next;
 }
 
-export async function resetTrainerBranding(trainerId = "trainer"): Promise<TrainerBranding> {
+export async function resetTrainerBranding(
+  trainerId = "trainer",
+  options: { accessToken?: string } = {}
+): Promise<TrainerBranding> {
   const effectiveId = trainerId || "trainer";
   const resetData: TrainerBranding = {
     ...DEFAULT_TRAINER_BRANDING,
@@ -181,6 +196,10 @@ export async function resetTrainerBranding(trainerId = "trainer"): Promise<Train
       JSON.stringify({ ...resetData, trainerId: altId })
     );
     notifyBrandingListeners(altId, resetData);
+  }
+
+  if (options.accessToken) {
+    void pushRemoteBranding(toRemotePayload(resetData), { accessToken: options.accessToken });
   }
 
   return resetData;
@@ -215,4 +234,39 @@ function notifyBrandingListeners(trainerId: string, branding: TrainerBranding) {
       }
     });
   }
+}
+
+/**
+ * Busca no backend o branding do personal e grava no cache local.
+ * Offline/sem endpoint: retorna o cache (ou o padrão) sem erro.
+ */
+export async function syncTrainerBrandingFromRemote(
+  trainerId: string,
+  options: { accessToken?: string } = {}
+): Promise<TrainerBranding> {
+  const effectiveId = trainerId || "trainer";
+  let cache: TrainerBranding | null = null;
+  try {
+    const raw = await AsyncStorage.getItem(`${BRANDING_STORAGE_KEY_PREFIX}${effectiveId}`);
+    cache = raw ? await getTrainerBranding(effectiveId) : null;
+  } catch {
+    cache = null;
+  }
+  const remote = await fetchRemoteBranding(effectiveId, options);
+  const fallback = { ...DEFAULT_TRAINER_BRANDING, trainerId: effectiveId };
+  const { branding, source } = mergeBranding<TrainerBranding>(cache, remote, fallback);
+  if (source !== "remote") return cache ?? fallback;
+
+  const next: TrainerBranding = {
+    ...branding,
+    isCustomBrandingEnabled: branding.primaryColor !== DEFAULT_TRAINER_BRANDING.primaryColor || Boolean(branding.customLogoUrl),
+    tokens: generateBrandTokens(branding.primaryColor),
+  };
+  try {
+    await AsyncStorage.setItem(`${BRANDING_STORAGE_KEY_PREFIX}${effectiveId}`, JSON.stringify(next));
+  } catch {
+    // cache é best-effort
+  }
+  notifyBrandingListeners(effectiveId, next);
+  return next;
 }

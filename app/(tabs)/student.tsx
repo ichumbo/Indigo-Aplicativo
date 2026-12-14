@@ -1,6 +1,7 @@
 import { HomeReveal, PressScale } from "@/components/home-motion";
 import { WeekCheckinStrip } from "@/components/week-checkin-strip";
 import { WeeklySummaryCard } from "@/components/weekly-summary-card";
+import { CheckinPromptCard } from "@/components/checkin/CheckinPromptCard";
 import { AchievementToast } from "@/components/achievements/AchievementToast";
 import { checkNewAchievements, markAchievementsSeen, type Achievement } from "@/services/achievements-service";
 import WaterCard from "@/components/WaterCard";
@@ -38,6 +39,7 @@ import {
 } from "@/services/conconi-protocol-service";
 import { StudentConconiProtocolModal } from "@/components/student-conconi-protocol-modal";
 import { OnboardingModal } from "@/components/OnboardingModal";
+import { createThemedStyleSheet, brandRgba } from "@/services/theme-store";
 
 function formatBrDate(dateStr?: string): string {
   if (!dateStr) return "-";
@@ -465,7 +467,7 @@ export default function StudentHomeScreen() {
             onPress={() => router.push("/student-feedbacks" as never)}
             activeOpacity={0.85}
           >
-            <View style={[styles.nextActionIconWrapper, { backgroundColor: isDark ? "rgba(217,0,0,0.15)" : "rgba(217,0,0,0.08)" }]}>
+            <View style={[styles.nextActionIconWrapper, { backgroundColor: isDark ? brandRgba(0.15) : brandRgba(0.08) }]}>
               <Ionicons name="chatbubble-ellipses" size={20} color={primaryColor} />
             </View>
             <View style={styles.nextActionContent}>
@@ -497,6 +499,7 @@ export default function StudentHomeScreen() {
         </View>
 
         </HomeReveal>
+        <CheckinPromptCard studentId={session?.user.id} />
 
         <HomeReveal index={4}>
         <WaterCard
@@ -644,8 +647,8 @@ export default function StudentHomeScreen() {
               style={[
                 styles.protocolNotesBox,
                 {
-                  backgroundColor: theme.brand?.primaryMuted || (isDark ? "rgba(217, 0, 0, 0.08)" : "rgba(217, 0, 0, 0.04)"),
-                  borderColor: theme.brand?.primaryBorder || (isDark ? "rgba(217, 0, 0, 0.2)" : "rgba(217, 0, 0, 0.12)"),
+                  backgroundColor: theme.brand?.primaryMuted || (isDark ? brandRgba(0.08) : brandRgba(0.04)),
+                  borderColor: theme.brand?.primaryBorder || (isDark ? brandRgba(0.2) : brandRgba(0.12)),
                 },
               ]}
             >
@@ -756,7 +759,7 @@ function TrackingCard({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   trackingSection: { marginTop: 16, borderRadius: 22, borderWidth: 1, padding: 18 },
   trackingHeader: { flexDirection: "row", alignItems: "flex-end", gap: 12 },
   trackingTitle: { fontSize: 19, fontWeight: "800", letterSpacing: -0.3 },

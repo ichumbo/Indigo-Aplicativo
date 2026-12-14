@@ -23,6 +23,7 @@ import {
   listTrainerInviteCodes,
   TrainerInviteCodeRecord,
 } from "@/services/auth-store";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 export default function GenerateCodeScreen() {
   const router = useRouter();
@@ -122,7 +123,7 @@ export default function GenerateCodeScreen() {
         <View style={styles.permanentCard}>
           <View style={styles.permanentCardTop}>
             <View style={styles.permanentBadgeIcon}>
-              <Ionicons name="shield-checkmark" size={20} color="#D90000" />
+              <Ionicons name="shield-checkmark" size={20} color={getActiveBrandColor()} />
             </View>
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={styles.permanentLabel}>Seu Código Permanente de Personal</Text>
@@ -158,7 +159,7 @@ export default function GenerateCodeScreen() {
         {/* CARD DE GERAR CÓDIGO DINÂMICO 24H */}
         <View style={styles.heroCard}>
           <View style={styles.heroIconBox}>
-            <Ionicons name="flash-outline" size={28} color="#D90000" />
+            <Ionicons name="flash-outline" size={28} color={getActiveBrandColor()} />
           </View>
           <Text style={styles.heroTitle}>Convites Rápidos (24h)</Text>
           <Text style={styles.heroSubtitle}>
@@ -186,7 +187,7 @@ export default function GenerateCodeScreen() {
         <Text style={styles.sectionHeader}>Convites Rápidos Gerados</Text>
 
         {loading ? (
-          <ActivityIndicator color="#D90000" style={{ marginVertical: 20 }} />
+          <ActivityIndicator color={getActiveBrandColor()} style={{ marginVertical: 20 }} />
         ) : activeCodes.length === 0 ? (
           <View style={styles.emptyCard}>
             <Ionicons name="key-outline" size={32} color="#4B5563" style={{ marginBottom: 8 }} />
@@ -280,7 +281,7 @@ export default function GenerateCodeScreen() {
 
         {/* DICA DE USO */}
         <View style={styles.tipCard}>
-          <Ionicons name="information-circle-outline" size={20} color="#D90000" />
+          <Ionicons name="information-circle-outline" size={20} color={getActiveBrandColor()} />
           <Text style={styles.tipText}>
             Quando o aluno digitar seu código permanente ou um convite rápido no cadastro, o vínculo é
             efetuado instantaneamente e você já pode prescrever treinos e avaliações.
@@ -291,7 +292,7 @@ export default function GenerateCodeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0D0D0D",

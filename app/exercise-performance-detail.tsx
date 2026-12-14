@@ -42,13 +42,14 @@ import { HomeReveal } from "@/components/home-motion";
 import { ExerciseDetailHero } from "@/components/evolution/ExerciseDetailHero";
 import { ExerciseLoadChart } from "@/components/evolution/ExerciseLoadChart";
 import { ExecutionTimeline } from "@/components/evolution/ExecutionTimeline";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 // Design Tokens - DragonCorp Crimson Red Visual Identity
 const BG_DARK = "#0f0f0f";
 const CARD_BG = "#161616";
 const CARD_SOFT = "#1c1c1c";
 const BORDER_COLOR = "#262626";
-const ACCENT_RED = "#D90000";
+const ACCENT_RED = getActiveBrandColor();
 const ACCENT_ORANGE = "#ff5500";
 const TEXT_WHITE = "#ffffff";
 const TEXT_MUTED = "#8e8e8e";
@@ -960,7 +961,7 @@ function parseNumber(value: string) {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: BG_DARK,

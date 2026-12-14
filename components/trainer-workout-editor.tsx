@@ -40,6 +40,7 @@ import { shareWorkoutAsPdf } from "@/services/workout-pdf-service";
 import { UserAvatar } from "@/components/user-avatar";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 const UNASSIGNED_SECTION_ID = "__unassigned__";
 
@@ -211,7 +212,7 @@ export function TrainerWorkoutEditor({
 }: TrainerWorkoutEditorProps) {
   const { theme, isDark } = useAppTheme();
   const { primaryColor } = useTrainerBranding(trainerId);
-  const brandColor = primaryColor || "#D90000";
+  const brandColor = primaryColor || getActiveBrandColor();
   const insets = useSafeAreaInsets();
   const layout = useResponsiveLayout();
   const rawTop = insets.top > 0 ? insets.top : (Platform.OS === "ios" ? 47 : (StatusBar.currentHeight || 24));
@@ -1051,7 +1052,7 @@ export function TrainerWorkoutEditor({
             <View style={styles.combinedCardHeader}>
               <View style={styles.combinedBadgeRow}>
                 <View style={styles.combinedIconBox}>
-                  <Ionicons name="link" size={13} color="#D90000" />
+                  <Ionicons name="link" size={13} color={getActiveBrandColor()} />
                 </View>
                 <View style={styles.combinedTitleBlock}>
                   <Text style={styles.combinedBadgeText}>{item.label}</Text>
@@ -1068,7 +1069,7 @@ export function TrainerWorkoutEditor({
                   activeOpacity={0.8}
                   hitSlop={6}
                 >
-                  <Ionicons name="unlink-outline" size={12} color="#D90000" />
+                  <Ionicons name="unlink-outline" size={12} color={getActiveBrandColor()} />
                   <Text style={styles.uncombineActionBtnText}>Descombinar</Text>
                 </TouchableOpacity>
 
@@ -1094,7 +1095,7 @@ export function TrainerWorkoutEditor({
                       <View style={styles.combinedConnectorRow}>
                         <View style={styles.combinedConnectorLine} />
                         <View style={styles.combinedPlusBadge}>
-                          <Ionicons name="add" size={11} color="#D90000" />
+                          <Ionicons name="add" size={11} color={getActiveBrandColor()} />
                         </View>
                         <View style={styles.combinedConnectorLine} />
                       </View>
@@ -1109,7 +1110,7 @@ export function TrainerWorkoutEditor({
                           <Ionicons
                             name={isSelected ? "checkbox" : "square-outline"}
                             size={20}
-                            color={isSelected ? "#D90000" : "#666"}
+                            color={isSelected ? getActiveBrandColor() : "#666"}
                           />
                         </TouchableOpacity>
                       )}
@@ -1408,9 +1409,9 @@ export function TrainerWorkoutEditor({
             <Ionicons
               name="barbell"
               size={16}
-              color={activeTab === "exercises" ? (isDark ? "#FFFFFF" : "#D90000") : theme.textSecondary}
+              color={activeTab === "exercises" ? (isDark ? "#FFFFFF" : getActiveBrandColor()) : theme.textSecondary}
             />
-            <Text style={[styles.topTabText, { color: theme.textSecondary }, activeTab === "exercises" && [styles.topTabTextActive, { color: isDark ? "#FFFFFF" : "#D90000" }]]}>
+            <Text style={[styles.topTabText, { color: theme.textSecondary }, activeTab === "exercises" && [styles.topTabTextActive, { color: isDark ? "#FFFFFF" : getActiveBrandColor() }]]}>
               Exercícios
             </Text>
           </View>
@@ -1426,9 +1427,9 @@ export function TrainerWorkoutEditor({
             <Ionicons
               name="options-outline"
               size={16}
-              color={activeTab === "edit" ? (isDark ? "#FFFFFF" : "#D90000") : theme.textSecondary}
+              color={activeTab === "edit" ? (isDark ? "#FFFFFF" : getActiveBrandColor()) : theme.textSecondary}
             />
-            <Text style={[styles.topTabText, { color: theme.textSecondary }, activeTab === "edit" && [styles.topTabTextActive, { color: isDark ? "#FFFFFF" : "#D90000" }]]}>
+            <Text style={[styles.topTabText, { color: theme.textSecondary }, activeTab === "edit" && [styles.topTabTextActive, { color: isDark ? "#FFFFFF" : getActiveBrandColor() }]]}>
               Geral
             </Text>
           </View>
@@ -1444,9 +1445,9 @@ export function TrainerWorkoutEditor({
             <Ionicons
               name="time-outline"
               size={16}
-              color={activeTab === "volume" ? (isDark ? "#FFFFFF" : "#D90000") : theme.textSecondary}
+              color={activeTab === "volume" ? (isDark ? "#FFFFFF" : getActiveBrandColor()) : theme.textSecondary}
             />
-            <Text style={[styles.topTabText, { color: theme.textSecondary }, activeTab === "volume" && [styles.topTabTextActive, { color: isDark ? "#FFFFFF" : "#D90000" }]]}>
+            <Text style={[styles.topTabText, { color: theme.textSecondary }, activeTab === "volume" && [styles.topTabTextActive, { color: isDark ? "#FFFFFF" : getActiveBrandColor() }]]}>
               Volume
             </Text>
           </View>
@@ -1462,9 +1463,9 @@ export function TrainerWorkoutEditor({
             <Ionicons
               name="eye-outline"
               size={16}
-              color={activeTab === "student-preview" ? (isDark ? "#FFFFFF" : "#D90000") : theme.textSecondary}
+              color={activeTab === "student-preview" ? (isDark ? "#FFFFFF" : getActiveBrandColor()) : theme.textSecondary}
             />
-            <Text style={[styles.topTabText, { color: theme.textSecondary }, activeTab === "student-preview" && [styles.topTabTextActive, { color: isDark ? "#FFFFFF" : "#D90000" }]]}>
+            <Text style={[styles.topTabText, { color: theme.textSecondary }, activeTab === "student-preview" && [styles.topTabTextActive, { color: isDark ? "#FFFFFF" : getActiveBrandColor() }]]}>
               Ver Aluno
             </Text>
           </View>
@@ -1538,8 +1539,8 @@ export function TrainerWorkoutEditor({
               onPress={() => setIsCombinationMode(!isCombinationMode)}
               activeOpacity={0.8}
             >
-              <Ionicons name="link-outline" size={16} color={isCombinationMode ? "#D90000" : "#FFFFFF"} />
-              <Text style={[styles.actionBlockBtnText, isCombinationMode && { color: "#D90000" }]}>
+              <Ionicons name="link-outline" size={16} color={isCombinationMode ? getActiveBrandColor() : "#FFFFFF"} />
+              <Text style={[styles.actionBlockBtnText, isCombinationMode && { color: getActiveBrandColor() }]}>
                 {isCombinationMode ? "Fechar" : "Combinar"}
               </Text>
             </TouchableOpacity>
@@ -1571,7 +1572,7 @@ export function TrainerWorkoutEditor({
             ListEmptyComponent={
               <View style={styles.emptyWorkoutBox}>
                 <View style={styles.emptyWorkoutIconCircle}>
-                  <Ionicons name="barbell-outline" size={32} color="#D90000" />
+                  <Ionicons name="barbell-outline" size={32} color={getActiveBrandColor()} />
                 </View>
                 <Text style={styles.emptyWorkoutTitle}>Nenhum Exercício Adicionado</Text>
                 <Text style={styles.emptyWorkoutSubtitle}>
@@ -1607,7 +1608,7 @@ export function TrainerWorkoutEditor({
             <View style={styles.coverSectionWrap}>
               <View style={styles.coverSectionHeader}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                  <Ionicons name="image-outline" size={16} color="#D90000" />
+                  <Ionicons name="image-outline" size={16} color={getActiveBrandColor()} />
                   <Text style={styles.coverSectionTitle}>Imagem de Capa do Treino</Text>
                 </View>
                 {!!info.coverUrl && (
@@ -1643,7 +1644,7 @@ export function TrainerWorkoutEditor({
                   activeOpacity={0.8}
                 >
                   <View style={styles.coverUploadIconBox}>
-                    <Ionicons name="cloud-upload-outline" size={24} color="#D90000" />
+                    <Ionicons name="cloud-upload-outline" size={24} color={getActiveBrandColor()} />
                   </View>
                   <Text style={styles.coverUploadTitle}>Escolher Foto da Galeria</Text>
                   <Text style={styles.coverUploadSub}>
@@ -1675,7 +1676,7 @@ export function TrainerWorkoutEditor({
                         <Image source={{ uri: preset.url }} style={styles.coverPresetImage} />
                         {isSelected && (
                           <View style={styles.coverPresetCheckBadge}>
-                            <Ionicons name="checkmark-circle" size={18} color="#D90000" />
+                            <Ionicons name="checkmark-circle" size={18} color={getActiveBrandColor()} />
                           </View>
                         )}
                         <Text style={styles.coverPresetLabel} numberOfLines={1}>
@@ -1750,7 +1751,7 @@ export function TrainerWorkoutEditor({
                 <Ionicons
                   name={info.releaseToStudent ? "radio-button-on" : "radio-button-off"}
                   size={20}
-                  color={info.releaseToStudent ? "#D90000" : "#666"}
+                  color={info.releaseToStudent ? getActiveBrandColor() : "#666"}
                 />
                 <Text style={styles.toggleRowText}>Liberar para Aluno</Text>
               </TouchableOpacity>
@@ -1764,7 +1765,7 @@ export function TrainerWorkoutEditor({
                   <Ionicons
                     name={info.notifyExpiration ? "radio-button-on" : "radio-button-off"}
                     size={20}
-                    color={info.notifyExpiration ? "#D90000" : "#666"}
+                    color={info.notifyExpiration ? getActiveBrandColor() : "#666"}
                   />
                   <Text style={styles.toggleRowText}>Notificar Vencimento</Text>
                 </TouchableOpacity>
@@ -1774,7 +1775,7 @@ export function TrainerWorkoutEditor({
                   onPress={() => setActiveTab("student-preview")}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="eye-outline" size={18} color="#D90000" />
+                  <Ionicons name="eye-outline" size={18} color={getActiveBrandColor()} />
                   <Text style={styles.studentViewLinkText}>Visão do aluno</Text>
                 </TouchableOpacity>
               </View>
@@ -1789,7 +1790,7 @@ export function TrainerWorkoutEditor({
               <Switch
                 value={info.splitByWeekDay}
                 onValueChange={(val) => setInfo({ ...info, splitByWeekDay: val })}
-                trackColor={{ false: "#333", true: "#D90000" }}
+                trackColor={{ false: "#333", true: getActiveBrandColor() }}
                 thumbColor="#fff"
               />
             </View>
@@ -1809,7 +1810,7 @@ export function TrainerWorkoutEditor({
                   Gera ficha formatada com sua foto, logo e cores personalizadas
                 </Text>
               </View>
-              <Ionicons name="share-social-outline" size={20} color="#D90000" />
+              <Ionicons name="share-social-outline" size={20} color={getActiveBrandColor()} />
             </TouchableOpacity>
           </View>
         )}
@@ -1820,7 +1821,7 @@ export function TrainerWorkoutEditor({
             {exercises.length === 0 ? (
               <View style={styles.emptyVolumeBox}>
                 <View style={styles.emptyVolumeIconCircle}>
-                  <Ionicons name="pie-chart-outline" size={32} color="#D90000" />
+                  <Ionicons name="pie-chart-outline" size={32} color={getActiveBrandColor()} />
                 </View>
                 <Text style={styles.emptyVolumeTitle}>Sem Dados de Volume</Text>
                 <Text style={styles.emptyVolumeSub}>
@@ -1833,21 +1834,21 @@ export function TrainerWorkoutEditor({
                 <View style={styles.volumeOverviewCard}>
                   <View style={styles.volumeStatPill}>
                     <View style={styles.volumeStatIconBox}>
-                      <Ionicons name="barbell" size={16} color="#D90000" />
+                      <Ionicons name="barbell" size={16} color={getActiveBrandColor()} />
                     </View>
                     <Text style={styles.volumeStatValue}>{volumeStats.totalExercises}</Text>
                     <Text style={styles.volumeStatLabel}>EXERCÍCIOS</Text>
                   </View>
                   <View style={styles.volumeStatPill}>
                     <View style={styles.volumeStatIconBox}>
-                      <Ionicons name="layers" size={16} color="#D90000" />
+                      <Ionicons name="layers" size={16} color={getActiveBrandColor()} />
                     </View>
                     <Text style={styles.volumeStatValue}>{volumeStats.totalSets}</Text>
                     <Text style={styles.volumeStatLabel}>TOTAL SÉRIES</Text>
                   </View>
                   <View style={styles.volumeStatPill}>
                     <View style={styles.volumeStatIconBox}>
-                      <Ionicons name="time" size={16} color="#D90000" />
+                      <Ionicons name="time" size={16} color={getActiveBrandColor()} />
                     </View>
                     <Text style={styles.volumeStatValue}>{volumeStats.estimatedMinutes}m</Text>
                     <Text style={styles.volumeStatLabel}>DURAÇÃO</Text>
@@ -1857,7 +1858,7 @@ export function TrainerWorkoutEditor({
                 {/* Section Title with Badge */}
                 <View style={styles.volumeSectionHeaderRow}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                    <Ionicons name="analytics" size={18} color="#D90000" />
+                    <Ionicons name="analytics" size={18} color={getActiveBrandColor()} />
                     <Text style={styles.volumeSectionTitle}>Séries por Grupo Muscular</Text>
                   </View>
                   <View style={styles.volumeGroupsBadge}>
@@ -1872,7 +1873,7 @@ export function TrainerWorkoutEditor({
                   <View style={styles.volumeStackedBar}>
                     {Object.entries(volumeStats.muscleMap).map(([group, count], idx) => {
                       const percent = (count / Math.max(volumeStats.totalSets, 1)) * 100;
-                      const colors = ["#D90000", "#FF4444", "#B30000", "#FF6B6B", "#8C0000", "#FF8E8E"];
+                      const colors = [getActiveBrandColor(), "#FF4444", "#B30000", "#FF6B6B", "#8C0000", "#FF8E8E"];
                       const segmentColor = colors[idx % colors.length];
                       return (
                         <View
@@ -1903,7 +1904,7 @@ export function TrainerWorkoutEditor({
                                 <Ionicons
                                   name={getSectionIcon(group)}
                                   size={15}
-                                  color="#D90000"
+                                  color={getActiveBrandColor()}
                                 />
                               </View>
                               <Text style={styles.volumeMuscleName}>{group}</Text>
@@ -1941,7 +1942,7 @@ export function TrainerWorkoutEditor({
                 {/* Coach / Intensity Insight Card */}
                 <View style={styles.volumeInsightCard}>
                   <View style={styles.volumeInsightHeader}>
-                    <Ionicons name="bulb-outline" size={18} color="#D90000" />
+                    <Ionicons name="bulb-outline" size={18} color={getActiveBrandColor()} />
                     <Text style={styles.volumeInsightTitle}>Análise do Estímulo</Text>
                   </View>
                   <Text style={styles.volumeInsightText}>
@@ -1989,12 +1990,12 @@ export function TrainerWorkoutEditor({
 
             <View style={styles.coachCardContainer}>
               <View style={styles.coachCardHeader}>
-                <Ionicons name="clipboard-outline" size={20} color="#D90000" />
+                <Ionicons name="clipboard-outline" size={20} color={getActiveBrandColor()} />
                 <Text style={styles.coachCardTitle}>Coach Instructions - Elite</Text>
               </View>
               <Text style={styles.coachCardBody}>{info.notes}</Text>
               <View style={styles.coachValidityPill}>
-                <Ionicons name="bulb-outline" size={14} color="#D90000" />
+                <Ionicons name="bulb-outline" size={14} color={getActiveBrandColor()} />
                 <Text style={styles.coachValidityText}>Validade até {info.endDate}</Text>
               </View>
             </View>
@@ -2014,7 +2015,7 @@ export function TrainerWorkoutEditor({
                   Enviar via WhatsApp, E-mail ou salvar para impressão
                 </Text>
               </View>
-              <Ionicons name="share-social-outline" size={20} color="#D90000" />
+              <Ionicons name="share-social-outline" size={20} color={getActiveBrandColor()} />
             </TouchableOpacity>
 
             <Text style={styles.studentExercisesTitle}>Exercícios da Sessão</Text>
@@ -2023,7 +2024,7 @@ export function TrainerWorkoutEditor({
                 <View key={ex.id} style={styles.studentExerciseCard}>
                   <View style={styles.studentExTopRow}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
-                      <Ionicons name="barbell" size={18} color="#D90000" />
+                      <Ionicons name="barbell" size={18} color={getActiveBrandColor()} />
                       <Text style={styles.studentExName}>{ex.name}</Text>
                       {ex.combinationLabel && (
                         <View style={styles.previewComboBadge}>
@@ -2097,7 +2098,7 @@ export function TrainerWorkoutEditor({
                           {isAerobic && (
                             <View style={styles.aerobicObservationCard}>
                               <View style={styles.aerobicObservationHeader}>
-                                <Ionicons name="repeat" size={13} color="#D90000" />
+                                <Ionicons name="repeat" size={13} color={getActiveBrandColor()} />
                                 <Text style={styles.aerobicObservationTitle}>
                                   Observação do Treinador:
                                 </Text>
@@ -2194,7 +2195,7 @@ export function TrainerWorkoutEditor({
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    style={[styles.topRoundBtn, { backgroundColor: "#D90000", borderColor: "#D90000" }]}
+                    style={[styles.topRoundBtn, { backgroundColor: getActiveBrandColor(), borderColor: getActiveBrandColor() }]}
                     onPress={saveEditingExercise}
                     activeOpacity={0.75}
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
@@ -2216,7 +2217,7 @@ export function TrainerWorkoutEditor({
                 onPress={() => setShowCadencePicker(true)}
                 activeOpacity={0.8}
               >
-                <Ionicons name="speedometer-outline" size={16} color="#D90000" />
+                <Ionicons name="speedometer-outline" size={16} color={getActiveBrandColor()} />
                 <Text style={styles.cadenceTopBtnText}>
                   {editingExercise.cadence
                     ? `Cadência: ${editingExercise.cadence}`
@@ -2280,7 +2281,7 @@ export function TrainerWorkoutEditor({
                     setShowCatalogModal(true);
                   }}
                 >
-                  <Ionicons name="videocam-outline" size={24} color="#D90000" />
+                  <Ionicons name="videocam-outline" size={24} color={getActiveBrandColor()} />
                   <Text style={styles.videoEmptyText}>
                     Toque para vincular um vídeo do Catálogo
                   </Text>
@@ -2315,7 +2316,7 @@ export function TrainerWorkoutEditor({
                 <Ionicons
                   name={editingExercise.replicateToAll ? "radio-button-on" : "radio-button-off"}
                   size={20}
-                  color={editingExercise.replicateToAll ? "#D90000" : "#666"}
+                  color={editingExercise.replicateToAll ? getActiveBrandColor() : "#666"}
                 />
                 <Text style={styles.replicateRowText}>
                   Replicar séries para todos exercícios
@@ -2330,7 +2331,7 @@ export function TrainerWorkoutEditor({
                   onPress={addSetToEditingExercise}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="add" size={20} color="#D90000" />
+                  <Ionicons name="add" size={20} color={getActiveBrandColor()} />
                 </TouchableOpacity>
               </View>
 
@@ -2441,7 +2442,7 @@ export function TrainerWorkoutEditor({
             <View style={styles.sectionDialogHeader}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <View style={styles.sectionDialogIconBox}>
-                  <Ionicons name={newHeaderIcon} size={18} color="#D90000" />
+                  <Ionicons name={newHeaderIcon} size={18} color={getActiveBrandColor()} />
                 </View>
                 <Text style={styles.dialogTitle}>
                   {editingSectionId ? "Editar Cabeçalho" : "Novo Cabeçalho de Seção"}
@@ -2462,7 +2463,7 @@ export function TrainerWorkoutEditor({
 
             {/* Input de Nome do Cabeçalho */}
             <View style={styles.sectionInputRow}>
-              <Ionicons name={newHeaderIcon} size={18} color="#D90000" style={{ marginLeft: 10 }} />
+              <Ionicons name={newHeaderIcon} size={18} color={getActiveBrandColor()} style={{ marginLeft: 10 }} />
               <TextInput
                 style={styles.sectionDialogInput}
                 value={newHeaderTitle}
@@ -2511,7 +2512,7 @@ export function TrainerWorkoutEditor({
                     <Ionicons
                       name={preset.icon}
                       size={13}
-                      color={isSelected ? "#FFFFFF" : "#D90000"}
+                      color={isSelected ? "#FFFFFF" : getActiveBrandColor()}
                     />
                     <Text
                       style={[
@@ -2680,7 +2681,7 @@ export function TrainerWorkoutEditor({
                 <TouchableOpacity
                   style={[
                     styles.topRoundBtn,
-                    catalogMultiSelect && { backgroundColor: "#D90000", borderColor: "#D90000" },
+                    catalogMultiSelect && { backgroundColor: getActiveBrandColor(), borderColor: getActiveBrandColor() },
                   ]}
                   onPress={() => setCatalogMultiSelect((v) => !v)}
                   activeOpacity={0.75}
@@ -2827,7 +2828,7 @@ export function TrainerWorkoutEditor({
                 onPress={() => openNewExerciseEditor()}
                 activeOpacity={0.85}
               >
-                <Ionicons name="add-circle-outline" size={20} color="#D90000" />
+                <Ionicons name="add-circle-outline" size={20} color={getActiveBrandColor()} />
                 <Text style={styles.createCustomExerciseText}>
                   + Criar Exercício Personalizado do Zero
                 </Text>
@@ -2836,7 +2837,7 @@ export function TrainerWorkoutEditor({
 
             {catalogLoading && catalogItems.length === 0 && (
               <View style={styles.catalogEmptyState}>
-                <ActivityIndicator color="#D90000" />
+                <ActivityIndicator color={getActiveBrandColor()} />
                 <Text style={styles.catalogEmptyText}>Carregando exercícios...</Text>
               </View>
             )}
@@ -2875,7 +2876,7 @@ export function TrainerWorkoutEditor({
                     <Ionicons
                       name={isSelected ? "checkbox" : "square-outline"}
                       size={22}
-                      color={isSelected ? "#D90000" : "#666"}
+                      color={isSelected ? getActiveBrandColor() : "#666"}
                     />
                   )}
                   <Image
@@ -2894,7 +2895,7 @@ export function TrainerWorkoutEditor({
                     </Text>
                     {!!item.videoUrl && (
                       <View style={styles.catalogVideoTag}>
-                        <Ionicons name="play-circle-outline" size={11} color="#D90000" />
+                        <Ionicons name="play-circle-outline" size={11} color={getActiveBrandColor()} />
                         <Text style={styles.catalogVideoTagText}>Com vídeo</Text>
                       </View>
                     )}
@@ -2905,7 +2906,7 @@ export function TrainerWorkoutEditor({
                       <Text style={styles.catalogSwapActionPillText}>Substituir</Text>
                     </View>
                   ) : !catalogMultiSelect ? (
-                    <Ionicons name="add-circle" size={22} color="#D90000" />
+                    <Ionicons name="add-circle" size={22} color={getActiveBrandColor()} />
                   ) : null}
                 </TouchableOpacity>
               );
@@ -2919,7 +2920,7 @@ export function TrainerWorkoutEditor({
                 activeOpacity={0.8}
               >
                 {catalogLoading ? (
-                  <ActivityIndicator color="#D90000" size="small" />
+                  <ActivityIndicator color={getActiveBrandColor()} size="small" />
                 ) : (
                   <Text style={styles.catalogLoadMoreText}>Carregar mais</Text>
                 )}
@@ -2967,7 +2968,7 @@ export function TrainerWorkoutEditor({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   rootContainer: {
     flex: 1,
     backgroundColor: "#0F0F0F",

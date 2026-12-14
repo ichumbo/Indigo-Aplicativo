@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { Image, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
-const RED = "#D90000";
+const RED = getActiveBrandColor();
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 type Action = { label: string; icon: IconName; onPress: () => void };
 
@@ -76,7 +77,7 @@ export function ErrorScreen({ code, title, message, primary, secondary, details 
   );
 }
 
-const s = StyleSheet.create({
+const s = createThemedStyleSheet({
   container: { flex: 1, backgroundColor: "#0A0A0A", justifyContent: "center", alignItems: "center", paddingHorizontal: 24 },
   content: { width: "100%", maxWidth: 400 },
   logo: { width: 160, height: 36, marginBottom: 40 },

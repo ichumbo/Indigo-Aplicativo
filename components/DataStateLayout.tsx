@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { createThemedStyleSheet } from "@/services/theme-store";
 
 export type DataLoadingState = "initial" | "loading" | "success" | "empty" | "error";
 
@@ -131,7 +132,7 @@ export function DataStateLayout({
   return <View style={styles.flex}>{children}</View>;
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   flex: {
     flex: 1,
   },

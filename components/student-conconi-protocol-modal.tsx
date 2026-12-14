@@ -26,6 +26,7 @@ import {
   AerobicDayPrescription,
 } from "@/services/aerobic-protocol-store";
 import { AerobicBlockInput } from "@/services/aerobic-protocol-ai-service";
+import { createThemedStyleSheet, getActiveBrandColor, brandRgba } from "@/services/theme-store";
 
 export type StudentConconiProtocolModalProps = {
   visible: boolean;
@@ -182,7 +183,7 @@ export function StudentConconiProtocolModal({
               accessibilityLabel="Compartilhar PDF"
             >
               {sharingPdf ? (
-                <ActivityIndicator size="small" color="#D90000" />
+                <ActivityIndicator size="small" color={getActiveBrandColor()} />
               ) : (
                 <Ionicons name="document-text-outline" size={18} color={theme.text} />
               )}
@@ -204,7 +205,7 @@ export function StudentConconiProtocolModal({
           <View style={[styles.heroCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <View style={styles.heroTopRow}>
               <View style={[styles.heroIconBox, { backgroundColor: theme.cardSecondary }]}>
-                <Ionicons name="speedometer-outline" size={22} color="#D90000" />
+                <Ionicons name="speedometer-outline" size={22} color={getActiveBrandColor()} />
               </View>
               <View style={styles.heroTitleBox}>
                 <Text style={[styles.heroTitle, { color: theme.text }]}>
@@ -224,14 +225,14 @@ export function StudentConconiProtocolModal({
               style={[
                 styles.notesContainer,
                 {
-                  backgroundColor: isDark ? "rgba(217, 0, 0, 0.08)" : "rgba(217, 0, 0, 0.04)",
-                  borderColor: isDark ? "rgba(217, 0, 0, 0.25)" : "rgba(217, 0, 0, 0.15)",
+                  backgroundColor: isDark ? brandRgba(0.08) : brandRgba(0.04),
+                  borderColor: isDark ? brandRgba(0.25) : brandRgba(0.15),
                 },
               ]}
             >
-              <Ionicons name="information-circle-outline" size={18} color="#D90000" style={{ marginTop: 2 }} />
+              <Ionicons name="information-circle-outline" size={18} color={getActiveBrandColor()} style={{ marginTop: 2 }} />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.notesLabel, { color: "#D90000" }]}>Observação do Personal</Text>
+                <Text style={[styles.notesLabel, { color: getActiveBrandColor() }]}>Observação do Personal</Text>
                 <Text style={[styles.notesBody, { color: theme.text }]}>{observationText}</Text>
               </View>
             </View>
@@ -241,7 +242,7 @@ export function StudentConconiProtocolModal({
           {!!protocol.warmupText && (
             <View style={[styles.sectionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
               <View style={styles.sectionHeaderRow}>
-                <Ionicons name="flame-outline" size={16} color="#D90000" />
+                <Ionicons name="flame-outline" size={16} color={getActiveBrandColor()} />
                 <Text style={[styles.sectionTitle, { color: theme.text }]}>Aquecimento Recomendado</Text>
               </View>
               <Text style={[styles.sectionBodyText, { color: theme.textSecondary }]}>
@@ -254,20 +255,20 @@ export function StudentConconiProtocolModal({
           {testResult && (
             <View style={[styles.sectionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
               <View style={styles.sectionHeaderRow}>
-                <Ionicons name="pulse-outline" size={16} color="#D90000" />
+                <Ionicons name="pulse-outline" size={16} color={getActiveBrandColor()} />
                 <Text style={[styles.sectionTitle, { color: theme.text }]}>Zonas e Parâmetros (Conconi)</Text>
               </View>
 
               <View style={styles.kpiGrid}>
                 <View style={[styles.kpiBox, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
                   <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>FC LIMIAR</Text>
-                  <Text style={[styles.kpiValue, { color: "#D90000" }]}>
+                  <Text style={[styles.kpiValue, { color: getActiveBrandColor() }]}>
                     {testResult.deflectionHeartRate || 156} <Text style={styles.kpiUnit}>bpm</Text>
                   </Text>
                 </View>
                 <View style={[styles.kpiBox, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
                   <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>VEL. LIMIAR</Text>
-                  <Text style={[styles.kpiValue, { color: "#D90000" }]}>
+                  <Text style={[styles.kpiValue, { color: getActiveBrandColor() }]}>
                     {testResult.deflectionSpeedKmh || 6.5} <Text style={styles.kpiUnit}>km/h</Text>
                   </Text>
                 </View>
@@ -316,7 +317,7 @@ export function StudentConconiProtocolModal({
           {/* PRESCRIÇÃO SEMANAL DIA A DIA */}
           <View style={styles.daysSection}>
             <View style={styles.sectionHeaderRow}>
-              <Ionicons name="calendar-outline" size={16} color="#D90000" />
+              <Ionicons name="calendar-outline" size={16} color={getActiveBrandColor()} />
               <Text style={[styles.sectionTitle, { color: theme.text }]}>Divisão & Prescrição Semanal</Text>
             </View>
 
@@ -330,7 +331,7 @@ export function StudentConconiProtocolModal({
                     <Text style={styles.dayBadgeText}>{dp.dayOfWeek}</Text>
                   </View>
                   <View style={[styles.volumeBadge, { backgroundColor: theme.cardSecondary }]}>
-                    <Ionicons name="time-outline" size={12} color="#D90000" />
+                    <Ionicons name="time-outline" size={12} color={getActiveBrandColor()} />
                     <Text style={[styles.volumeBadgeText, { color: theme.text }]}>
                       {dp.totalVolumeMinutes} min
                     </Text>
@@ -371,7 +372,7 @@ export function StudentConconiProtocolModal({
                     alignItems: "center",
                     justifyContent: "center",
                     gap: 6,
-                    backgroundColor: "#D90000",
+                    backgroundColor: getActiveBrandColor(),
                     paddingVertical: 10,
                     borderRadius: 8,
                     marginTop: 10,
@@ -415,7 +416,7 @@ export function StudentConconiProtocolModal({
             protocol={adaptedProtocolRecord}
             dayPrescription={activeRunningDay}
             studentId={protocol.studentId}
-            brandColor="#D90000"
+            brandColor={getActiveBrandColor()}
             onClose={() => setActiveRunningDay(null)}
           />
         )}
@@ -424,7 +425,7 @@ export function StudentConconiProtocolModal({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
   },

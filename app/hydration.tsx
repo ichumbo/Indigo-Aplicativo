@@ -35,6 +35,7 @@ import {
   recordWaterIntake,
   updateDailyHydrationGoal,
 } from "@/services/hydration-service";
+import { createThemedStyleSheet } from "@/services/theme-store";
 
 const METAS_RAPIDAS = [1500, 2000, 2500, 3000, 3500];
 
@@ -480,7 +481,7 @@ export default function HydrationScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0a0a0a",

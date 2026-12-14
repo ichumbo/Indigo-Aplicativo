@@ -92,6 +92,9 @@ export type TrainerHomeShortcut = {
 };
 
 export type TrainerHomeRoute =
+  | "/trainer-attention?view=parados"
+  | "/trainer-finance"
+  | "/trainer-checkins"
   | "/profile"
   | "/training"
   | "/feedbacks"

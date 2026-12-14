@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 export default function TermsOfUseScreen() {
   const router = useRouter();
@@ -33,7 +34,7 @@ export default function TermsOfUseScreen() {
       >
         {/* BADGE DE CONFORMIDADE */}
         <View style={styles.complianceBadge}>
-          <Ionicons name="document-text" size={18} color="#D90000" />
+          <Ionicons name="document-text" size={18} color={getActiveBrandColor()} />
           <Text style={styles.complianceBadgeText}>
             {Platform.OS === "ios"
               ? "Conformidade com Diretrizes Apple App Store (Guideline 3.1.2)"
@@ -69,19 +70,19 @@ export default function TermsOfUseScreen() {
           </Text>
           <View style={styles.bulletList}>
             <View style={styles.bulletItem}>
-              <Ionicons name="checkmark-circle" size={14} color="#D90000" style={styles.bulletIcon} />
+              <Ionicons name="checkmark-circle" size={14} color={getActiveBrandColor()} style={styles.bulletIcon} />
               <Text style={styles.bulletText}>
                 <Text style={styles.boldText}>Plano Gratuito (Free):</Text> Acesso aos recursos essenciais para gerenciar até 1 aluno.
               </Text>
             </View>
             <View style={styles.bulletItem}>
-              <Ionicons name="checkmark-circle" size={14} color="#D90000" style={styles.bulletIcon} />
+              <Ionicons name="checkmark-circle" size={14} color={getActiveBrandColor()} style={styles.bulletIcon} />
               <Text style={styles.bulletText}>
                 <Text style={styles.boldText}>Plano Mensal (PRO):</Text> R$ 19,90 por mês com alunos ilimitados, IA e avaliações completas.
               </Text>
             </View>
             <View style={styles.bulletItem}>
-              <Ionicons name="checkmark-circle" size={14} color="#D90000" style={styles.bulletIcon} />
+              <Ionicons name="checkmark-circle" size={14} color={getActiveBrandColor()} style={styles.bulletIcon} />
               <Text style={styles.bulletText}>
                 <Text style={styles.boldText}>Plano Anual (PRO):</Text> R$ 199,90 cobrados anualmente (equivalente a R$ 16,65/mês, com 2 meses grátis).
               </Text>
@@ -136,7 +137,7 @@ export default function TermsOfUseScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0A0A0A",

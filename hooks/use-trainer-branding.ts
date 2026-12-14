@@ -50,18 +50,18 @@ export function useTrainerBranding(trainerIdOverride?: string) {
 
   const updateBranding = useCallback(
     async (updates: Partial<TrainerBranding>) => {
-      const updated = await saveTrainerBranding(updates, trainerId);
+      const updated = await saveTrainerBranding(updates, trainerId, { accessToken: session?.accessToken });
       setBranding(updated);
       return updated;
     },
-    [trainerId]
+    [trainerId, session?.accessToken]
   );
 
   const restoreDefaultBranding = useCallback(async () => {
-    const restored = await resetTrainerBranding(trainerId);
+    const restored = await resetTrainerBranding(trainerId, { accessToken: session?.accessToken });
     setBranding(restored);
     return restored;
-  }, [trainerId]);
+  }, [trainerId, session?.accessToken]);
 
   // Determine logo source
   let logoSource: ImageSourcePropType = require("@/assets/images/logotipo-principal.png");

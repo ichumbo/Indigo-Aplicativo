@@ -33,6 +33,7 @@ import { createThemedStyleSheet } from "@/services/theme-store";
 import { UserAvatar } from "@/components/user-avatar";
 import { ChatHeader } from "@/components/messages/chat-header";
 import { ConversationList } from "@/components/messages/conversation-list";
+import { FeedbackShortcut } from "@/components/messages/feedback-shortcut";
 import { DaySeparator } from "@/components/messages/day-separator";
 import { NotificationList } from "@/components/messages/notification-list";
 import { buildChatRows, formatClock, type ChatRow } from "@/components/messages/chat-format";
@@ -53,6 +54,7 @@ import {
   AppNotification,
   DEMO_STUDENT,
   DEMO_TRAINER,
+  getUnreadFeedbackCount,
   listNotificationsForUser,
   markAllNotificationsRead,
   markNotificationRead,
@@ -140,6 +142,7 @@ export default function MessagesScreen() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [currentConversation, setCurrentConversation] = useState<Conversation | null>(null);
   const [trainerConversations, setTrainerConversations] = useState<Conversation[]>([]);
+  const [pendingFeedbacks, setPendingFeedbacks] = useState(0);
   const [selectedStudentId, setSelectedStudentId] = useState<string>(
     params.studentId || DEMO_STUDENT.id
   );
@@ -196,8 +199,12 @@ export default function MessagesScreen() {
 
       // 2. Chat
       if (session.user.role === "TRAINER") {
-        const convs = await listConversationsForTrainer(session.user.id);
+        const [convs, fbPending] = await Promise.all([
+          listConversationsForTrainer(session.user.id),
+          getUnreadFeedbackCount(session.user.id).catch(() => 0),
+        ]);
         setTrainerConversations(convs);
+        setPendingFeedbacks(fbPending);
 
         const targetId = selectedStudentId || DEMO_STUDENT.id;
         const conv = await getOrCreateConversation(
@@ -602,6 +609,13 @@ export default function MessagesScreen() {
           bottomPadding={layout.tabBarContentPadding + 24}
           refreshing={refreshing}
           onRefresh={() => loadData(true)}
+          headerAccessory={
+            <FeedbackShortcut
+              brand={brand}
+              pending={pendingFeedbacks}
+              onPress={() => router.push("/feedbacks" as never)}
+            />
+          }
           onSelect={(conv) => {
             setSelectedStudentId(conv.studentId);
             setTrainerView("chat");

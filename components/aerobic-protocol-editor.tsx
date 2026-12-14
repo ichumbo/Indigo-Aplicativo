@@ -22,6 +22,7 @@ import {
   AerobicPrescriptionMode,
   calculateSessionDuration,
 } from "@/services/aerobic-protocol-ai-service";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 interface AerobicProtocolEditorProps {
   initialProtocol: AerobicProtocolRecord;
@@ -44,7 +45,7 @@ const DAYS_OF_WEEK: DayOfWeek[] = [
 export function AerobicProtocolEditor({
   initialProtocol,
   trainerId = "trainer",
-  brandColor = "#D90000",
+  brandColor = getActiveBrandColor(),
   onClose,
   onSaved,
 }: AerobicProtocolEditorProps) {
@@ -663,7 +664,7 @@ export function AerobicProtocolEditor({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0D0D0D",

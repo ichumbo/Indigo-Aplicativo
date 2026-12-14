@@ -20,6 +20,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { BrandLogo } from "@/components/brand-logo";
 import { isValidEmail, requestPasswordReset } from "@/services/auth-store";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 export default function ForgotPasswordScreen() {
   const [email, setEmail] = useState("");
@@ -170,7 +171,7 @@ export default function ForgotPasswordScreen() {
                     <Ionicons
                       name="mail-outline"
                       size={20}
-                      color="#D90000"
+                      color={getActiveBrandColor()}
                       style={styles.inputIcon}
                     />
                     <TextInput
@@ -206,7 +207,7 @@ export default function ForgotPasswordScreen() {
             ) : (
               <View style={styles.successContainer}>
                 <View style={styles.successIcon}>
-                  <Ionicons name="checkmark-circle" size={64} color="#D90000" />
+                  <Ionicons name="checkmark-circle" size={64} color={getActiveBrandColor()} />
                 </View>
                 <Text style={[styles.subtitle, { textAlign: "center", marginBottom: 20 }]}>
                   Enviamos as instruções para o seu e-mail. Verifique sua caixa de entrada e spam.
@@ -234,7 +235,7 @@ export default function ForgotPasswordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0f0f0fff",

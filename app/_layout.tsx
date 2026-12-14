@@ -100,6 +100,12 @@ export default function RootLayout() {
         <Stack.Screen name="trainer-reassessments" options={{ headerShown: false }} />
         <Stack.Screen name="trainer-workout-templates" options={{ headerShown: false }} />
         <Stack.Screen name="trainer-expirations" options={{ headerShown: false }} />
+        <Stack.Screen name="trainer-finance" options={{ headerShown: false }} />
+        <Stack.Screen name="trainer-finance-settings" options={{ headerShown: false }} />
+        <Stack.Screen name="trainer-finance-plan" options={{ headerShown: false }} />
+        <Stack.Screen name="student-checkin" options={{ headerShown: false }} />
+        <Stack.Screen name="trainer-checkins" options={{ headerShown: false }} />
+        <Stack.Screen name="trainer-student-report" options={{ headerShown: false }} />
         <Stack.Screen name="trainer-ranking-frequency" options={{ headerShown: false }} />
         <Stack.Screen name="trainer-ranking-evolution" options={{ headerShown: false }} />
         <Stack.Screen name="trainer-registration-link" options={{ headerShown: false }} />
@@ -116,6 +122,7 @@ export default function RootLayout() {
         <Stack.Screen name="trainer-onboarding" options={{ headerShown: false }} />
         <Stack.Screen name="subscription" options={{ headerShown: false }} />
         <Stack.Screen name="privacy-policy" options={{ headerShown: false }} />
+        <Stack.Screen name="trainer-branding" options={{ headerShown: false }} />
         <Stack.Screen name="account-profile" options={{ headerShown: false }} />
         <Stack.Screen name="generate-code" options={{ headerShown: false }} />
         <Stack.Screen name="admin-dashboard" options={{ headerShown: false }} />
