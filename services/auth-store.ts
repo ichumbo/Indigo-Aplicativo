@@ -569,7 +569,6 @@ const STUDENT_ROUTES = new Set([
   "/support",
   "/movement-details",
   "/student-achievements",
-  "/student-activity",
 ]);
 
 /**

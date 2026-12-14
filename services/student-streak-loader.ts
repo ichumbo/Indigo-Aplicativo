@@ -41,12 +41,3 @@ export async function loadStudentStreak(studentId: string) {
   const [dashboard, checkins] = await Promise.all([getStudentHomeDashboard(studentId), readCheckinHistory(studentId)]);
   return { dashboard, checkins, summary: summaryFromDashboard(dashboard, checkins) };
 }
-
-/** Registra atividade feita fora do app (ex.: corrida, aula) no dia informado. */
-export async function addCheckin(studentId: string, dateKeyValue: string): Promise<string[]> {
-  const current = await readCheckinHistory(studentId);
-  if (current.includes(dateKeyValue)) return current;
-  const next = [...current, dateKeyValue].sort();
-  await AsyncStorage.setItem(checkinHistoryKey(studentId), JSON.stringify(next));
-  return next;
-}
