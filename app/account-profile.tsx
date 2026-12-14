@@ -444,7 +444,7 @@ export default function AccountProfileScreen() {
                 style={[styles.primaryCtaButton, saving && { opacity: 0.6 }, { backgroundColor: brandColor }]}
                 onPress={handleSave}
                 disabled={saving}
-                activeOpacity={0.85}
+                activeOpacity={0.8}
               >
                 {saving ? (
                   <ActivityIndicator color="#FFFFFF" size="small" />
@@ -635,7 +635,7 @@ export default function AccountProfileScreen() {
                 ]}
                 onPress={handleChangePassword}
                 disabled={changingPassword}
-                activeOpacity={0.85}
+                activeOpacity={0.8}
               >
                 {changingPassword ? (
                   <ActivityIndicator color={brandColor} size="small" />
@@ -655,7 +655,7 @@ export default function AccountProfileScreen() {
               <TouchableOpacity
                 style={styles.navRow}
                 onPress={() => router.push("/privacy-policy")}
-                activeOpacity={0.7}
+                activeOpacity={0.8}
               >
                 <View style={styles.navRowIconBox}>
                   <Ionicons name="shield-checkmark-outline" size={17} color="#D62828" />
@@ -670,7 +670,7 @@ export default function AccountProfileScreen() {
               <TouchableOpacity
                 style={styles.navRow}
                 onPress={() => router.push("/terms-of-use")}
-                activeOpacity={0.7}
+                activeOpacity={0.8}
               >
                 <View style={styles.navRowIconBox}>
                   <Ionicons name="document-text-outline" size={17} color="#D62828" />
@@ -685,7 +685,7 @@ export default function AccountProfileScreen() {
               <TouchableOpacity
                 style={styles.navRow}
                 onPress={() => router.push("/support" as never)}
-                activeOpacity={0.7}
+                activeOpacity={0.8}
               >
                 <View style={styles.navRowIconBox}>
                   <Ionicons name="help-circle-outline" size={17} color="#D62828" />
@@ -701,7 +701,7 @@ export default function AccountProfileScreen() {
                 <TouchableOpacity
                   style={[styles.navRow, { borderBottomWidth: 0 }]}
                   onPress={() => router.push("/subscription")}
-                  activeOpacity={0.7}
+                  activeOpacity={0.8}
                 >
                   <View style={styles.navRowIconBox}>
                     <Ionicons name="card-outline" size={17} color="#D62828" />

@@ -20,6 +20,7 @@ import { useResponsiveLayout } from "@/constants/responsive";
 import { useCurrentSession } from "@/hooks/use-current-session";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { getDailyQuote } from "@/services/motivational-quotes";
+import { Enter } from "@/components/ui/enter";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { AppMiniMenu } from "@/components/AppMiniMenu";
 import { UserAvatar } from "@/components/user-avatar";
@@ -333,7 +334,7 @@ export default function StudentHomeScreen() {
               <TouchableOpacity
                 style={[styles.notificationButton, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
                 onPress={() => router.push("/notifications" as never)}
-                activeOpacity={0.82}
+                activeOpacity={0.8}
               >
                 <Ionicons name="notifications-outline" size={20} color={primaryColor} />
                 {unreadNotifications > 0 ? (
@@ -345,12 +346,12 @@ export default function StudentHomeScreen() {
               <TouchableOpacity
                 style={[styles.notificationButton, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
                 onPress={() => setMenuVisible(true)}
-                activeOpacity={0.82}
+                activeOpacity={0.8}
                 accessibilityLabel="Abrir Menu"
               >
                 <Ionicons name="ellipsis-horizontal" size={20} color={primaryColor} />
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => router.push("/profile" as never)} activeOpacity={0.82}>
+              <TouchableOpacity onPress={() => router.push("/profile" as never)} activeOpacity={0.8}>
                 <UserAvatar uri={avatar} size={40} style={{ borderColor: primaryColor }} />
               </TouchableOpacity>
             </View>
@@ -377,6 +378,7 @@ export default function StudentHomeScreen() {
           </View>
         </View>
 
+        <Enter index={0}>
         {/* 1. TREINO DE HOJE (AÇÃO VISUAL PRINCIPAL) */}
         {todaySession ? (
           <View style={[styles.heroWorkoutCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
@@ -444,7 +446,7 @@ export default function StudentHomeScreen() {
               ]}
               onPress={openTraining}
               disabled={!todayAccess?.canStart}
-              activeOpacity={0.88}
+              activeOpacity={0.8}
               accessibilityLabel={isExecutedToday ? "Ver detalhes do treino" : "Iniciar treino"}
             >
               <Ionicons
@@ -469,7 +471,7 @@ export default function StudentHomeScreen() {
             <TouchableOpacity
               style={[styles.emptyWorkoutButton, { borderColor: theme.cardBorder, backgroundColor: theme.cardSecondary }]}
               onPress={() => router.push("/training" as never)}
-              activeOpacity={0.85}
+              activeOpacity={0.8}
             >
               <Ionicons name="list-outline" size={16} color={primaryColor} />
               <Text style={[styles.emptyWorkoutButtonText, { color: theme.text }]}>Consultar todos os treinos</Text>
@@ -477,18 +479,20 @@ export default function StudentHomeScreen() {
           </View>
         )}
 
+        </Enter>
         {streakSummary ? (
-          <>
+          <Enter index={1}>
             <StudentStreakCard summary={streakSummary} color={primaryColor || theme.primary} />
             <WorkoutReminderCard studentId={session.user.id} color={primaryColor || theme.primary} />
-          </>
+          </Enter>
         ) : null}
+        <Enter index={1}>
         {/* 2. PRÓXIMA AÇÃO CONTEXTUAL (se houver pendência real) */}
         {dashboard.pendingFeedbackCount > 0 ? (
           <TouchableOpacity
             style={[styles.nextActionCard, { backgroundColor: theme.card, borderColor: primaryColor }]}
             onPress={() => router.push("/student-feedbacks" as never)}
-            activeOpacity={0.85}
+            activeOpacity={0.8}
           >
             <View style={[styles.nextActionIconWrapper, { backgroundColor: isDark ? "rgba(217,0,0,0.15)" : "rgba(217,0,0,0.08)" }]}>
               <Ionicons name="chatbubble-ellipses" size={20} color={primaryColor} />
@@ -503,6 +507,8 @@ export default function StudentHomeScreen() {
           </TouchableOpacity>
         ) : null}
 
+        </Enter>
+        <Enter index={2}>
         {/* 3. ACOMPANHAMENTO SEMANAL DE TREINOS (CHECK-IN) */}
         <View style={[styles.checkinCardContainer, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={[styles.weekContainer, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
@@ -586,11 +592,13 @@ export default function StudentHomeScreen() {
           </View>
         </View>
 
+        </Enter>
+        <Enter index={3}>
         {/* 4. EVOLUÇÃO RECENTE */}
         <TouchableOpacity
           style={styles.progressContainer}
           onPress={() => router.push("/weight-progress" as never)}
-          activeOpacity={0.86}
+          activeOpacity={0.8}
         >
           <View style={styles.progressCard}>
             <View style={styles.progressContent}>
@@ -606,6 +614,8 @@ export default function StudentHomeScreen() {
           <Image source={require("@/assets/images/person.png")} style={styles.personImage} resizeMode="contain" />
         </TouchableOpacity>
 
+        </Enter>
+        <Enter index={4}>
         {/* CARD DO PROTOCOLO AERÓBIO ATRIBUÍDO */}
         {loadingProtocol ? (
           <View style={[styles.protocolSkeletonCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
@@ -634,7 +644,7 @@ export default function StudentHomeScreen() {
           <TouchableOpacity
             style={[styles.protocolCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
             onPress={() => setProtocolModalVisible(true)}
-            activeOpacity={0.86}
+            activeOpacity={0.8}
           >
             <View style={styles.protocolCardTop}>
               <View style={[styles.protocolIconContainer, { backgroundColor: theme.cardSecondary }]}>
@@ -688,6 +698,8 @@ export default function StudentHomeScreen() {
           </View>
         )}
 
+        </Enter>
+        <Enter index={5}>
         <WaterCard
           aguaBebida={aguaBebida}
           metaAgua={WATER_GOAL_ML}
@@ -695,6 +707,8 @@ export default function StudentHomeScreen() {
           onPress={() => router.push("/hydration" as never)}
         />
 
+        </Enter>
+        <Enter index={6}>
         <View style={[styles.trackingSection, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={styles.trackingHeader}>
             <View>
@@ -745,6 +759,7 @@ export default function StudentHomeScreen() {
             />
           </View>
         </View>
+        </Enter>
       </ScrollView>
 
       <AppMiniMenu
@@ -782,7 +797,7 @@ function TrackingCard({
     <TouchableOpacity
       style={[styles.trackingCard, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
       onPress={onPress}
-      activeOpacity={0.86}
+      activeOpacity={0.8}
     >
       <View style={[styles.trackingIconContainer, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
         <Ionicons name={icon} size={18} color={theme.primary} />

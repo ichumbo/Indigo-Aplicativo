@@ -226,7 +226,7 @@ function MenuItem({
     <TouchableOpacity
       style={styles.menuRow}
       onPress={onPress}
-      activeOpacity={0.65}
+      activeOpacity={0.8}
     >
       <View
         style={[

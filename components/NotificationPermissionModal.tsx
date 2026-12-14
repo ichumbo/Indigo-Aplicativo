@@ -112,7 +112,7 @@ export function NotificationPermissionModal({
               <TouchableOpacity
                 style={styles.primaryButton}
                 onPress={handlePrimaryAction}
-                activeOpacity={0.88}
+                activeOpacity={0.8}
               >
                 <Text style={styles.primaryButtonText}>
                   {isDenied
@@ -127,7 +127,7 @@ export function NotificationPermissionModal({
               <TouchableOpacity
                 style={styles.secondaryButton}
                 onPress={onClose}
-                activeOpacity={0.75}
+                activeOpacity={0.8}
               >
                 <Text style={[styles.secondaryButtonText, { color: theme.textMuted }]}>
                   {isDenied ? "Fechar" : "Agora não"}

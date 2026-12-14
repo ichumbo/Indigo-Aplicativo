@@ -167,7 +167,7 @@ export function TrainerStudentHubView({
         <TouchableOpacity
           style={[styles.backBtn, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
           onPress={onBack}
-          activeOpacity={0.75}
+          activeOpacity={0.8}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityLabel="Voltar"
         >
@@ -182,7 +182,7 @@ export function TrainerStudentHubView({
           style={[styles.headerActionButton, { backgroundColor: theme.primary, borderColor: theme.primary }]}
           onPress={handleSave}
           disabled={saving}
-          activeOpacity={0.85}
+          activeOpacity={0.8}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityLabel="Salvar"
         >
@@ -197,7 +197,7 @@ export function TrainerStudentHubView({
           <TouchableOpacity
             style={styles.avatarWrapper}
             onPress={handlePickAvatar}
-            activeOpacity={0.85}
+            activeOpacity={0.8}
             accessibilityLabel="Foto do aluno"
           >
             <View
@@ -413,7 +413,7 @@ export function TrainerStudentHubView({
       <TouchableOpacity
         style={[styles.loadsEvolutionButton, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
         onPress={onNavigateToLoads}
-        activeOpacity={0.85}
+        activeOpacity={0.8}
       >
         <View style={[styles.loadsIconContainer, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
           <Ionicons name="trending-up-outline" size={18} color={theme.primary} />
@@ -426,7 +426,7 @@ export function TrainerStudentHubView({
       <TouchableOpacity
         style={[styles.primaryAccessLinkBtn, { backgroundColor: theme.primary }]}
         onPress={onShareAccessLink}
-        activeOpacity={0.85}
+        activeOpacity={0.8}
       >
         <Ionicons name="share-social" size={18} color={theme.brand.onPrimary} />
         <Text style={[styles.primaryAccessLinkText, { color: theme.brand.onPrimary }]}>Link de Acesso</Text>
@@ -436,7 +436,7 @@ export function TrainerStudentHubView({
       <TouchableOpacity
         style={styles.deleteStudentBtn}
         onPress={onDeleteStudent}
-        activeOpacity={0.7}
+        activeOpacity={0.8}
       >
         <Ionicons name="trash-outline" size={16} color="#E53935" />
         <Text style={styles.deleteStudentText}>Excluir aluno</Text>

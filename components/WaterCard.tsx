@@ -101,7 +101,7 @@ export default function WaterCard({
         {/* GARRAFA INTELIGENTE MINIMALISTA COM FLUIDO ANIMADO */}
         <TouchableOpacity
           onPress={onPress}
-          activeOpacity={0.85}
+          activeOpacity={0.8}
           style={styles.bottleClickZone}
         >
           <ModernBottleVisualizer
@@ -278,7 +278,7 @@ export default function WaterCard({
                   <TouchableOpacity
                     style={styles.modalConfirmButton}
                     onPress={handleCustomSubmit}
-                    activeOpacity={0.84}
+                    activeOpacity={0.8}
                   >
                     <Text style={styles.modalConfirmButtonText}>Registrar</Text>
                   </TouchableOpacity>

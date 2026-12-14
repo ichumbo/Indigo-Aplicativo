@@ -352,7 +352,7 @@ export default function TrainingFeedbackScreen() {
                     key={star}
                     style={styles.starButton}
                     onPress={() => setRating(star)}
-                    activeOpacity={0.7}
+                    activeOpacity={0.8}
                     accessibilityRole="button"
                     accessibilityLabel={`Avaliar com ${star} estrelas`}
                   >
@@ -495,7 +495,7 @@ export default function TrainingFeedbackScreen() {
               style={[styles.primaryButton, loading && styles.disabledButton]}
               onPress={handleSubmit}
               disabled={loading}
-              activeOpacity={0.85}
+              activeOpacity={0.8}
             >
               {loading ? (
                 <ActivityIndicator color="#000" />

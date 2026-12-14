@@ -184,7 +184,7 @@ export function TrainerConconiProtocolModal({
             <TouchableOpacity
               style={styles.topRoundBtn}
               onPress={onClose}
-              activeOpacity={0.75}
+              activeOpacity={0.8}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityLabel="Voltar"
             >
@@ -201,7 +201,7 @@ export function TrainerConconiProtocolModal({
                 style={styles.topRoundBtn}
                 onPress={handleSharePdf}
                 disabled={sharingPdf}
-                activeOpacity={0.75}
+                activeOpacity={0.8}
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                 accessibilityLabel="Compartilhar PDF"
               >
@@ -211,7 +211,7 @@ export function TrainerConconiProtocolModal({
                 style={[styles.topRoundBtn, { backgroundColor: "#D90000", borderColor: "#D90000" }]}
                 onPress={handleSave}
                 disabled={saving}
-                activeOpacity={0.75}
+                activeOpacity={0.8}
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                 accessibilityLabel="Salvar"
               >
@@ -309,7 +309,7 @@ export function TrainerConconiProtocolModal({
                 params: { studentId: selectedStudentId },
               });
             }}
-            activeOpacity={0.82}
+            activeOpacity={0.8}
           >
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: 1 }}>
               <View
@@ -512,7 +512,7 @@ export function TrainerConconiProtocolModal({
                           <TouchableOpacity
                             style={styles.removeDayBtn}
                             onPress={() => handleRemoveDay(idx)}
-                            activeOpacity={0.7}
+                            activeOpacity={0.8}
                             hitSlop={8}
                           >
                             <Ionicons name="trash-outline" size={15} color="#ff5a5a" />
@@ -560,7 +560,7 @@ export function TrainerConconiProtocolModal({
               <TouchableOpacity
                 style={styles.sharePdfBanner}
                 onPress={handleSharePdf}
-                activeOpacity={0.85}
+                activeOpacity={0.8}
               >
                 <View style={styles.sharePdfIconBox}>
                   <Ionicons name="document-text-outline" size={22} color="#FFFFFF" />
@@ -778,7 +778,7 @@ export function TrainerConconiProtocolModal({
               <TouchableOpacity
                 style={[styles.sharePdfBanner, { marginTop: 20 }]}
                 onPress={handleSharePdf}
-                activeOpacity={0.85}
+                activeOpacity={0.8}
               >
                 <View style={styles.sharePdfIconBox}>
                   <Ionicons name="document-text-outline" size={22} color="#FFFFFF" />

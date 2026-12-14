@@ -909,7 +909,7 @@ export default function AssessmentDetailScreen() {
           <TouchableOpacity
             style={styles.primaryActionButton}
             onPress={handleExportPdf}
-            activeOpacity={0.85}
+            activeOpacity={0.8}
             disabled={exportingPdf}
           >
             {exportingPdf ? (
@@ -926,7 +926,7 @@ export default function AssessmentDetailScreen() {
             <TouchableOpacity
               style={styles.secondaryActionButton}
               onPress={() => router.push({ pathname: "/assessment-compare" as never, params: { id: assessment.id } })}
-              activeOpacity={0.85}
+              activeOpacity={0.8}
             >
               <Ionicons name="git-compare-outline" size={16} color="#D90000" />
               <Text style={styles.secondaryActionButtonText}>Comparar Histórico</Text>
@@ -936,7 +936,7 @@ export default function AssessmentDetailScreen() {
               <TouchableOpacity
                 style={styles.secondaryActionButton}
                 onPress={handleReopen}
-                activeOpacity={0.85}
+                activeOpacity={0.8}
               >
                 <Ionicons name="refresh" size={16} color="#FFFFFF" />
                 <Text style={styles.secondaryActionButtonText}>Reabrir Edição</Text>

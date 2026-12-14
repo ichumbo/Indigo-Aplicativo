@@ -246,7 +246,7 @@ export default function TrainerRankingEvolutionScreen() {
                 isThird && styles.studentCardThird,
               ]}
               onPress={() => handleOpenStudent(item)}
-              activeOpacity={0.75}
+              activeOpacity={0.8}
             >
               {/* POSIÇÃO ORDINAL COM BADGE ESTILIZADA */}
               <View

@@ -17,6 +17,7 @@ import {
 
 import { useCurrentSession } from "@/hooks/use-current-session";
 import { useResponsiveLayout } from "@/constants/responsive";
+import { space } from "@/constants/design";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
@@ -43,6 +44,7 @@ export default function SubscriptionScreen() {
   const { primaryColor } = useTrainerBranding();
   const brandColor = primaryColor || "#D90000";
   const layout = useResponsiveLayout();
+  const isNarrowScreen = layout.width < 360;
 
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
@@ -272,7 +274,7 @@ export default function SubscriptionScreen() {
         onBack={() => router.back()}
         actions={[
           {
-            label: "Restaurar",
+            ...(isNarrowScreen ? { icon: "refresh" as const } : { label: "Restaurar" }),
             onPress: handleRestore,
             disabled: actionLoading,
             accessibilityLabel: "Restaurar Compras",
@@ -457,13 +459,11 @@ export default function SubscriptionScreen() {
             </View>
 
             <View style={[styles.annualCard, { borderColor: brandColor }]}>
-              <View style={styles.cardHeaderRow}>
-                <View style={styles.planHeaderLeft}>
+              <View style={[styles.cardHeaderRow, isNarrowScreen && styles.cardHeaderRowStacked]}>
+                <View style={[styles.planHeaderLeft, isNarrowScreen && styles.planHeaderLeftStacked]}>
                   <Text
                     style={styles.planHeadline}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.82}
+                    numberOfLines={2}
                   >
                     {cleanAnnualTitle}
                   </Text>
@@ -472,7 +472,7 @@ export default function SubscriptionScreen() {
                   </Text>
                 </View>
 
-                <View style={styles.pricingStack}>
+                <View style={[styles.pricingStack, isNarrowScreen && styles.pricingStackStacked]}>
                   <View style={styles.priceRow}>
                     <Text style={styles.priceBig}>{annualMonthlyEquivalent}</Text>
                     <Text style={styles.pricePerMonth}>/mês</Text>
@@ -491,7 +491,7 @@ export default function SubscriptionScreen() {
                 style={[styles.primaryActionButton, { backgroundColor: brandColor }]}
                 onPress={() => handlePurchase(annualProduct.productId, "Anual")}
                 disabled={actionLoading}
-                activeOpacity={0.85}
+                activeOpacity={0.8}
               >
                 {actionLoading ? (
                   <ActivityIndicator color="#FFFFFF" size="small" />
@@ -509,20 +509,18 @@ export default function SubscriptionScreen() {
               PLANO MENSAL
           ================================================================ */}
           <View style={styles.monthlyCard}>
-            <View style={styles.cardHeaderRow}>
-              <View style={styles.planHeaderLeft}>
+            <View style={[styles.cardHeaderRow, isNarrowScreen && styles.cardHeaderRowStacked]}>
+              <View style={[styles.planHeaderLeft, isNarrowScreen && styles.planHeaderLeftStacked]}>
                 <Text
                   style={styles.planHeadline}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.82}
+                  numberOfLines={2}
                 >
                   {cleanMonthlyTitle}
                 </Text>
                 <Text style={styles.planSubTagMuted}>Flexibilidade total</Text>
               </View>
 
-              <View style={styles.pricingStack}>
+              <View style={[styles.pricingStack, isNarrowScreen && styles.pricingStackStacked]}>
                 <View style={styles.priceRow}>
                   <Text style={styles.priceBig}>{monthlyFormattedPrice}</Text>
                   <Text style={styles.pricePerMonth}>/mês</Text>
@@ -541,7 +539,7 @@ export default function SubscriptionScreen() {
               style={styles.secondaryActionButton}
               onPress={() => handlePurchase(monthlyProduct.productId, "Mensal")}
               disabled={actionLoading}
-              activeOpacity={0.85}
+              activeOpacity={0.8}
             >
               <Text style={styles.secondaryActionButtonText}>Assinar Plano Mensal</Text>
             </TouchableOpacity>
@@ -857,6 +855,17 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
     marginBottom: 12,
+  },
+  cardHeaderRowStacked: {
+    flexDirection: "column",
+    gap: space.sm,
+  },
+  planHeaderLeftStacked: {
+    flex: 0,
+    paddingRight: 0,
+  },
+  pricingStackStacked: {
+    alignItems: "flex-start",
   },
   planHeaderLeft: {
     flex: 1,

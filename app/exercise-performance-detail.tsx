@@ -570,7 +570,7 @@ export default function ExercisePerformanceDetailScreen() {
                   key={point.id || index}
                   style={[styles.tableRow, { borderBottomColor: theme.divider }, isSelected && [styles.tableRowActive, { backgroundColor: theme.cardSecondary }]]}
                   onPress={() => setSelectedPointId(point.id)}
-                  activeOpacity={0.7}
+                  activeOpacity={0.8}
                 >
                   <View style={styles.tableDateCol}>
                     <Text style={[styles.tableDateText, { color: theme.textSecondary }, isSelected && { color: theme.text, fontWeight: "700" }]}>
@@ -928,7 +928,7 @@ function CorrectionModal({
             style={styles.primaryWideButton}
             onPress={onSave}
             disabled={saving}
-            activeOpacity={0.85}
+            activeOpacity={0.8}
           >
             {saving ? (
               <ActivityIndicator color="#fff" />

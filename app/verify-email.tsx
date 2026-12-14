@@ -99,7 +99,7 @@ export default function VerifyEmailScreen() {
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => router.replace("/login")}
-          activeOpacity={0.7}
+          activeOpacity={0.8}
         >
           <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
           <Text style={styles.backButtonText}>Voltar</Text>

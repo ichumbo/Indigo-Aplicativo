@@ -261,7 +261,7 @@ export function TrainerBrandingModal({
                 style={styles.closeButton}
                 onPress={onClose}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                activeOpacity={0.7}
+                activeOpacity={0.8}
                 accessibilityLabel="Fechar"
               >
                 <Ionicons name="close" size={18} color="#A1A1AA" />
@@ -647,7 +647,7 @@ export function TrainerBrandingModal({
                     <TouchableOpacity
                       style={styles.avatarWrapper}
                       onPress={handlePickAvatarFromGallery}
-                      activeOpacity={0.85}
+                      activeOpacity={0.8}
                     >
                       <Image
                         source={{
@@ -791,7 +791,7 @@ export function TrainerBrandingModal({
                 style={[styles.saveButton, { backgroundColor: primaryColor }, saving && { opacity: 0.6 }]}
                 onPress={handleSave}
                 disabled={saving}
-                activeOpacity={0.85}
+                activeOpacity={0.8}
               >
                 {saving ? (
                   <ActivityIndicator size="small" color={brandTokens.brandOnPrimary} />

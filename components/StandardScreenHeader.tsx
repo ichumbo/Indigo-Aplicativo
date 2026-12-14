@@ -1,4 +1,5 @@
 import React from "react";
+import { tapHaptic } from "@/components/ui/haptics";
 import {
   Platform,
   StyleProp,
@@ -67,6 +68,7 @@ export function StandardScreenHeader({
   const safeTopPadding = Math.max(12, insets.top + (Platform.OS === "ios" ? 8 : 10));
 
   const handleBack = () => {
+    tapHaptic();
     if (onBack) {
       onBack();
     } else {
@@ -103,7 +105,7 @@ export function StandardScreenHeader({
               ]}
               onPress={act.onPress}
               disabled={act.disabled}
-              activeOpacity={0.75}
+              activeOpacity={0.8}
               hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
               accessibilityLabel={act.accessibilityLabel || act.label}
             >
@@ -151,7 +153,7 @@ export function StandardScreenHeader({
                 { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder },
               ]}
               onPress={handleBack}
-              activeOpacity={0.75}
+              activeOpacity={0.8}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityLabel={backAccessibilityLabel}
             >
@@ -198,7 +200,7 @@ export function StandardScreenHeader({
               { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder },
             ]}
             onPress={handleBack}
-            activeOpacity={0.75}
+            activeOpacity={0.8}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityLabel={backAccessibilityLabel}
           >

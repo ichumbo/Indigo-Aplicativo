@@ -234,7 +234,7 @@ export default function AssessmentCompareScreen() {
                     params: { studentId: first.studentId, type: "periodica" },
                   })
                 }
-                activeOpacity={0.85}
+                activeOpacity={0.8}
               >
                 <Ionicons name="add" size={16} color="#FFFFFF" />
                 <Text style={styles.baselineActionPrimaryText}>Criar Nova Reavaliação</Text>
@@ -243,7 +243,7 @@ export default function AssessmentCompareScreen() {
               <TouchableOpacity
                 style={styles.baselineActionSecondary}
                 onPress={() => setDemoMode(true)}
-                activeOpacity={0.85}
+                activeOpacity={0.8}
               >
                 <Ionicons name="sparkles-outline" size={15} color="#D90000" />
                 <Text style={styles.baselineActionSecondaryText}>Simular Evolução</Text>

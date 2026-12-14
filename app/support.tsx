@@ -247,7 +247,7 @@ export default function SupportScreen() {
                 style={[styles.submitBtn, loading && { opacity: 0.6 }]}
                 onPress={handleSubmitTicket}
                 disabled={loading}
-                activeOpacity={0.88}
+                activeOpacity={0.8}
               >
                 {loading ? (
                   <ActivityIndicator color="#FFFFFF" size="small" />

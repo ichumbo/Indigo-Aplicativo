@@ -26,9 +26,11 @@ import {
 } from "react-native";
 
 import { useResponsiveLayout } from "@/constants/responsive";
+import { space } from "@/constants/design";
 import { useCurrentSession } from "@/hooks/use-current-session";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { TrainerBrandingModal } from "@/components/trainer-branding-modal";
+import { Enter } from "@/components/ui/enter";
 import { shareStudentWorkoutAsPdf } from "@/services/workout-pdf-service";
 import {
   getSubscriptionForUser,
@@ -1163,7 +1165,7 @@ export default function ProfileScreen() {
           <TouchableOpacity
             style={[styles.backToTrainerProfileButton, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
             onPress={() => router.replace("/profile" as never)}
-            activeOpacity={0.84}
+            activeOpacity={0.8}
           >
             <Ionicons name="chevron-back" size={18} color="#D90000" />
             <Text style={styles.backToTrainerProfileText}>
@@ -1322,7 +1324,7 @@ export default function ProfileScreen() {
                     alert.tone === "danger" && styles.alertRowDanger,
                   ]}
                   onPress={() => setSelectedAlert(alert)}
-                  activeOpacity={0.78}
+                  activeOpacity={0.8}
                 >
                   <View
                     style={[
@@ -1470,7 +1472,7 @@ export default function ProfileScreen() {
             <TouchableOpacity
               style={styles.evolutionCargasFullButton}
               onPress={() => navigateTo("/exercise-performance")}
-              activeOpacity={0.85}
+              activeOpacity={0.8}
             >
               <View style={styles.evolutionCargasIconBox}>
                 <Ionicons name="trending-up" size={22} color="#fff" />
@@ -1985,7 +1987,7 @@ function TrainerAccountProfile({
           <TouchableOpacity
             style={[styles.trainerIdentityAvatarFrame, { borderColor: brandColor }]}
             onPress={() => setBrandingModalVisible(true)}
-            activeOpacity={0.84}
+            activeOpacity={0.8}
           >
             {trainerAvatar ? (
               <Image
@@ -2089,7 +2091,7 @@ function TrainerAccountProfile({
                       key={shortcut.id}
                       style={styles.trainerShortcutItem}
                       onPress={() => router.push(shortcut.route as never)}
-                      activeOpacity={0.84}
+                      activeOpacity={0.8}
                     >
                       <View style={styles.trainerShortcutCircle}>
                         <Ionicons
@@ -2140,7 +2142,8 @@ function TrainerAccountProfile({
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.trainerFilterRail}
+              style={{ marginHorizontal: -layout.horizontalPadding }}
+              contentContainerStyle={[styles.trainerFilterRail, { paddingHorizontal: layout.horizontalPadding }]}
             >
               {filterOptions.map((filter) => {
                 const active = activeFilter === filter;
@@ -2275,7 +2278,7 @@ function TrainerAccountProfile({
               <TouchableOpacity
                 style={[styles.trainerAddStudentButton, { backgroundColor: brandColor }]}
                 onPress={openNewStudentModal}
-                activeOpacity={0.86}
+                activeOpacity={0.8}
               >
                 <Ionicons name="person-add-outline" size={17} color="#fff" />
                 <Text style={styles.trainerAddStudentText} numberOfLines={1}>
@@ -2304,9 +2307,9 @@ function TrainerAccountProfile({
             ) : null}
 
             {filteredStudents.length ? (
-              filteredStudents.map((student) => (
+              filteredStudents.map((student, i) => (
+                <Enter key={student.id} index={i}>
                 <TrainerStudentListItem
-                  key={student.id}
                   dashboard={dashboard}
                   student={student}
                   brandColor={brandColor}
@@ -2321,6 +2324,7 @@ function TrainerAccountProfile({
                     )
                   }
                 />
+                </Enter>
               ))
             ) : (
               <View style={styles.trainerProfileStateCard}>
@@ -2570,7 +2574,7 @@ function TrainerStudentListItem({
     <TouchableOpacity
       style={styles.trainerStudentRow}
       onPress={onOpen}
-      activeOpacity={0.86}
+      activeOpacity={0.8}
     >
       <View style={styles.trainerStudentHeader}>
         <View style={[styles.trainerStudentAvatarFrame, { backgroundColor: `${brandColor}1F`, borderColor: `${brandColor}73` }]}>
@@ -6129,9 +6133,8 @@ const styles = createThemedStyleSheet(StyleSheet.create({
     fontWeight: "800",
   },
   trainerFilterRail: {
-    gap: 8,
+    gap: space.sm,
     paddingBottom: 14,
-    paddingRight: 20,
   },
   trainerFilterChip: {
     height: 34,
@@ -7053,7 +7056,7 @@ function StudentCreatedCredentialsModal({
             style={styles.credentialsCloseBtn}
             onPress={onClose}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            activeOpacity={0.7}
+            activeOpacity={0.8}
           >
             <Ionicons name="close" size={16} color="#A1A1AA" />
           </TouchableOpacity>
@@ -7093,7 +7096,7 @@ function StudentCreatedCredentialsModal({
           <TouchableOpacity
             style={styles.whatsAppShareBtn}
             onPress={handleShareWhatsApp}
-            activeOpacity={0.85}
+            activeOpacity={0.8}
           >
             <Ionicons name="logo-whatsapp" size={18} color="#FFFFFF" />
             <Text style={styles.whatsAppShareBtnText}>Enviar Dados via WhatsApp</Text>

@@ -1156,7 +1156,7 @@ export function TrainerWorkoutEditor({
                                 setReplacingExerciseTarget(comboEx);
                                 setShowCatalogModal(true);
                               }}
-                              activeOpacity={0.7}
+                              activeOpacity={0.8}
                               hitSlop={8}
                               accessibilityLabel={`Substituir exercício ${comboEx.name}`}
                             >
@@ -1165,7 +1165,7 @@ export function TrainerWorkoutEditor({
                             <TouchableOpacity
                               style={styles.combinedRowTrashBtn}
                               onPress={() => deleteSingleExercise(comboEx.id, comboEx.name)}
-                              activeOpacity={0.7}
+                              activeOpacity={0.8}
                               hitSlop={8}
                             >
                               <Ionicons name="trash-outline" size={15} color="#ff5a5a" />
@@ -1267,7 +1267,7 @@ export function TrainerWorkoutEditor({
                   setShowCatalogModal(true);
                 }}
                 hitSlop={8}
-                activeOpacity={0.7}
+                activeOpacity={0.8}
                 accessibilityLabel={`Substituir exercício ${ex.name}`}
               >
                 <Ionicons name="swap-horizontal" size={17} color="#FF4D4D" />
@@ -1276,7 +1276,7 @@ export function TrainerWorkoutEditor({
                 style={styles.exerciseTrashBtn}
                 onPress={() => deleteSingleExercise(ex.id, ex.name)}
                 hitSlop={8}
-                activeOpacity={0.7}
+                activeOpacity={0.8}
               >
                 <Ionicons name="trash-outline" size={17} color="#ff5a5a" />
               </TouchableOpacity>
@@ -1304,7 +1304,7 @@ export function TrainerWorkoutEditor({
           <TouchableOpacity
             style={[styles.topRoundBtn, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
             onPress={onClose}
-            activeOpacity={0.75}
+            activeOpacity={0.8}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityLabel="Voltar"
           >
@@ -1317,7 +1317,7 @@ export function TrainerWorkoutEditor({
             <TouchableOpacity
               style={[styles.topRoundBtn, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
               onPress={handleExportPdf}
-              activeOpacity={0.75}
+              activeOpacity={0.8}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               accessibilityLabel="Exportar PDF"
             >
@@ -1327,7 +1327,7 @@ export function TrainerWorkoutEditor({
               <TouchableOpacity
                 style={[styles.topRoundBtn, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
                 onPress={onDuplicate}
-                activeOpacity={0.75}
+                activeOpacity={0.8}
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                 accessibilityLabel="Duplicar"
               >
@@ -1337,7 +1337,7 @@ export function TrainerWorkoutEditor({
             <TouchableOpacity
               style={[styles.topRoundBtn, { backgroundColor: brandColor, borderColor: brandColor }]}
               onPress={handleGlobalSave}
-              activeOpacity={0.75}
+              activeOpacity={0.8}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               accessibilityLabel="Salvar Treino"
             >
@@ -1364,7 +1364,7 @@ export function TrainerWorkoutEditor({
             </Text>
           </View>
 
-          <TouchableOpacity style={styles.heroSaveBtn} onPress={handleGlobalSave} activeOpacity={0.85}>
+          <TouchableOpacity style={styles.heroSaveBtn} onPress={handleGlobalSave} activeOpacity={0.8}>
             <Ionicons name="checkmark" size={16} color="#FFFFFF" />
             <Text style={styles.heroSaveBtnText}>Salvar</Text>
           </TouchableOpacity>
@@ -1490,7 +1490,7 @@ export function TrainerWorkoutEditor({
                 <TouchableOpacity
                   style={styles.combineActionBtn}
                   onPress={applyCombination}
-                  activeOpacity={0.85}
+                  activeOpacity={0.8}
                 >
                   <Ionicons name="link" size={13} color="#fff" />
                   <Text style={styles.combineActionBtnText}>Combinar</Text>
@@ -1499,7 +1499,7 @@ export function TrainerWorkoutEditor({
                 <TouchableOpacity
                   style={styles.deleteSelectedActionBtn}
                   onPress={deleteSelectedExercises}
-                  activeOpacity={0.85}
+                  activeOpacity={0.8}
                 >
                   <Ionicons name="trash" size={13} color="#fff" />
                   <Text style={styles.deleteSelectedActionBtnText}>Excluir</Text>
@@ -1511,7 +1511,7 @@ export function TrainerWorkoutEditor({
                     setSelectedForCombine({});
                     setIsCombinationMode(false);
                   }}
-                  activeOpacity={0.85}
+                  activeOpacity={0.8}
                 >
                   <Ionicons name="close" size={14} color="#fff" />
                 </TouchableOpacity>
@@ -1550,7 +1550,7 @@ export function TrainerWorkoutEditor({
                 setReplacingExerciseTarget(null);
                 setShowCatalogModal(true);
               }}
-              activeOpacity={0.85}
+              activeOpacity={0.8}
             >
               <Ionicons name="add" size={18} color="#FFFFFF" />
               <Text style={styles.actionAddPrimaryBtnText}>Adicionar</Text>
@@ -1583,7 +1583,7 @@ export function TrainerWorkoutEditor({
                     setReplacingExerciseTarget(null);
                     setShowCatalogModal(true);
                   }}
-                  activeOpacity={0.85}
+                  activeOpacity={0.8}
                 >
                   <Ionicons name="add" size={18} color="#FFFFFF" />
                   <Text style={styles.emptyWorkoutAddBtnText}>Adicionar Exercício</Text>
@@ -1626,7 +1626,7 @@ export function TrainerWorkoutEditor({
                 <TouchableOpacity
                   style={styles.coverPreviewCard}
                   onPress={handlePickCoverImage}
-                  activeOpacity={0.85}
+                  activeOpacity={0.8}
                 >
                   <Image source={{ uri: info.coverUrl }} style={styles.coverPreviewImage} />
                   <View style={styles.coverOverlayGradient}>
@@ -1798,7 +1798,7 @@ export function TrainerWorkoutEditor({
             <TouchableOpacity
               style={styles.pdfShareBanner}
               onPress={handleExportPdf}
-              activeOpacity={0.85}
+              activeOpacity={0.8}
             >
               <View style={styles.pdfShareIconBox}>
                 <Ionicons name="document-text" size={20} color="#fff" />
@@ -1983,7 +1983,7 @@ export function TrainerWorkoutEditor({
               </Text>
             </View>
 
-            <TouchableOpacity style={styles.studentStartBtn} activeOpacity={0.85}>
+            <TouchableOpacity style={styles.studentStartBtn} activeOpacity={0.8}>
               <Text style={styles.studentStartBtnText}>Começar Sessão</Text>
             </TouchableOpacity>
 
@@ -2003,7 +2003,7 @@ export function TrainerWorkoutEditor({
             <TouchableOpacity
               style={styles.pdfShareBanner}
               onPress={handleExportPdf}
-              activeOpacity={0.85}
+              activeOpacity={0.8}
             >
               <View style={styles.pdfShareIconBox}>
                 <Ionicons name="document-text" size={20} color="#fff" />
@@ -2175,7 +2175,7 @@ export function TrainerWorkoutEditor({
                 <TouchableOpacity
                   style={styles.topRoundBtn}
                   onPress={() => setShowExerciseForm(false)}
-                  activeOpacity={0.75}
+                  activeOpacity={0.8}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
                   <Ionicons name="chevron-back" size={20} color="#FFFFFF" />
@@ -2187,7 +2187,7 @@ export function TrainerWorkoutEditor({
                   <TouchableOpacity
                     style={styles.topRoundBtn}
                     onPress={() => deleteSingleExercise(editingExercise.id, editingExercise.name)}
-                    activeOpacity={0.75}
+                    activeOpacity={0.8}
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   >
                     <Ionicons name="trash-outline" size={18} color="#FF4D4D" />
@@ -2196,7 +2196,7 @@ export function TrainerWorkoutEditor({
                   <TouchableOpacity
                     style={[styles.topRoundBtn, { backgroundColor: "#D90000", borderColor: "#D90000" }]}
                     onPress={saveEditingExercise}
-                    activeOpacity={0.75}
+                    activeOpacity={0.8}
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   >
                     <Ionicons name="checkmark-sharp" size={20} color="#FFFFFF" />
@@ -2241,7 +2241,7 @@ export function TrainerWorkoutEditor({
                     setShowCatalogModal(true);
                   }}
                   style={styles.swapExercisePillBtn}
-                  activeOpacity={0.78}
+                  activeOpacity={0.8}
                   hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
                   accessibilityLabel="Substituir exercício pelo catálogo mantendo séries"
                 >
@@ -2255,7 +2255,7 @@ export function TrainerWorkoutEditor({
                 <TouchableOpacity
                   style={styles.videoBannerCard}
                   onPress={() => openVideo(editingExercise.videoUrl)}
-                  activeOpacity={0.85}
+                  activeOpacity={0.8}
                 >
                   <Image
                     source={{
@@ -2408,7 +2408,7 @@ export function TrainerWorkoutEditor({
                   setReplacingExerciseTarget(editingExercise);
                   setShowCatalogModal(true);
                 }}
-                activeOpacity={0.85}
+                activeOpacity={0.8}
               >
                 <Ionicons name="swap-horizontal" size={18} color="#FF4D4D" />
                 <Text style={styles.swapExerciseFooterBtnText}>Substituir por Outro Exercício</Text>
@@ -2418,7 +2418,7 @@ export function TrainerWorkoutEditor({
               <TouchableOpacity
                 style={styles.deleteExerciseFooterBtn}
                 onPress={() => deleteSingleExercise(editingExercise.id, editingExercise.name)}
-                activeOpacity={0.85}
+                activeOpacity={0.8}
               >
                 <Ionicons name="trash-outline" size={18} color="#ff5a5a" />
                 <Text style={styles.deleteExerciseFooterBtnText}>Excluir este Exercício do Treino</Text>
@@ -2666,7 +2666,7 @@ export function TrainerWorkoutEditor({
                   setShowCatalogModal(false);
                   setReplacingExerciseTarget(null);
                 }}
-                activeOpacity={0.75}
+                activeOpacity={0.8}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
                 <Ionicons name="chevron-back" size={20} color="#FFFFFF" />
@@ -2683,7 +2683,7 @@ export function TrainerWorkoutEditor({
                     catalogMultiSelect && { backgroundColor: "#D90000", borderColor: "#D90000" },
                   ]}
                   onPress={() => setCatalogMultiSelect((v) => !v)}
-                  activeOpacity={0.75}
+                  activeOpacity={0.8}
                   hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                 >
                   <Ionicons
@@ -2825,7 +2825,7 @@ export function TrainerWorkoutEditor({
               <TouchableOpacity
                 style={styles.createCustomExerciseBtn}
                 onPress={() => openNewExerciseEditor()}
-                activeOpacity={0.85}
+                activeOpacity={0.8}
               >
                 <Ionicons name="add-circle-outline" size={20} color="#D90000" />
                 <Text style={styles.createCustomExerciseText}>
@@ -2941,7 +2941,7 @@ export function TrainerWorkoutEditor({
                 ]}
                 onPress={confirmCatalogSelection}
                 disabled={catalogSelectedCount === 0}
-                activeOpacity={0.85}
+                activeOpacity={0.8}
               >
                 <Text style={styles.catalogConfirmBtnText}>Confirmar</Text>
               </TouchableOpacity>

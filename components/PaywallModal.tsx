@@ -200,7 +200,7 @@ export function PaywallModal({
             <TouchableOpacity
               style={[styles.closeBtn, { backgroundColor: theme.cardSecondary }]}
               onPress={onClose}
-              activeOpacity={0.7}
+              activeOpacity={0.8}
               hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}
             >
               <Ionicons name="close" size={20} color={theme.text} />
@@ -230,7 +230,7 @@ export function PaywallModal({
                 selectedProductId === "personal_pro_annual" && styles.planOptionCardSelected,
               ]}
               onPress={() => setSelectedProductId("personal_pro_annual")}
-              activeOpacity={0.85}
+              activeOpacity={0.8}
             >
               <View style={styles.bestChoiceBadge}>
                 <Text style={styles.bestChoiceBadgeText}>Melhor escolha</Text>
@@ -273,7 +273,7 @@ export function PaywallModal({
                 selectedProductId === "personal_pro_monthly" && styles.planOptionCardSelected,
               ]}
               onPress={() => setSelectedProductId("personal_pro_monthly")}
-              activeOpacity={0.85}
+              activeOpacity={0.8}
             >
               <View style={styles.planCardTop}>
                 <View style={styles.radioRow}>
@@ -317,7 +317,7 @@ export function PaywallModal({
                 style={[styles.primaryButton, loading && styles.buttonDisabled]}
                 onPress={handleSubscribe}
                 disabled={loading || restoring}
-                activeOpacity={0.85}
+                activeOpacity={0.8}
               >
                 {loading ? (
                   <ActivityIndicator color="#FFFFFF" />
@@ -338,7 +338,7 @@ export function PaywallModal({
                   setTimeout(() => router.push("/subscription"), 150);
                 }}
                 disabled={loading || restoring}
-                activeOpacity={0.85}
+                activeOpacity={0.8}
               >
                 <Text style={[styles.secondaryButtonText, { color: theme.text }]}>Ver detalhes dos planos</Text>
               </TouchableOpacity>
