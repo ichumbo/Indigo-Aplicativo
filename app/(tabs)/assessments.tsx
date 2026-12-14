@@ -28,6 +28,8 @@ import { exportAssessmentToPdf } from "@/services/assessment-pdf-service";
 import { useResponsiveLayout } from "@/constants/responsive";
 import { useCurrentSession } from "@/hooks/use-current-session";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { SkeletonScreen } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 import { createThemedStyleSheet } from "@/services/theme-store";
 
 type FilterTab = "all" | "completed" | "draft";
@@ -328,10 +330,7 @@ export default function AssessmentsScreen() {
 
   if (loadingSession || (loading && !refreshing)) {
     return (
-      <View style={styles.centerState}>
-        <ActivityIndicator size="large" color={theme.brand.primary} />
-        <Text style={styles.centerText}>Carregando avaliações...</Text>
-      </View>
+      <SkeletonScreen variant="list" />
     );
   }
 
@@ -513,25 +512,17 @@ export default function AssessmentsScreen() {
         </View>
       }
       ListEmptyComponent={
-        <View style={styles.emptyCard}>
-          <View style={styles.emptyIconCircle}>
-            <Ionicons name="clipboard-outline" size={32} color={theme.brand.primary} />
-          </View>
-          <Text style={styles.emptyTitle}>
-            {searchQuery ? "Nenhum resultado encontrado" : "Nenhuma avaliação cadastrada"}
-          </Text>
-          <Text style={styles.emptyText}>
-            {searchQuery
+        <EmptyState
+          icon="clipboard-outline"
+          title={searchQuery ? "Nenhum resultado encontrado" : "Nenhuma avaliação cadastrada"}
+          text={
+            searchQuery
               ? `Nenhuma avaliação corresponde ao termo "${searchQuery}".`
-              : "Inicie uma avaliação física para registrar antropometria, fotos posturais e laudos comparativos."}
-          </Text>
-          {!searchQuery && (
-            <TouchableOpacity style={styles.emptyActionButton} onPress={handleCreate} activeOpacity={0.8}>
-              <Ionicons name="add" size={16} color="#FFFFFF" />
-              <Text style={styles.emptyActionButtonText}>Criar Primeira Avaliação</Text>
-            </TouchableOpacity>
-          )}
-        </View>
+              : "Inicie uma avaliação física para registrar antropometria, fotos posturais e laudos comparativos."
+          }
+          action={searchQuery ? undefined : { label: "Criar primeira avaliação", icon: "add", onPress: handleCreate }}
+          style={styles.emptyCard}
+        />
       }
     />
   );

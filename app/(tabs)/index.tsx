@@ -21,6 +21,8 @@ import {
 
 import { useResponsiveLayout } from "@/constants/responsive";
 import { PressableScale } from "@/components/ui/pressable-scale";
+import { SkeletonScreen } from "@/components/ui/skeleton";
+import { EmptyState, type EmptyStateAction } from "@/components/ui/empty-state";
 import { radius as dsRadius, space as dsSpace, type as dsType } from "@/constants/design";
 import { useCurrentSession } from "@/hooks/use-current-session";
 import { useAppTheme } from "@/hooks/use-app-theme";
@@ -780,7 +782,23 @@ export default function HomeScreen() {
             onMenu={() => setSelectedStudent(item)}
           />
         )}
-        ListEmptyComponent={<EmptyCard icon="search-outline" title="Nenhum aluno encontrado" detail="Revise a busca ou limpe os filtros aplicados." />}
+        ListEmptyComponent={
+          dashboard.students.length === 0 ? (
+            <EmptyCard
+              icon="people-outline"
+              title="Nenhum aluno ainda"
+              detail="Envie seu link de cadastro para o primeiro aluno entrar no app."
+              action={{ label: "Convidar aluno", icon: "person-add-outline", onPress: () => router.push("/trainer-registration-link" as never) }}
+            />
+          ) : (
+            <EmptyCard
+              icon="search-outline"
+              title="Nenhum aluno encontrado"
+              detail="Revise a busca ou limpe os filtros aplicados."
+              action={{ label: "Limpar filtros", icon: "refresh-outline", onPress: clearFilters }}
+            />
+          )
+        }
         ListFooterComponent={
           filteredStudents.length > visibleStudents.length ? (
             <TouchableOpacity
@@ -1568,14 +1586,26 @@ function MiniBadge({ label, danger }: { label: string; danger?: boolean }) {
   );
 }
 
-function EmptyCard({ icon, title, detail }: { icon: keyof typeof Ionicons.glyphMap; title: string; detail: string }) {
+function EmptyCard({
+  icon,
+  title,
+  detail,
+  action,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  detail: string;
+  action?: EmptyStateAction;
+}) {
   const { theme } = useAppTheme();
   return (
-    <View style={[styles.emptyCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-      <Ionicons name={icon} size={26} color={theme.primary} />
-      <Text style={[styles.emptyTitle, { color: theme.text }]}>{title}</Text>
-      <Text style={[styles.emptyDetail, { color: theme.textSecondary }]}>{detail}</Text>
-    </View>
+    <EmptyState
+      icon={icon}
+      title={title}
+      text={detail}
+      action={action}
+      style={[styles.emptyCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+    />
   );
 }
 
@@ -2098,13 +2128,7 @@ function ActionRow({
 }
 
 function HomeLoading() {
-  const { theme } = useAppTheme();
-  return (
-    <View style={styles.centerState}>
-      <ActivityIndicator color={theme.primary} />
-      <Text style={styles.centerText}>Carregando central do treinador...</Text>
-    </View>
-  );
+  return <SkeletonScreen />;
 }
 
 function priorityStyle(priority: TrainerHomePending["priority"], brandColor?: string) {
@@ -2428,7 +2452,7 @@ const styles = StyleSheet.create({
   },
   summaryEmpty: {
     minHeight: 132,
-    borderRadius: 14,
+    borderRadius: dsRadius.lg,
     borderWidth: 1,
     borderColor: "#242428",
     backgroundColor: "#141416",
@@ -2588,7 +2612,7 @@ const styles = StyleSheet.create({
   },
   pendingUrgentStrip: {
     minHeight: 32,
-    borderRadius: 10,
+    borderRadius: dsRadius.md,
     backgroundColor: "rgba(217, 0, 0, 0.08)",
     borderWidth: 1,
     borderColor: "rgba(217, 0, 0, 0.2)",
@@ -2609,7 +2633,7 @@ const styles = StyleSheet.create({
   },
   pendingCard: {
     backgroundColor: "#161618",
-    borderRadius: 14,
+    borderRadius: dsRadius.lg,
     borderWidth: 1,
     borderColor: "#242428",
     padding: 12,
@@ -2772,7 +2796,7 @@ const styles = StyleSheet.create({
   },
   pendingEmptyState: {
     minHeight: 118,
-    borderRadius: 14,
+    borderRadius: dsRadius.lg,
     backgroundColor: "#141416",
     borderWidth: 1,
     borderColor: "#242428",
@@ -2797,7 +2821,7 @@ const styles = StyleSheet.create({
   },
   pendingMoreRow: {
     minHeight: 36,
-    borderRadius: 10,
+    borderRadius: dsRadius.md,
     backgroundColor: "#161618",
     borderWidth: 1,
     borderColor: "#242428",
@@ -2841,7 +2865,7 @@ const styles = StyleSheet.create({
     width: "48.5%",
     minHeight: 116,
     backgroundColor: "#1c1c1c",
-    borderRadius: 14,
+    borderRadius: dsRadius.lg,
     borderWidth: 1,
     borderColor: "#2a2a2a",
     padding: 13,
@@ -2849,7 +2873,7 @@ const styles = StyleSheet.create({
   shortcutIcon: {
     width: 34,
     height: 34,
-    borderRadius: 10,
+    borderRadius: dsRadius.md,
     backgroundColor: "rgba(217, 0, 0, 0.1)",
     alignItems: "center",
     justifyContent: "center",
@@ -2928,7 +2952,7 @@ const styles = StyleSheet.create({
   },
   studentCard: {
     backgroundColor: "#161616",
-    borderRadius: 14,
+    borderRadius: dsRadius.lg,
     borderWidth: 1,
     borderColor: "#282828",
     padding: 13,
@@ -3076,7 +3100,7 @@ const styles = StyleSheet.create({
   metricTile: {
     width: "48.5%",
     backgroundColor: "#1c1c1c",
-    borderRadius: 10,
+    borderRadius: dsRadius.md,
     borderWidth: 1,
     borderColor: "#2a2a2a",
     padding: 10,
@@ -3103,7 +3127,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     backgroundColor: "#1c1c1c",
-    borderRadius: 10,
+    borderRadius: dsRadius.md,
     borderWidth: 1,
     borderColor: "#2a2a2a",
     padding: 10,
@@ -3130,7 +3154,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
     backgroundColor: "#202020",
-    borderRadius: 10,
+    borderRadius: dsRadius.md,
     borderWidth: 1,
     borderColor: "#2e2e2e",
     paddingVertical: 10,
@@ -3179,25 +3203,10 @@ const styles = StyleSheet.create({
   },
   emptyCard: {
     backgroundColor: "#1c1c1c",
-    borderRadius: 14,
+    borderRadius: dsRadius.lg,
     borderWidth: 1,
     borderColor: "#2a2a2a",
-    alignItems: "center",
-    padding: 18,
-    marginBottom: 12,
-  },
-  emptyTitle: {
-    color: "#fff",
-    fontSize: 15,
-    fontWeight: "900",
-    marginTop: 8,
-  },
-  emptyDetail: {
-    color: "#999",
-    fontSize: 12,
-    textAlign: "center",
-    lineHeight: 17,
-    marginTop: 4,
+    marginBottom: dsSpace.md,
   },
   modalOverlay: {
     flex: 1,
@@ -3256,7 +3265,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   filterChip: {
-    borderRadius: 10,
+    borderRadius: dsRadius.md,
     borderWidth: 1,
     borderColor: "#333",
     backgroundColor: "#242424",
@@ -3327,7 +3336,7 @@ const styles = StyleSheet.create({
   indicatorEditIcon: {
     width: 34,
     height: 34,
-    borderRadius: 10,
+    borderRadius: dsRadius.md,
     backgroundColor: "rgba(217, 0, 0, 0.1)",
     alignItems: "center",
     justifyContent: "center",
@@ -3411,7 +3420,7 @@ const styles = StyleSheet.create({
   agendaIcon: {
     width: 34,
     height: 34,
-    borderRadius: 10,
+    borderRadius: dsRadius.md,
     backgroundColor: "rgba(217, 0, 0, 0.1)",
     alignItems: "center",
     justifyContent: "center",
@@ -3445,7 +3454,7 @@ const styles = StyleSheet.create({
   actionIcon: {
     width: 34,
     height: 34,
-    borderRadius: 10,
+    borderRadius: dsRadius.md,
     backgroundColor: "rgba(217, 0, 0, 0.1)",
     alignItems: "center",
     justifyContent: "center",
@@ -3639,7 +3648,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     minHeight: 92,
-    borderRadius: 14,
+    borderRadius: dsRadius.lg,
     borderWidth: 1,
     padding: 12,
     justifyContent: "space-between",
@@ -3653,7 +3662,7 @@ const styles = StyleSheet.create({
   primaryActionIcon: {
     width: 34,
     height: 34,
-    borderRadius: 10,
+    borderRadius: dsRadius.md,
     backgroundColor: "rgba(217, 0, 0, 0.12)",
     alignItems: "center",
     justifyContent: "center",

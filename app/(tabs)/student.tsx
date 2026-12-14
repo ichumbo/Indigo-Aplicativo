@@ -21,6 +21,8 @@ import { useCurrentSession } from "@/hooks/use-current-session";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { getDailyQuote } from "@/services/motivational-quotes";
 import { Enter } from "@/components/ui/enter";
+import { SkeletonScreen } from "@/components/ui/skeleton";
+import { radius as dsRadius } from "@/constants/design";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { AppMiniMenu } from "@/components/AppMiniMenu";
 import { UserAvatar } from "@/components/user-avatar";
@@ -198,12 +200,7 @@ export default function StudentHomeScreen() {
   }, [dashboard?.profile.registration.fullName, session?.user.name]);
 
   if (loadingSession || (loading && !refreshing)) {
-    return (
-      <View style={styles.centerState}>
-        <ActivityIndicator color={primaryColor || theme.primary} />
-        <Text style={styles.centerText}>Carregando sua area...</Text>
-      </View>
-    );
+    return <SkeletonScreen />;
   }
 
   if (error || !dashboard || !session) {
@@ -1001,7 +998,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingVertical: 8,
     paddingHorizontal: 4,
-    borderRadius: 10,
+    borderRadius: dsRadius.md,
     borderWidth: 1,
     minWidth: 42,
     flex: 1,
@@ -1299,7 +1296,7 @@ const styles = StyleSheet.create({
   protocolNotesBox: {
     flexDirection: "row",
     padding: 10,
-    borderRadius: 10,
+    borderRadius: dsRadius.md,
     borderWidth: 1,
     gap: 8,
     marginTop: 12,
@@ -1392,7 +1389,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   heroWorkoutActionButton: {
-    borderRadius: 14,
+    borderRadius: dsRadius.lg,
     paddingVertical: 14,
     flexDirection: "row",
     alignItems: "center",

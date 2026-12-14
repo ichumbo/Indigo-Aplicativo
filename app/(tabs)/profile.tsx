@@ -31,6 +31,8 @@ import { useCurrentSession } from "@/hooks/use-current-session";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { TrainerBrandingModal } from "@/components/trainer-branding-modal";
 import { Enter } from "@/components/ui/enter";
+import { SkeletonList, SkeletonScreen } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 import { shareStudentWorkoutAsPdf } from "@/services/workout-pdf-service";
 import {
   getSubscriptionForUser,
@@ -876,12 +878,7 @@ export default function ProfileScreen() {
   }
 
   if (loadingSession || (loading && !refreshing)) {
-    return (
-      <View style={styles.centerState}>
-        <ActivityIndicator color="#D90000" />
-        <Text style={styles.centerText}>Carregando perfil...</Text>
-      </View>
-    );
+    return <SkeletonScreen />;
   }
 
   if (error || !profile) {
@@ -2053,12 +2050,8 @@ function TrainerAccountProfile({
         </View>
 
         {loading && !dashboard ? (
-          <View style={styles.trainerProfileStateCard}>
-            <ActivityIndicator color={brandColor} />
-            <Text style={styles.trainerProfileStateText}>
-              Carregando alunos...
-            </Text>
-          </View>
+          <SkeletonList rows={5} />
+
         ) : error ? (
           <View style={styles.trainerProfileStateCard}>
             <Ionicons name="alert-circle-outline" size={30} color="#ff4444" />
@@ -2327,15 +2320,17 @@ function TrainerAccountProfile({
                 </Enter>
               ))
             ) : (
-              <View style={styles.trainerProfileStateCard}>
-                <Ionicons name="people-outline" size={30} color={brandColor} />
-                <Text style={styles.trainerProfileStateTitle}>
-                  Nenhum aluno encontrado
-                </Text>
-                <Text style={styles.trainerProfileStateText}>
-                  Ajuste a busca ou remova os filtros para ver outros alunos.
-                </Text>
-              </View>
+              <EmptyState
+                icon="people-outline"
+                title="Nenhum aluno encontrado"
+                text="Ajuste a busca ou remova os filtros. Ainda sem alunos? Envie seu link de cadastro."
+                action={{
+                  label: "Convidar aluno",
+                  icon: "person-add-outline",
+                  onPress: () => router.push("/trainer-registration-link" as never),
+                }}
+                style={styles.trainerProfileStateCard}
+              />
             )}
           </>
         ) : null}

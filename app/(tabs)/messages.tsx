@@ -31,6 +31,8 @@ import { useCurrentSession } from "@/hooks/use-current-session";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { createThemedStyleSheet } from "@/services/theme-store";
 import { UserAvatar } from "@/components/user-avatar";
+import { SkeletonScreen } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   ChatMessage,
   Conversation,
@@ -466,10 +468,7 @@ export default function MessagesScreen() {
 
   if (loadingSession || (loading && !refreshing)) {
     return (
-      <View style={[styles.centerState, { backgroundColor: theme.background }]}>
-        <ActivityIndicator color={theme.brand.primary} size="large" />
-        <Text style={[styles.centerText, { color: theme.text }]}>Carregando mensagens...</Text>
-      </View>
+      <SkeletonScreen variant="list" />
     );
   }
 
@@ -740,15 +739,16 @@ export default function MessagesScreen() {
               />
             }
             ListEmptyComponent={
-              <View style={styles.emptyMessagesBox}>
-                <Ionicons name="chatbubbles-outline" size={38} color="#444" />
-                <Text style={styles.emptyTitle}>Nenhuma mensagem ainda</Text>
-                <Text style={styles.emptySubtitle}>
-                  {isTrainer
+              <EmptyState
+                icon="chatbubbles-outline"
+                title="Nenhuma mensagem ainda"
+                text={
+                  isTrainer
                     ? "Envie orientações, fotos, áudios e vídeos de execução para seu aluno."
-                    : "Envie dúvidas, fotos, áudios ou vídeos da sua execução para o personal."}
-                </Text>
-              </View>
+                    : "Envie dúvidas, fotos, áudios ou vídeos da sua execução para o personal."
+                }
+                style={styles.emptyMessagesBox}
+              />
             }
           />
 
@@ -1011,13 +1011,13 @@ export default function MessagesScreen() {
           </View>
 
           {filteredNotifications.length === 0 ? (
-            <View style={styles.emptyNotifsBox}>
-              <Ionicons name="notifications-off-outline" size={40} color={theme.textMuted} />
-              <Text style={[styles.emptyTitle, { color: theme.text }]}>Nenhum aviso encontrado</Text>
-              <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
-                Avisos e comunicados importantes aparecerão aqui.
-              </Text>
-            </View>
+            <EmptyState
+              icon="notifications-off-outline"
+              title="Nenhum aviso encontrado"
+              text="Avisos e comunicados importantes aparecerão aqui."
+              action={notificationFilter !== "all" ? { label: "Ver todos", onPress: () => setNotificationFilter("all") } : undefined}
+              style={styles.emptyNotifsBox}
+            />
           ) : (
             filteredNotifications.map((notif) => (
               <TouchableOpacity

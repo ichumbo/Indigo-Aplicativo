@@ -24,6 +24,8 @@ import { useCurrentSession } from "@/hooks/use-current-session";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { UserAvatar } from "@/components/user-avatar";
+import { SkeletonList, SkeletonScreen } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 import { DEMO_STUDENT, getUnreadNotificationCount } from "@/services/feedback-store";
 import {
   listStudentProfilesForTrainer,
@@ -684,12 +686,7 @@ export default function TrainingScreen() {
   };
 
   if (loadingSession || (loading && !refreshing)) {
-    return (
-      <View style={styles.centerState}>
-        <ActivityIndicator color={brandColor} />
-        <Text style={styles.centerText}>Carregando treinos...</Text>
-      </View>
-    );
+    return <SkeletonScreen />;
   }
 
   // Se for PERSONAL TRAINER e ainda não escolheu um aluno: mostra o Hub de Treinos com Header Padrão
@@ -830,24 +827,15 @@ export default function TrainingScreen() {
 
           {/* 4. LISTA DE ALUNOS */}
           {loading ? (
-            <View style={styles.centerState}>
-              <ActivityIndicator color={brandColor} />
-              <Text style={styles.centerText}>Carregando alunos...</Text>
-            </View>
+            <SkeletonList rows={5} />
           ) : trainerStudents.length === 0 ? (
-            <View style={styles.centerState}>
-              <Ionicons name="people-outline" size={42} color="#444" />
-              <Text style={styles.centerTitle}>Nenhum Aluno Cadastrado</Text>
-              <Text style={styles.centerText}>
-                Cadastre seu primeiro aluno para começar a prescrever e organizar treinos.
-              </Text>
-              <TouchableOpacity
-                style={[styles.primaryButton, { backgroundColor: brandColor }]}
-                onPress={() => router.push("/(tabs)/profile")}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.primaryButtonText, { color: theme.brand?.onPrimary || "#fff" }]}>Cadastrar Novo Aluno</Text>
-              </TouchableOpacity>
+            <View>
+              <EmptyState
+                icon="people-outline"
+                title="Nenhum aluno cadastrado"
+                text="Cadastre seu primeiro aluno para começar a prescrever e organizar treinos."
+                action={{ label: "Convidar aluno", icon: "person-add-outline", onPress: () => router.push("/trainer-registration-link" as never) }}
+              />
             </View>
           ) : (
             <View style={{ gap: 8 }}>
@@ -894,12 +882,7 @@ export default function TrainingScreen() {
     const currentStudentAvatar = currentStudent?.registration?.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200";
 
     if (loading && !dashboard) {
-      return (
-        <View style={styles.centerState}>
-          <ActivityIndicator color={brandColor} />
-          <Text style={styles.centerText}>Carregando treino de {currentStudentName}...</Text>
-        </View>
-      );
+      return <SkeletonScreen />;
     }
 
     if (trainerEditorOpen) {
@@ -1914,10 +1897,7 @@ function TrainerSessionsListScreen({
 
         {/* 4. CONTEÚDO */}
         {loading && !pageData ? (
-          <View style={styles.centerState}>
-            <ActivityIndicator color={brandColor} />
-            <Text style={styles.centerText}>Carregando treinos...</Text>
-          </View>
+          <SkeletonList rows={4} />
         ) : !pageData || pageData.items.length === 0 ? (
           <View style={{ alignItems: "center", paddingTop: 20 }}>
             <View style={styles.emptyCard}>

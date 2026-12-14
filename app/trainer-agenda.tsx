@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Image,
   ImageBackground,
@@ -24,6 +23,8 @@ import { useAppTheme } from "@/hooks/use-app-theme";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { useResponsiveLayout } from "@/constants/responsive";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
+import { SkeletonScreen } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 import { createThemedStyleSheet } from "@/services/theme-store";
 import {
   TrainerAgendaEventTone,
@@ -317,10 +318,7 @@ export default function TrainerAgendaScreen() {
 
   if (loadingSession || (loading && !refreshing)) {
     return (
-      <View style={[styles.centerState, { backgroundColor: theme.background }]}>
-        <ActivityIndicator color={ACCENT} size="large" />
-        <Text style={[styles.centerText, { color: theme.textSecondary }]}>Carregando agenda...</Text>
-      </View>
+      <SkeletonScreen />
     );
   }
 
@@ -481,16 +479,13 @@ export default function TrainerAgendaScreen() {
             ))}
           </View>
         ) : (
-          <View style={[styles.emptyCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-            <View style={[styles.emptyIcon, { backgroundColor: theme.cardSecondary }]}>
-              <Ionicons name="calendar-clear-outline" size={30} color={ACCENT} />
-            </View>
-            <Text style={[styles.emptyTitle, { color: theme.text }]}>Nenhum compromisso neste dia</Text>
-            <Text style={[styles.emptyText, { color: theme.textSecondary }]}>Use o botão de adicionar para registrar um treino, avaliação ou retorno.</Text>
-            <TouchableOpacity style={styles.emptyButton} onPress={() => openEventModal(selectedDate)}>
-              <Text style={styles.emptyButtonText}>Adicionar compromisso</Text>
-            </TouchableOpacity>
-          </View>
+          <EmptyState
+            icon="calendar-clear-outline"
+            title="Nenhum compromisso neste dia"
+            text="Registre um treino, avaliação ou retorno para este dia."
+            action={{ label: "Adicionar compromisso", icon: "add", onPress: () => openEventModal(selectedDate) }}
+            style={[styles.emptyCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+          />
         )}
 
         <View style={styles.sectionHeader}>

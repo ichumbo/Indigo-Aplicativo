@@ -41,6 +41,8 @@ import { useCurrentSession } from "@/hooks/use-current-session";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { createThemedStyleSheet } from "@/services/theme-store";
 import { UserAvatar } from "@/components/user-avatar";
+import { SkeletonScreen } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const NOTIFICATION_TEMPLATES = {
   workout: [
@@ -642,12 +644,7 @@ export default function FeedbacksScreen() {
   );
 
   if (loadingSession || (loading && !refreshing)) {
-    return (
-      <View style={styles.centerState}>
-        <ActivityIndicator color={theme.brand.primary} />
-        <Text style={styles.centerText}>Carregando feedbacks e mensagens...</Text>
-      </View>
-    );
+    return <SkeletonScreen variant="list" />;
   }
 
   if (error) {
@@ -692,17 +689,21 @@ export default function FeedbacksScreen() {
           />
         }
         ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <Ionicons name="chatbubble-ellipses-outline" size={38} color={theme.brand.primary} />
-            <Text style={styles.centerTitle}>
-              {hubMode === "feedbacks" ? "Nenhum feedback recebido" : "Nenhuma conversa iniciada"}
-            </Text>
-            <Text style={styles.centerText}>
-              {hubMode === "feedbacks"
+          <EmptyState
+            icon="chatbubble-ellipses-outline"
+            title={hubMode === "feedbacks" ? "Nenhum feedback recebido" : "Nenhuma conversa iniciada"}
+            text={
+              hubMode === "feedbacks"
                 ? "Os feedbacks de treinos enviados pelos alunos aparecerão aqui."
-                : "As mensagens enviadas pelos alunos aparecerão aqui."}
-            </Text>
-          </View>
+                : "As mensagens enviadas pelos alunos aparecerão aqui."
+            }
+            action={
+              hubMode === "feedbacks"
+                ? { label: "Pedir feedback", icon: "megaphone-outline", onPress: () => setAnnouncementModalVisible(true) }
+                : undefined
+            }
+            style={styles.emptyState}
+          />
         }
         ListFooterComponent={
           hubMode === "feedbacks" && feedbacks.length > visibleCount ? (

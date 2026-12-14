@@ -21,6 +21,8 @@ import { useCurrentSession } from "@/hooks/use-current-session";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
+import { SkeletonScreen } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useResponsiveLayout } from "@/constants/responsive";
 import { space } from "@/constants/design";
 import { NotificationPermissionModal } from "@/components/NotificationPermissionModal";
@@ -293,11 +295,10 @@ export default function NotificationsScreen() {
 
   if (loadingSession || (loading && !refreshing)) {
     return (
-      <View style={styles.centerState}>
+      <>
         <StatusBar barStyle="light-content" />
-        <ActivityIndicator color={brandColor} size="large" />
-        <Text style={styles.centerText}>Carregando notificações...</Text>
-      </View>
+        <SkeletonScreen variant="list" />
+      </>
     );
   }
 
@@ -426,19 +427,17 @@ export default function NotificationsScreen() {
         )}
 
         {filteredNotifications.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <View style={styles.emptyIconCircle}>
-              <Ionicons name="notifications-off-outline" size={32} color={brandColor} />
-            </View>
-            <Text style={styles.emptyTitle}>
-              {activeFilter === "unread" ? "Nenhuma Pendente" : "Nenhuma Notificação"}
-            </Text>
-            <Text style={styles.emptyText}>
-              {activeFilter === "unread"
+          <EmptyState
+            icon="notifications-off-outline"
+            title={activeFilter === "unread" ? "Nenhuma pendente" : "Nenhuma notificação"}
+            text={
+              activeFilter === "unread"
                 ? "Você já leu todos os seus avisos e atualizações recentes."
-                : "Você está 100% em dia! Novos treinos, feedbacks e alertas aparecerão aqui."}
-            </Text>
-          </View>
+                : "Você está em dia. Novos treinos, feedbacks e alertas aparecerão aqui."
+            }
+            action={activeFilter !== "all" ? { label: "Ver todas", onPress: () => setActiveFilter("all") } : undefined}
+            style={styles.emptyCard}
+          />
         ) : (
           groupedNotifications.map((group) => (
             <View key={group.title} style={styles.dateGroup}>
