@@ -87,7 +87,7 @@ export const MigrationHomeView: React.FC<MigrationHomeViewProps> = ({
           <TouchableOpacity
             style={[styles.resumeActionBtn, { backgroundColor: activeColor }]}
             onPress={onResumeActive}
-            activeOpacity={0.8}
+            activeOpacity={0.85}
           >
             <View style={styles.resumeBtnContent}>
               <Ionicons name="play-circle" size={20} color="#FFFFFF" />
@@ -104,7 +104,7 @@ export const MigrationHomeView: React.FC<MigrationHomeViewProps> = ({
           <TouchableOpacity
             style={[styles.primaryActionBtn, { backgroundColor: activeColor }]}
             onPress={onStartNew}
-            activeOpacity={0.8}
+            activeOpacity={0.85}
           >
             <Ionicons name="add-circle" size={20} color="#FFFFFF" />
             <Text style={styles.primaryActionBtnText}>Iniciar Nova Importação</Text>

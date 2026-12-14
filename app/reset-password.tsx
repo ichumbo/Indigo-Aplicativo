@@ -115,7 +115,7 @@ export default function ResetPasswordScreen() {
           <TouchableOpacity
             style={styles.backButton}
             onPress={() => router.replace("/login")}
-            activeOpacity={0.8}
+            activeOpacity={0.7}
           >
             <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
             <Text style={styles.backButtonText}>Voltar ao Login</Text>
@@ -184,7 +184,7 @@ export default function ResetPasswordScreen() {
                 <TouchableOpacity
                   onPress={() => setShowPassword(!showPassword)}
                   style={styles.eyeIcon}
-                  activeOpacity={0.8}
+                  activeOpacity={0.7}
                 >
                   <Ionicons
                     name={showPassword ? "eye-off-outline" : "eye-outline"}

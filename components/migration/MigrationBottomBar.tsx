@@ -92,7 +92,7 @@ export const MigrationBottomBar: React.FC<MigrationBottomBarProps> = ({
           <TouchableOpacity
             style={[styles.backBtn, { borderColor: theme.cardBorder }]}
             onPress={onBack}
-            activeOpacity={0.8}
+            activeOpacity={0.7}
           >
             <Ionicons name="arrow-back" size={18} color={theme.text} />
             <Text style={[styles.backBtnText, { color: theme.text }]}>Voltar</Text>
@@ -109,7 +109,7 @@ export const MigrationBottomBar: React.FC<MigrationBottomBarProps> = ({
           ]}
           onPress={onProceed}
           disabled={!canProceed}
-          activeOpacity={0.8}
+          activeOpacity={0.85}
         >
           <Text
             style={[

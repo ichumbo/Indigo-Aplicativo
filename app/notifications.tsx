@@ -21,8 +21,6 @@ import { useCurrentSession } from "@/hooks/use-current-session";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
-import { useResponsiveLayout } from "@/constants/responsive";
-import { space } from "@/constants/design";
 import { NotificationPermissionModal } from "@/components/NotificationPermissionModal";
 import {
   AppNotification,
@@ -93,7 +91,6 @@ function groupNotificationsByDate(items: AppNotification[]): GroupedNotification
 }
 
 export default function NotificationsScreen() {
-  const layout = useResponsiveLayout();
   const { session, loadingSession } = useCurrentSession();
   const {
     permissionStatus,
@@ -335,7 +332,7 @@ export default function NotificationsScreen() {
         <TouchableOpacity
           style={[styles.permissionBanner, isPermissionDenied && styles.permissionBannerDenied]}
           onPress={() => setPermissionModalVisible(true)}
-          activeOpacity={0.8}
+          activeOpacity={0.85}
         >
           <View style={styles.permissionBannerIcon}>
             <Ionicons
@@ -363,7 +360,7 @@ export default function NotificationsScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={[styles.filterScroll, { paddingHorizontal: layout.horizontalPadding }]}
+          contentContainerStyle={styles.filterScroll}
         >
           {FILTER_TABS.map((tab) => {
             const isSelected = activeFilter === tab.id;
@@ -385,7 +382,7 @@ export default function NotificationsScreen() {
                   },
                 ]}
                 onPress={() => setActiveFilter(tab.id)}
-                activeOpacity={0.8}
+                activeOpacity={0.75}
               >
                 <Ionicons
                   name={tab.icon}
@@ -730,7 +727,7 @@ export default function NotificationsScreen() {
                     style={[styles.testNotificationBtn, { backgroundColor: brandColor }]}
                     onPress={handleSendTest}
                     disabled={testingNotification}
-                    activeOpacity={0.8}
+                    activeOpacity={0.85}
                   >
                     {testingNotification ? (
                       <ActivityIndicator size="small" color="#FFFFFF" />
@@ -808,7 +805,8 @@ const styles = StyleSheet.create({
     marginVertical: 6,
   },
   filterScroll: {
-    gap: space.sm,
+    paddingHorizontal: 16,
+    gap: 8,
   },
   filterChip: {
     flexDirection: "row",

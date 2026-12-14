@@ -238,7 +238,7 @@ export default function BlockedDetailsScreen() {
                   <TouchableOpacity
                     style={styles.premiumButton}
                     onPress={() => router.push("/subscription")}
-                    activeOpacity={0.8}
+                    activeOpacity={0.85}
                   >
                     <Text style={styles.premiumButtonText}>Assinar</Text>
                   </TouchableOpacity>

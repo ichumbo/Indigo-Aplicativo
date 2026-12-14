@@ -122,7 +122,7 @@ export default function ForgotPasswordScreen() {
             <TouchableOpacity
               style={styles.backButton}
               onPress={handleBackToLogin}
-              activeOpacity={0.8}
+              activeOpacity={0.75}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityLabel="Voltar"
             >
@@ -193,7 +193,7 @@ export default function ForgotPasswordScreen() {
                     style={[styles.sendButton, (loading || !email) && styles.sendButtonDisabled]}
                     onPress={handleSendEmail}
                     disabled={loading || !email}
-                    activeOpacity={0.8}
+                    activeOpacity={0.85}
                   >
                     {loading ? (
                       <ActivityIndicator color="#FFFFFF" size="small" />
@@ -214,14 +214,14 @@ export default function ForgotPasswordScreen() {
                 <TouchableOpacity
                   style={[styles.sendButton, { marginBottom: 12 }]}
                   onPress={() => router.push("/reset-password" as any)}
-                  activeOpacity={0.8}
+                  activeOpacity={0.85}
                 >
                   <Text style={styles.sendButtonText}>Digitar Código / Nova Senha</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.backToLoginButton}
                   onPress={handleBackToLogin}
-                  activeOpacity={0.8}
+                  activeOpacity={0.85}
                 >
                   <Text style={styles.backToLoginText}>Voltar ao Login</Text>
                 </TouchableOpacity>

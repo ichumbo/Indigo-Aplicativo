@@ -25,7 +25,6 @@ import { StandardScreenHeader } from "@/components/StandardScreenHeader";
 import * as WebBrowser from "expo-web-browser";
 
 import { useResponsiveLayout } from "@/constants/responsive";
-import { space } from "@/constants/design";
 import { useCurrentSession } from "@/hooks/use-current-session";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
@@ -1177,7 +1176,7 @@ function renderContacts(
             <TouchableOpacity
               style={styles.contactCardHeader}
               onPress={() => openStudent(student.id)}
-              activeOpacity={0.8}
+              activeOpacity={0.75}
             >
               <Avatar uri={student.avatar} />
               <View style={styles.contactInfo}>
@@ -1242,7 +1241,7 @@ function renderContacts(
                     params: { studentId: student.id },
                   })
                 }
-                activeOpacity={0.8}
+                activeOpacity={0.75}
               >
                 <Ionicons name="chatbubble-ellipses-outline" size={14} color="#FFFFFF" />
                 <Text style={styles.contactActionText}>Chat</Text>
@@ -1253,7 +1252,7 @@ function renderContacts(
                 onPress={() =>
                   openUrl(getWhatsAppUrl(student.whatsapp ?? student.phone))
                 }
-                activeOpacity={0.8}
+                activeOpacity={0.75}
               >
                 <Ionicons name="logo-whatsapp" size={14} color="#22C55E" />
                 <Text style={[styles.contactActionText, { color: "#22C55E" }]}>
@@ -1266,7 +1265,7 @@ function renderContacts(
                   style={styles.contactActionBtn}
                   onPress={() =>
                     openUrl(`tel:${(student.phone ?? "").replace(/\D/g, "")}`)}
-                  activeOpacity={0.8}
+                  activeOpacity={0.75}
                 >
                   <Ionicons name="call-outline" size={14} color="#A1A1AA" />
                   <Text style={styles.contactActionText}>Ligar</Text>
@@ -1277,7 +1276,7 @@ function renderContacts(
                 <TouchableOpacity
                   style={styles.contactActionBtn}
                   onPress={() => openUrl(`mailto:${student.email}`)}
-                  activeOpacity={0.8}
+                  activeOpacity={0.75}
                 >
                   <Ionicons name="mail-outline" size={14} color="#A1A1AA" />
                   <Text style={styles.contactActionText}>E-mail</Text>
@@ -1349,7 +1348,6 @@ function WorkoutTemplatesView({
   onEdit: (template: WorkoutTemplate) => void;
   onDuplicate: (template: WorkoutTemplate) => void;
 }) {
-  const layout = useResponsiveLayout();
   const [search, setSearch] = useState("");
   const [selectedFocus, setSelectedFocus] = useState("Todos");
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -1426,8 +1424,7 @@ function WorkoutTemplatesView({
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={{ marginHorizontal: -layout.horizontalPadding }}
-        contentContainerStyle={[styles.tplFocusRail, { paddingHorizontal: layout.horizontalPadding }]}
+        contentContainerStyle={styles.tplFocusRail}
       >
         {focusOptions.map((f) => {
           const active = selectedFocus === f;
@@ -1451,7 +1448,7 @@ function WorkoutTemplatesView({
         <Text style={styles.tplListCountText}>
           {filtered.length} {filtered.length === 1 ? "modelo encontrado" : "modelos encontrados"}
         </Text>
-        <TouchableOpacity style={styles.tplAddButtonSmall} onPress={onCreate} activeOpacity={0.8}>
+        <TouchableOpacity style={styles.tplAddButtonSmall} onPress={onCreate} activeOpacity={0.85}>
           <Ionicons name="add-circle" size={16} color="#FFFFFF" />
           <Text style={styles.tplAddButtonSmallText}>Novo Modelo</Text>
         </TouchableOpacity>
@@ -1725,7 +1722,7 @@ function WorkoutTemplatesView({
               <TouchableOpacity
                 style={styles.tplBtnPrimary}
                 onPress={() => router.push("/training" as never)}
-                activeOpacity={0.8}
+                activeOpacity={0.85}
               >
                 <Ionicons name="flash" size={14} color="#FFFFFF" />
                 <Text style={styles.tplBtnPrimaryText}>Usar</Text>
@@ -2006,14 +2003,8 @@ function ChipRail({
   active: string;
   onChange: (value: string) => void;
 }) {
-  const { horizontalPadding } = useResponsiveLayout();
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={{ marginHorizontal: -horizontalPadding }}
-      contentContainerStyle={[styles.chipRail, { paddingHorizontal: horizontalPadding }]}
-    >
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRail}>
       {options.map((option) => (
         <TouchableOpacity
           key={option.id}
@@ -2047,7 +2038,7 @@ function LeaderboardRow({
   onPress: () => void;
 }) {
   return (
-    <TouchableOpacity style={styles.leaderboardRow} onPress={onPress} activeOpacity={0.8}>
+    <TouchableOpacity style={styles.leaderboardRow} onPress={onPress} activeOpacity={0.86}>
       <Text style={styles.rankText}>{rank}</Text>
       <Avatar uri={avatar} />
       <View style={styles.rowTextBlock}>
@@ -3503,7 +3494,7 @@ function TemplateModal({
             <TouchableOpacity
               style={styles.modalSaveButton}
               onPress={onSave}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
               <Ionicons name="checkmark-circle-outline" size={20} color="#fff" />
               <Text style={styles.modalSaveButtonText}>Salvar modelo de treino</Text>
@@ -4012,7 +4003,8 @@ const baseStyles = StyleSheet.create({
     fontWeight: "900",
   },
   chipRail: {
-    gap: space.sm,
+    gap: 8,
+    paddingRight: 4,
   },
   chip: {
     minHeight: 38,
@@ -5402,8 +5394,8 @@ const baseStyles = StyleSheet.create({
     padding: 4,
   },
   tplFocusRail: {
-    gap: space.sm,
-    paddingBottom: space.sm,
+    gap: 6,
+    paddingBottom: 8,
   },
   tplFocusChip: {
     paddingHorizontal: 12,

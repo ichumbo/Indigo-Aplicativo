@@ -138,7 +138,7 @@ export const MigrationAnalyzingView: React.FC<MigrationAnalyzingViewProps> = ({
             <TouchableOpacity
               style={[styles.reviewActionBtn, { backgroundColor: activeColor }]}
               onPress={onProceedToReview}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
               <Text style={styles.reviewActionBtnText}>Revisar Resultados</Text>
               <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />

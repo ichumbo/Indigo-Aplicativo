@@ -427,7 +427,7 @@ export default function AssessmentsScreen() {
               style={styles.primaryButton}
               onPress={handleCreate}
               disabled={creating}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
               {creating ? (
                 <ActivityIndicator color="#FFFFFF" size="small" />
@@ -447,7 +447,7 @@ export default function AssessmentsScreen() {
               ]}
               disabled={completedList.length < 2}
               onPress={() => router.push("/assessment-compare" as never)}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
               <Ionicons
                 name="git-compare-outline"
@@ -526,7 +526,7 @@ export default function AssessmentsScreen() {
               : "Inicie uma avaliação física para registrar antropometria, fotos posturais e laudos comparativos."}
           </Text>
           {!searchQuery && (
-            <TouchableOpacity style={styles.emptyActionButton} onPress={handleCreate} activeOpacity={0.8}>
+            <TouchableOpacity style={styles.emptyActionButton} onPress={handleCreate} activeOpacity={0.85}>
               <Ionicons name="add" size={16} color="#FFFFFF" />
               <Text style={styles.emptyActionButtonText}>Criar Primeira Avaliação</Text>
             </TouchableOpacity>

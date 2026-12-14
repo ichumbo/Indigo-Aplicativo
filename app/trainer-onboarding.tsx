@@ -230,7 +230,7 @@ export default function TrainerOnboardingScreen() {
               else if (currentStep === 3) setCurrentStep(2);
               else router.replace("/(tabs)");
             }}
-            activeOpacity={0.8}
+            activeOpacity={0.7}
             accessibilityLabel="Voltar"
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
@@ -482,7 +482,7 @@ export default function TrainerOnboardingScreen() {
                 <TouchableOpacity
                   style={styles.primaryButton}
                   onPress={handleNextStep1}
-                  activeOpacity={0.8}
+                  activeOpacity={0.88}
                 >
                   <Text style={styles.primaryButtonText}>Avançar para Atuação Profissional</Text>
                   <Ionicons name="arrow-forward" size={18} color="#FFF" style={{ marginLeft: 8 }} />
@@ -598,7 +598,7 @@ export default function TrainerOnboardingScreen() {
                           key={day}
                           style={[styles.dayPill, active && styles.dayPillActive]}
                           onPress={() => toggleDay(day)}
-                          activeOpacity={0.8}
+                          activeOpacity={0.75}
                         >
                           <Text style={[styles.dayPillText, active && styles.dayPillTextActive]}>{day}</Text>
                         </TouchableOpacity>
@@ -610,7 +610,7 @@ export default function TrainerOnboardingScreen() {
                 <TouchableOpacity
                   style={styles.primaryButton}
                   onPress={handleNextStep2}
-                  activeOpacity={0.8}
+                  activeOpacity={0.88}
                 >
                   <Text style={styles.primaryButtonText}>Avançar para Ativação do Plano</Text>
                   <Ionicons name="arrow-forward" size={18} color="#FFF" style={{ marginLeft: 8 }} />
@@ -694,7 +694,7 @@ export default function TrainerOnboardingScreen() {
                   style={[styles.primaryButton, loading && styles.primaryButtonDisabled]}
                   onPress={handleFinalSubmit}
                   disabled={loading}
-                  activeOpacity={0.8}
+                  activeOpacity={0.88}
                 >
                   {loading ? (
                     <ActivityIndicator color="#FFFFFF" size="small" />
@@ -756,7 +756,7 @@ export default function TrainerOnboardingScreen() {
                 <TouchableOpacity
                   style={styles.dashboardButton}
                   onPress={() => router.replace("/(tabs)")}
-                  activeOpacity={0.8}
+                  activeOpacity={0.88}
                 >
                   <Text style={styles.dashboardButtonText}>Acessar Meu Painel</Text>
                   <Ionicons name="arrow-forward" size={18} color="#FFFFFF" style={{ marginLeft: 8 }} />
