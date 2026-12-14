@@ -11,6 +11,8 @@ import {
   pushTrainerBrandingToBackend,
   type RemoteBrandingPayload,
   type RemoteTrainerBranding,
+  isLocalLogoUri,
+  uploadTrainerBrandingLogo,
 } from "./api-sync-service";
 
 export type ColorPreset = {
@@ -140,7 +142,7 @@ function toRemotePayload(branding: TrainerBranding): RemoteBrandingPayload {
     slogan: (branding.tagline || "").slice(0, 120) || null,
     motivationalPhrase: (branding.motivationalQuote || "").slice(0, 200) || null,
   };
-  // O servidor só aceita https (sem data URI/arquivo local). Logo local não sobe nem apaga o remoto.
+  // O PUT só aceita https; logo local sobe antes via POST /branding/logo. Se não subiu, não apaga o remoto.
   if (isHttpsUrl(branding.customLogoUrl)) payload.logoUrl = branding.customLogoUrl;
   else if (!branding.customLogoUrl) payload.logoUrl = null;
   return payload;
@@ -224,11 +226,65 @@ async function writePendingSync(ids: string[]): Promise<void> {
   }
 }
 
+async function readSessionUser(): Promise<{ id?: string; role?: string } | null> {
+  try {
+    const raw = await AsyncStorage.getItem(SESSION_STORAGE_KEY_FOR_SYNC);
+    const session = raw ? JSON.parse(raw) : null;
+    return session?.user ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Troca a logo local pela URL https publicada, só se o personal não trocou a logo nesse meio-tempo. */
+async function persistUploadedLogo(branding: TrainerBranding, localUri: string, logoUrl: string): Promise<TrainerBranding> {
+  const ids = [branding.trainerId];
+  if (branding.trainerId === "trainer" || branding.trainerId === "trainer-main") {
+    ids.push(branding.trainerId === "trainer" ? "trainer-main" : "trainer");
+  }
+  let result: TrainerBranding = { ...branding, customLogoUrl: logoUrl };
+  for (const id of ids) {
+    const current = await readLocalTrainerBranding(id);
+    if (current.customLogoUrl !== localUri) continue;
+    const next = { ...current, customLogoUrl: logoUrl };
+    await AsyncStorage.setItem(`${BRANDING_STORAGE_KEY_PREFIX}${id}`, JSON.stringify(next));
+    notifyBrandingListeners(id, next);
+    if (id === branding.trainerId) result = next;
+  }
+  return result;
+}
+
+/**
+ * Logo local (arquivo/data URI) sobe via multipart antes do PUT. Só o personal logado envia.
+ * Retorna a marca com a URL https, ou `pending: true` se precisa nova tentativa.
+ */
+async function uploadLocalLogoIfNeeded(branding: TrainerBranding): Promise<{ branding: TrainerBranding; pending: boolean }> {
+  const localUri = branding.customLogoUrl;
+  if (!isLocalLogoUri(localUri)) return { branding, pending: false };
+  const sessionUser = await readSessionUser();
+  if (sessionUser?.role !== "TRAINER") return { branding, pending: false };
+
+  const result = await uploadTrainerBrandingLogo(localUri);
+  if (result.success === true) {
+    return { branding: await persistUploadedLogo(branding, localUri, result.logoUrl), pending: false };
+  }
+  if (result.success !== false) return { branding, pending: true };
+  if (result.status === 403 || result.status === 422) {
+    console.warn("[branding] servidor recusou a logo:", result.error);
+    return { branding, pending: false };
+  }
+  if (!result.skipped) console.warn("[branding] envio da logo adiado:", result.error);
+  return { branding, pending: true };
+}
+
 /** Envia a marca ao servidor; em falha marca como pendente para nova tentativa. Nunca lança. */
 async function pushBrandingSafely(branding: TrainerBranding): Promise<boolean> {
   let ok = false;
+  let logoPending = false;
   try {
-    const result = await pushTrainerBrandingToBackend(toRemotePayload(branding));
+    const uploaded = await uploadLocalLogoIfNeeded(branding);
+    logoPending = uploaded.pending;
+    const result = await pushTrainerBrandingToBackend(toRemotePayload(uploaded.branding));
     ok = result.success;
     // 403/422 não melhoram com retry (ex.: aluno, dado inválido): não fica pendente.
     if (!ok && (result.status === 403 || result.status === 422)) {
@@ -241,9 +297,10 @@ async function pushBrandingSafely(branding: TrainerBranding): Promise<boolean> {
   } catch (error) {
     console.warn("[branding] envio adiado:", error);
   }
+  const done = ok && !logoPending;
   const pending = await readPendingSync();
-  await writePendingSync(ok ? pending.filter((id) => id !== branding.trainerId) : [...pending, branding.trainerId]);
-  return ok;
+  await writePendingSync(done ? pending.filter((id) => id !== branding.trainerId) : [...pending, branding.trainerId]);
+  return done;
 }
 
 /** Reenvia marcas salvas offline. Seguro chamar a qualquer momento. */

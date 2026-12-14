@@ -61,6 +61,7 @@ Route::prefix('v1')->group(function () {
         // Identidade visual do personal (somente o personal grava; alunos vinculados leem)
         Route::get('/branding/{trainerId}', [BrandingController::class, 'show'])->middleware('throttle:60,1');
         Route::put('/branding', [BrandingController::class, 'update'])->middleware('throttle:30,1');
+        Route::post('/branding/logo', [BrandingController::class, 'uploadLogo'])->middleware('throttle:10,1');
 
         // Dashboard do Personal
         Route::get('/dashboard', [DashboardController::class, 'index']);

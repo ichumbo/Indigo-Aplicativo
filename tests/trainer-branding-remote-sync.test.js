@@ -101,13 +101,16 @@ test("envia payload correto e reenvia pendente quando a rede volta", async () =>
   await store.saveTrainerBranding({ primaryColor: "#10B981", tagline: "Forca", customLogoUrl: "data:image/png;base64,AAA" }, "tr-retry");
   assert.deepEqual(JSON.parse(storage.get(PENDING_KEY)), ["tr-retry"]);
 
-  fetchImpl = async () => jsonResponse(200, { message: "ok" });
+  fetchImpl = async (url) =>
+    url.endsWith("/branding/logo")
+      ? jsonResponse(200, { branding: { logoUrl: "https://api.example.com/storage/branding/x.webp" } })
+      : jsonResponse(200, { message: "ok" });
   await store.retryPendingTrainerBrandingSync();
   const put = calls.filter((c) => c.init.method === "PUT").pop();
   const body = JSON.parse(put.init.body);
   assert.equal(body.primaryColor, "#10B981");
   assert.equal(body.slogan, "Forca");
-  assert.equal("logoUrl" in body, false, "data URI nao deve subir");
+  assert.equal(body.logoUrl, "https://api.example.com/storage/branding/x.webp", "data URI sobe via multipart e o PUT leva a URL https");
   assert.equal(put.init.headers.Authorization, "Bearer test-sanctum-token");
   assert.deepEqual(JSON.parse(storage.get(PENDING_KEY)), []);
 });
@@ -170,7 +173,10 @@ test("nao reenvia marca pendente de outro personal no mesmo aparelho", async () 
   assert.deepEqual(JSON.parse(storage.get(PENDING_KEY)), ["tr-a"]);
   login({ id: "tr-b", role: "TRAINER" });
   calls.length = 0;
-  fetchImpl = async () => jsonResponse(200, { message: "ok" });
+  fetchImpl = async (url) =>
+    url.endsWith("/branding/logo")
+      ? jsonResponse(200, { branding: { logoUrl: "https://api.example.com/storage/branding/x.webp" } })
+      : jsonResponse(200, { message: "ok" });
   await store.retryPendingTrainerBrandingSync();
   assert.equal(calls.filter((c) => c.init.method === "PUT").length, 0);
 });

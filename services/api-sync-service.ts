@@ -306,3 +306,60 @@ export async function pushTrainerBrandingToBackend(
     return { success: false, error: error?.message || 'Backend inacessível.' };
   }
 }
+
+const BRANDING_LOGO_UPLOAD_TIMEOUT_MS = 20000;
+
+/** True para logo que só existe no aparelho (arquivo local ou data URI). */
+export function isLocalLogoUri(value: unknown): value is string {
+  return typeof value === 'string' && /^(file:|data:image\/|content:|ph:|assets-library:)/i.test(value);
+}
+
+function guessLogoMime(uri: string): { type: string; ext: string } {
+  const lower = uri.toLowerCase();
+  const dataMatch = /^data:(image\/(png|jpe?g|webp))/.exec(lower);
+  const kind = dataMatch?.[2] ?? /\.(png|jpe?g|webp)(\?|#|$)/.exec(lower)?.[1] ?? 'jpeg';
+  if (kind === 'png') return { type: 'image/png', ext: 'png' };
+  if (kind === 'webp') return { type: 'image/webp', ext: 'webp' };
+  return { type: 'image/jpeg', ext: 'jpg' };
+}
+
+/**
+ * POST /branding/logo (multipart): envia a logo local do personal e devolve a URL https pública.
+ * Não define Content-Type: o runtime gera o boundary do multipart.
+ */
+export async function uploadTrainerBrandingLogo(
+  localUri: string,
+  options?: { baseUrl?: string; authToken?: string }
+): Promise<
+  | { success: true; logoUrl: string; branding: RemoteTrainerBranding }
+  | { success: false; error: string; status?: number; skipped?: boolean }
+> {
+  const token = options?.authToken ?? (await getSyncAuthToken());
+  if (!token) return { success: false, skipped: true, error: 'Sem sessão do backend.' };
+  const base = options?.baseUrl || DEFAULT_API_BASE;
+  const { type, ext } = guessLogoMime(localUri);
+  const form = new FormData();
+  form.append('logo', { uri: localUri, name: `logo.${ext}`, type } as any);
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
+  const timer = controller ? setTimeout(() => controller.abort(), BRANDING_LOGO_UPLOAD_TIMEOUT_MS) : undefined;
+  try {
+    const res = await fetch(`${base}/branding/logo`, {
+      method: 'POST',
+      headers: await buildHeaders(token),
+      body: form as any,
+      signal: controller?.signal,
+    });
+    if (!res.ok) return { success: false, status: res.status, error: `HTTP ${res.status} ao enviar logo.` };
+    const data = await res.json();
+    const logoUrl = data?.branding?.logoUrl;
+    if (typeof logoUrl !== 'string' || !/^https:\/\//i.test(logoUrl)) {
+      return { success: false, error: 'Resposta de upload de logo sem URL https.' };
+    }
+    return { success: true, logoUrl, branding: data.branding as RemoteTrainerBranding };
+  } catch (error: any) {
+    return { success: false, error: error?.message || 'Backend inacessível.' };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
