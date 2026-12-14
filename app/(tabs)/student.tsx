@@ -1,3 +1,4 @@
+import { HomeReveal, PressScale } from "@/components/home-motion";
 import WaterCard from "@/components/WaterCard";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
@@ -215,7 +216,6 @@ export default function StudentHomeScreen() {
   const weeklyGoal = dashboard.profile.followUp.plannedTrainingFrequency || dashboard.training.plan.frequencyPerWeek || 0;
   const weeklyDone = dashboard.profile.followUp.completedTrainingFrequency;
   const weeklyPercent = weeklyGoal > 0 ? Math.min(100, Math.round((weeklyDone / weeklyGoal) * 100)) : dashboard.weeklyProgressPercent;
-  const exerciseCount = todayVersion?.exercises.length ?? 0;
   const avatar = session?.user?.avatar || dashboard.profile.registration.avatar || undefined;
   const progressCardPercent = 59;
   const bottomPadding = layout.tabBarContentPadding;
@@ -361,30 +361,16 @@ export default function StudentHomeScreen() {
 
         {/* 1. TREINO DE HOJE (AÇÃO VISUAL PRINCIPAL) */}
         {todaySession ? (
-          <View style={[styles.heroWorkoutCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          <HomeReveal index={1}>
+          <View style={[styles.heroWorkoutCard, { backgroundColor: primaryColor }]}>
             <View style={styles.heroWorkoutHeader}>
-              <View
-                style={[
-                  styles.heroWorkoutBadge,
-                  {
-                    backgroundColor: isExecutedToday
-                      ? "rgba(34, 197, 94, 0.15)"
-                      : "rgba(217, 0, 0, 0.15)",
-                    borderColor: isExecutedToday ? "#22C55E" : primaryColor,
-                  },
-                ]}
-              >
+              <View style={styles.heroWorkoutBadge}>
                 <Ionicons
                   name={isExecutedToday ? "checkmark-circle" : todayAccess?.canStart ? "flash" : "time"}
-                  size={14}
-                  color={isExecutedToday ? "#22C55E" : primaryColor}
+                  size={13}
+                  color="#FFFFFF"
                 />
-                <Text
-                  style={[
-                    styles.heroWorkoutBadgeText,
-                    { color: isExecutedToday ? "#22C55E" : primaryColor },
-                  ]}
-                >
+                <Text style={styles.heroWorkoutBadgeText}>
                   {isExecutedToday
                     ? "Concluído hoje"
                     : todayAccess?.canStart
@@ -392,53 +378,23 @@ export default function StudentHomeScreen() {
                     : "Aguardando liberação"}
                 </Text>
               </View>
-              {todayVersion?.muscleGroups?.length ? (
-                <Text style={[styles.heroWorkoutMuscleGroup, { color: theme.textSecondary }]} numberOfLines={1}>
-                  {todayVersion.muscleGroups.join(", ")}
-                </Text>
-              ) : null}
+              <Text style={styles.heroWorkoutEyebrow}>TREINO DE HOJE</Text>
             </View>
 
-            <Text style={[styles.heroWorkoutTitle, { color: theme.text }]}>
-              {todayVersion?.name || "Treino do Dia"}
-            </Text>
-
-            <View style={styles.heroWorkoutMetricsRow}>
-              <View style={[styles.heroMetricPill, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-                <Ionicons name="barbell-outline" size={14} color={primaryColor} />
-                <Text style={[styles.heroMetricPillText, { color: theme.text }]}>
-                  {exerciseCount} {exerciseCount === 1 ? "exercício" : "exercícios"}
-                </Text>
-              </View>
-              <View style={[styles.heroMetricPill, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-                <Ionicons name="time-outline" size={14} color={primaryColor} />
-                <Text style={[styles.heroMetricPillText, { color: theme.text }]}>
-                  ~{todayVersion?.estimatedDurationMinutes || 50} min
-                </Text>
-              </View>
-            </View>
-
-            <TouchableOpacity
-              style={[
-                styles.heroWorkoutActionButton,
-                { backgroundColor: primaryColor },
-                !todayAccess?.canStart && styles.heroWorkoutActionDisabled,
-              ]}
+            <Text style={styles.heroWorkoutTitle}>{todayVersion?.name || "Treino do Dia"}</Text>
+            <PressScale
+              style={[styles.heroWorkoutActionButton, !todayAccess?.canStart && styles.heroWorkoutActionDisabled]}
               onPress={openTraining}
               disabled={!todayAccess?.canStart}
-              activeOpacity={0.88}
               accessibilityLabel={isExecutedToday ? "Ver detalhes do treino" : "Iniciar treino"}
             >
-              <Ionicons
-                name={isExecutedToday ? "eye" : "play"}
-                size={18}
-                color="#FFFFFF"
-              />
-              <Text style={styles.heroWorkoutActionButtonText}>
-                {isExecutedToday ? "Ver Detalhes do Treino" : "Iniciar Treino"}
+              <Ionicons name={isExecutedToday ? "eye" : "play"} size={18} color={primaryColor} />
+              <Text style={[styles.heroWorkoutActionButtonText, { color: primaryColor }]}>
+                {isExecutedToday ? "Ver Detalhes do Treino" : todayAccess?.canStart ? "Iniciar Treino" : "Aguardando seu personal"}
               </Text>
-            </TouchableOpacity>
+            </PressScale>
           </View>
+          </HomeReveal>
         ) : (
           <View style={[styles.emptyWorkoutCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <View style={[styles.emptyWorkoutIconCircle, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
@@ -460,6 +416,7 @@ export default function StudentHomeScreen() {
         )}
 
         {/* 2. PRÓXIMA AÇÃO CONTEXTUAL (se houver pendência real) */}
+        <HomeReveal index={2}>
         {dashboard.pendingFeedbackCount > 0 ? (
           <TouchableOpacity
             style={[styles.nextActionCard, { backgroundColor: theme.card, borderColor: primaryColor }]}
@@ -479,7 +436,10 @@ export default function StudentHomeScreen() {
           </TouchableOpacity>
         ) : null}
 
+        </HomeReveal>
+
         {/* 3. ACOMPANHAMENTO SEMANAL DE TREINOS (CHECK-IN) */}
+        <HomeReveal index={3}>
         <View style={[styles.checkinCardContainer, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={[styles.weekContainer, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
             {currentWeekDays.map((dayObj) => {
@@ -562,7 +522,10 @@ export default function StudentHomeScreen() {
           </View>
         </View>
 
+        </HomeReveal>
+
         {/* 4. EVOLUÇÃO RECENTE */}
+        <HomeReveal index={4}>
         <TouchableOpacity
           style={styles.progressContainer}
           onPress={() => router.push("/weight-progress" as never)}
@@ -581,6 +544,8 @@ export default function StudentHomeScreen() {
           </View>
           <Image source={require("@/assets/images/person.png")} style={styles.personImage} resizeMode="contain" />
         </TouchableOpacity>
+
+        </HomeReveal>
 
         {/* CARD DO PROTOCOLO AERÓBIO ATRIBUÍDO */}
         {loadingProtocol ? (
@@ -1297,74 +1262,92 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   heroWorkoutCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 20,
+    borderRadius: 22,
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 20,
     marginTop: 10,
     marginBottom: 14,
+    overflow: "hidden",
   },
   heroWorkoutHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 10,
+    gap: 10,
+    marginBottom: 16,
   },
   heroWorkoutBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 20,
-    borderWidth: 1,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.18)",
+    flexShrink: 1,
   },
   heroWorkoutBadgeText: {
+    color: "#FFFFFF",
     fontSize: 12,
     fontWeight: "700",
   },
-  heroWorkoutMuscleGroup: {
-    fontSize: 12,
-    fontWeight: "600",
-    maxWidth: 160,
+  heroWorkoutEyebrow: {
+    color: "rgba(255,255,255,0.72)",
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 1,
   },
   heroWorkoutTitle: {
-    fontSize: 22,
+    color: "#FFFFFF",
+    fontSize: 26,
+    lineHeight: 31,
     fontWeight: "800",
-    marginBottom: 14,
-    letterSpacing: -0.3,
+    letterSpacing: -0.4,
+  },
+  heroWorkoutMuscleGroup: {
+    color: "rgba(255,255,255,0.8)",
+    fontSize: 14,
+    lineHeight: 19,
+    fontWeight: "600",
+    marginTop: 6,
   },
   heroWorkoutMetricsRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
-    gap: 10,
-    marginBottom: 18,
+    gap: 8,
+    marginTop: 18,
+    marginBottom: 20,
   },
   heroMetricPill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-    borderWidth: 1,
+    gap: 7,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: "rgba(0,0,0,0.18)",
   },
   heroMetricPillText: {
-    fontSize: 13,
-    fontWeight: "600",
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "700",
   },
   heroWorkoutActionButton: {
-    borderRadius: 14,
-    paddingVertical: 14,
+    marginTop: 20,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    paddingVertical: 16,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
   },
   heroWorkoutActionDisabled: {
-    opacity: 0.5,
+    opacity: 0.6,
   },
   heroWorkoutActionButtonText: {
-    color: "#FFFFFF",
     fontSize: 16,
     fontWeight: "800",
   },
