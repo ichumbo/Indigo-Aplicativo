@@ -2467,7 +2467,7 @@ const styles = StyleSheet.create({
   dayRecapText: { fontSize: 12.5, marginTop: 2, textTransform: "none" },
   dayRecapTitle: { fontSize: 14, fontWeight: "800" },
   dayRecapIcon: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  dayRecap: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderRadius: 16, padding: 12, marginTop: -6, marginBottom: 16 },
+  dayRecap: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderRadius: 16, padding: 12, marginTop: 14, marginBottom: 16 },
   coachValidityText: { fontSize: 12.5, fontWeight: "700" },
   coachValidity: { flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12 },
   coachIcon: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center" },
