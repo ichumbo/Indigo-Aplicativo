@@ -142,6 +142,18 @@ export function AppMiniMenu({
               {isTrainer ? (
                 <>
                   <MenuItem
+                    label="Painel do dia"
+                    icon="today-outline"
+                    theme={theme}
+                    onPress={() => handleNavigate("/trainer-today")}
+                  />
+                  <MenuItem
+                    label="Modelos de semana"
+                    icon="copy-outline"
+                    theme={theme}
+                    onPress={() => handleNavigate("/trainer-week-templates")}
+                  />
+                  <MenuItem
                     label="Assinatura"
                     icon="card-outline"
                     theme={theme}
@@ -161,12 +173,20 @@ export function AppMiniMenu({
                   />
                 </>
               ) : (
-                <MenuItem
-                  label="Meu Perfil"
-                  icon="person-outline"
-                  theme={theme}
-                  onPress={() => handleNavigate("/account-profile")}
-                />
+                <>
+                  <MenuItem
+                    label="Conquistas e lembrete"
+                    icon="trophy-outline"
+                    theme={theme}
+                    onPress={() => handleNavigate("/student-achievements")}
+                  />
+                  <MenuItem
+                    label="Meu Perfil"
+                    icon="person-outline"
+                    theme={theme}
+                    onPress={() => handleNavigate("/account-profile")}
+                  />
+                </>
               )}
 
               <View style={[styles.divider, { backgroundColor: theme.divider }]} />

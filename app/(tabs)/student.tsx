@@ -34,9 +34,6 @@ import {
 } from "@/services/conconi-protocol-service";
 import { StudentConconiProtocolModal } from "@/components/student-conconi-protocol-modal";
 import { OnboardingModal } from "@/components/OnboardingModal";
-import { StudentStreakCard } from "@/components/student-streak-card";
-import { WorkoutReminderCard } from "@/components/workout-reminder-card";
-import { summaryFromDashboard } from "@/services/student-streak-loader";
 
 function formatBrDate(dateStr?: string): string {
   if (!dateStr) return "-";
@@ -127,10 +124,6 @@ export default function StudentHomeScreen() {
     return Array.from(setDates);
   }, [dashboard?.profile?.executedSets]);
 
-  const streakSummary = useMemo(
-    () => (dashboard ? summaryFromDashboard(dashboard, confirmedDateKeys) : null),
-    [dashboard, confirmedDateKeys]
-  );
 
   const checkinStorageKey = useMemo(() => {
     const studentId = session?.user.id || "demo-student";
@@ -477,12 +470,6 @@ export default function StudentHomeScreen() {
           </View>
         )}
 
-        {streakSummary ? (
-          <>
-            <StudentStreakCard summary={streakSummary} color={primaryColor || theme.primary} />
-            <WorkoutReminderCard studentId={session.user.id} color={primaryColor || theme.primary} />
-          </>
-        ) : null}
         {/* 2. PRÓXIMA AÇÃO CONTEXTUAL (se houver pendência real) */}
         {dashboard.pendingFeedbackCount > 0 ? (
           <TouchableOpacity

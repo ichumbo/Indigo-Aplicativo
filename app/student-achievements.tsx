@@ -5,6 +5,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-nat
 import { radius, space, type } from "@/constants/design";
 import { useResponsiveLayout } from "@/constants/responsive";
 import { Enter } from "@/components/ui/enter";
+import { WorkoutReminderCard } from "@/components/workout-reminder-card";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useCurrentSession } from "@/hooks/use-current-session";
@@ -38,7 +39,7 @@ export default function StudentAchievementsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <StandardScreenHeader title="Conquistas" subtitle="Sequência, meta e medalhas" onBack={() => router.back()} />
+      <StandardScreenHeader title="Conquistas" subtitle="Sequência, meta, medalhas e lembrete" onBack={() => router.back()} />
       {!summary ? (
         <View style={styles.center}>
           {error ? <Text style={{ color: theme.textSecondary }}>{error}</Text> : <ActivityIndicator color={color} />}
@@ -67,6 +68,8 @@ export default function StudentAchievementsScreen() {
               {summary.weeklyTarget} treinos por semana.
             </Text>
           </Enter>
+
+          {session ? <WorkoutReminderCard studentId={session.user.id} color={color} /> : null}
 
           <Text style={[styles.section, { color: theme.text }]}>Medalhas</Text>
           {summary.medals.map((medal, index) => (
