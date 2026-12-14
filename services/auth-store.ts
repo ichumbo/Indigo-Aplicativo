@@ -546,6 +546,7 @@ const STUDENT_ROUTES = new Set([
   "/privacy-policy",
   "/profile",
   "/student",
+  "/student-activity",
   "/student-assessments",
   "/student-feedbacks",
   "/timer",

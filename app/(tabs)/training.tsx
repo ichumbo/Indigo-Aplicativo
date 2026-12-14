@@ -1,3 +1,4 @@
+import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -263,6 +264,15 @@ export default function TrainingScreen() {
     [dashboard, selectedSession]
   );
   const lastExecution = sessionExecutions[0];
+  const executionsByDate = useMemo(() => {
+    const map: Record<string, TrainingExecution[]> = {};
+    (dashboard?.executions ?? []).forEach((execution) => {
+      const d = new Date(execution.startedAt);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      (map[key] ??= []).push(execution);
+    });
+    return map;
+  }, [dashboard]);
   const loadSummaries = useMemo(() => (dashboard ? buildTrainingLoadSummaries(dashboard.executions) : []), [dashboard]);
   const exercises = selectedVersion?.exercises ?? [];
   const completedCount = exercises.filter((exercise) => completedExercises[exercise.id]).length;
@@ -457,6 +467,32 @@ export default function TrainingScreen() {
     } catch (err) {
       Alert.alert("Erro ao Gerar PDF", err instanceof Error ? err.message : "Tente novamente.");
     }
+  };
+
+  const localDateKey = (value: string | Date) => {
+    const d = typeof value === "string" ? new Date(value) : value;
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+
+  const plannedSessionIdsForDate = (dateKey: string) => {
+    if (!dashboard) return [];
+    const label = dayNames[new Date(`${dateKey}T12:00:00`).getDay()];
+    return dashboard.plan.weeklySchedule
+      .filter((item) => item.day.slice(0, 3).toLowerCase() === label.slice(0, 3).toLowerCase())
+      .map((item) => item.sessionId);
+  };
+
+  /** Ao tocar num dia: mostra o treino feito naquele dia; se não houver, o treino planejado para o dia da semana. */
+  const selectDate = (dateKey: string) => {
+    setSelectedDate(dateKey);
+    void Haptics.selectionAsync().catch(() => undefined);
+    const done = executionsByDate[dateKey]?.[0];
+    if (done) {
+      setSelectedSessionId(done.sessionId);
+      return;
+    }
+    const planned = plannedSessionIdsForDate(dateKey)[0];
+    if (planned && dashboard?.sessions.some((sessionItem) => sessionItem.id === planned)) setSelectedSessionId(planned);
   };
 
   const getWorkoutForDay = (day: number) => {
@@ -1232,7 +1268,7 @@ export default function TrainingScreen() {
             <Calendar
               current={selectedDate}
               onDayPress={(day) => {
-                setSelectedDate(day.dateString);
+                selectDate(day.dateString);
                 setShowCalendar(false);
               }}
               onMonthChange={(month) => {
@@ -1249,8 +1285,9 @@ export default function TrainingScreen() {
                     const day = index + 1;
                     const dateStr = `${currentMonth}-${day.toString().padStart(2, "0")}`;
                     const workouts = getWorkoutForDay(day);
-                    if (workouts.length === 0 || dateStr === selectedDate) return null;
-                    return [dateStr, { marked: true, dots: [{ color: brandColor }] }];
+                    const done = Boolean(executionsByDate[dateStr]?.length);
+                    if ((workouts.length === 0 && !done) || dateStr === selectedDate) return null;
+                    return [dateStr, { marked: true, dots: [{ color: done ? brandColor : theme.textMuted }] }];
                   }).filter((item): item is [string, { marked: true; dots: { color: string }[] }] => Boolean(item))
                 ),
               }}
@@ -1281,58 +1318,88 @@ export default function TrainingScreen() {
           </View>
         )}
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.weekScroll}>
-          {Array.from({ length: 14 }, (_, index) => {
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.weekScroll}
+          contentOffset={{ x: 50 * 9, y: 0 }}
+        >
+          {Array.from({ length: 21 }, (_, index) => {
             const date = new Date();
-            date.setDate(date.getDate() + index - 7);
-            const dateString = date.toISOString().split("T")[0];
+            date.setDate(date.getDate() + index - 14);
+            const dateString = localDateKey(date);
             const isSelected = dateString === selectedDate;
-            const dayWorkouts = getWorkoutForDay(date.getDate());
+            const isToday = dateString === localDateKey(new Date());
+            const done = Boolean(executionsByDate[dateString]?.length);
+            const planned = plannedSessionIdsForDate(dateString).length > 0;
 
             return (
-              <TouchableOpacity key={dateString} style={styles.dayColumn} onPress={() => setSelectedDate(dateString)}>
-                <Text style={[styles.dayLabel, { color: theme.textSecondary }, isSelected && styles.daySelectedText]}>{dayNames[date.getDay()]}</Text>
-                <Text style={[styles.dayNumber, { color: theme.text }, isSelected && styles.daySelectedText]}>{date.getDate()}</Text>
-                {dayWorkouts.length > 0 && (
-                  <View style={styles.weekWorkoutIndicators}>
-                    <View style={styles.weekEliteDot} />
-                  </View>
-                )}
+              <TouchableOpacity
+                key={dateString}
+                style={styles.dayColumn}
+                onPress={() => selectDate(dateString)}
+                activeOpacity={0.75}
+                accessibilityLabel={`${dayNames[date.getDay()]} ${date.getDate()}${done ? ", treino feito" : planned ? ", treino planejado" : ""}`}
+              >
+                <Text style={[styles.dayLabel, { color: theme.textSecondary }]}>{dayNames[date.getDay()].slice(0, 1)}</Text>
+                <View style={[styles.dayCircle, isSelected && { backgroundColor: brandColor }, isToday && !isSelected && { borderWidth: 1, borderColor: brandColor }]}>
+                  <Text style={[styles.dayNumber, { color: isSelected ? "#FFFFFF" : theme.text }]}>{date.getDate()}</Text>
+                </View>
+                <View style={[styles.weekEliteDot, { backgroundColor: done ? brandColor : planned ? theme.textMuted : "transparent" }]} />
               </TouchableOpacity>
             );
           })}
         </ScrollView>
 
-        <View style={styles.progressCard}>
-          <View style={styles.progressContent}>
-            <View style={styles.progressLeft}>
-              <Text style={styles.progressTitle}>
-                {selectedVersion?.name || selectedVersion?.identifier || "Progresso do Treino"}
-              </Text>
-              <Text style={styles.progressSubtitle}>
-                {exercises.length === 0
-                  ? "Nenhum exercício cadastrado"
-                  : completedCount === exercises.length && exercises.length > 0
-                  ? `${completedCount} de ${exercises.length} concluídos • 100% concluído 🏆`
-                  : `${completedCount} de ${exercises.length} concluído(s) • ${progressPercent}% do treino`}
-              </Text>
-              <View style={styles.progressBarContainer}>
-                <View
-                  style={[
-                    styles.progressBarFill,
-                    {
-                      width: progressPercent > 0 ? `${Math.min(Math.max(progressPercent, 4), 100)}%` : "0%",
-                    },
-                  ]}
-                />
+        {selectedDate !== localDateKey(new Date()) ? (
+          (() => {
+            const done = executionsByDate[selectedDate]?.[0];
+            const label = new Date(`${selectedDate}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" });
+            const doneExercises = done ? new Set(done.sets.map((set) => set.exerciseId)).size : 0;
+            return (
+              <View style={[styles.dayRecap, { backgroundColor: theme.card, borderColor: done ? brandColor : theme.cardBorder }]}>
+                <View style={[styles.dayRecapIcon, { backgroundColor: done ? `${brandColor}1F` : theme.cardSecondary }]}>
+                  <Ionicons name={done ? "checkmark-done" : "calendar-clear-outline"} size={18} color={done ? brandColor : theme.textSecondary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.dayRecapTitle, { color: theme.text }]} numberOfLines={1}>
+                    {done ? done.snapshot?.name || "Treino realizado" : "Nenhum treino registrado"}
+                  </Text>
+                  <Text style={[styles.dayRecapText, { color: theme.textSecondary }]} numberOfLines={1}>
+                    {done
+                      ? `${label} · ${doneExercises}/${done.snapshot?.exercises.length ?? doneExercises} exercícios${done.durationMinutes ? ` · ${done.durationMinutes} min` : ""}`
+                      : `${label}${plannedSessionIdsForDate(selectedDate).length ? " · treino planejado abaixo" : ""}`}
+                  </Text>
+                </View>
+                <TouchableOpacity onPress={() => selectDate(localDateKey(new Date()))} hitSlop={8} accessibilityLabel="Voltar para hoje">
+                  <Text style={[styles.dayRecapToday, { color: brandColor }]}>Hoje</Text>
+                </TouchableOpacity>
               </View>
-            </View>
-            <View style={styles.progressRight}>
-              <View style={styles.progressCircle}>
-                <Text style={styles.progressPercent}>{progressPercent}%</Text>
-              </View>
-            </View>
+            );
+          })()
+        ) : null}
+
+        <View style={[styles.progressCard, { backgroundColor: brandColor }]}>
+          <View style={styles.progressTop}>
+            <Text style={styles.progressEyebrow}>PROGRESSO DO TREINO</Text>
+            <Text style={styles.progressPercent}>
+              {progressPercent}
+              <Text style={styles.progressPercentUnit}>%</Text>
+            </Text>
           </View>
+          <Text style={styles.progressTitle} numberOfLines={1}>
+            {selectedVersion?.name || selectedVersion?.identifier || "Treino do dia"}
+          </Text>
+          <View style={styles.progressBarContainer}>
+            <View style={[styles.progressBarFill, { width: `${progressPercent}%` }]} />
+          </View>
+          <Text style={styles.progressSubtitle}>
+            {exercises.length === 0
+              ? "Nenhum exercício cadastrado"
+              : completedCount === exercises.length
+              ? `${completedCount} de ${exercises.length} exercícios · treino completo`
+              : `${completedCount} de ${exercises.length} exercícios concluídos`}
+          </Text>
         </View>
 
         <ScrollView
@@ -1344,14 +1411,26 @@ export default function TrainingScreen() {
           {dashboard.sessions.map((session) => {
             const version = getActiveVersion(session);
             const active = session.id === selectedSession.id;
+            const released = getStudentSessionAccess(session).canStart;
             return (
               <TouchableOpacity
                 key={session.id}
-                style={[styles.sessionChip, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }, active && styles.sessionChipActive]}
+                style={[
+                  styles.sessionChip,
+                  { backgroundColor: active ? brandColor : "transparent", borderColor: active ? brandColor : theme.cardBorder },
+                  !released && !active && { opacity: 0.45 },
+                ]}
                 activeOpacity={0.75}
-                onPress={() => setSelectedSessionId(session.id)}
+                onPress={() => {
+                  void Haptics.selectionAsync().catch(() => undefined);
+                  setSelectedSessionId(session.id);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={`${version.identifier ?? version.name}${released ? "" : ", bloqueado"}`}
               >
-                <Text style={[styles.sessionChipText, { color: active ? "#ffffff" : theme.textSecondary }, active && styles.sessionChipTextActive]}>
+                {!released ? <Ionicons name="lock-closed" size={12} color={active ? "#FFFFFF" : theme.textSecondary} /> : null}
+                <Text style={[styles.sessionChipText, { color: active ? "#FFFFFF" : theme.text }]} numberOfLines={1}>
                   {version.identifier ?? version.name}
                 </Text>
               </TouchableOpacity>
@@ -1359,59 +1438,102 @@ export default function TrainingScreen() {
           })}
         </ScrollView>
 
-        <View style={[styles.programCard, { backgroundColor: theme.card, borderColor: theme.cardBorder, borderWidth: 1, padding: 14 }]}>
-          <View style={styles.programHeader}>
+        <View style={[styles.wkCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          <View style={styles.wkTop}>
             <UserAvatar
               uri={dashboard.trainer?.avatar ?? ((session?.user.role as string | undefined) === "TRAINER" ? session?.user.avatar : undefined)}
-              size={48}
-              style={styles.trainerAvatar}
+              size={30}
+              style={[styles.wkAvatar, { borderColor: brandColor }]}
             />
-            <View style={styles.programTextBlock}>
-              <Text style={[styles.programTitle, { color: theme.text }]} numberOfLines={1}>
-                {dashboard.trainer?.name ?? ((session?.user.role as string | undefined) === "TRAINER" ? session?.user.name : "Personal Trainer")}
-              </Text>
-              <Text style={[styles.programSub, { color: theme.textSecondary }]} numberOfLines={1}>
-                {selectedVersion.name || selectedVersion.identifier || "Treino do Dia"}
-                {lastExecution ? ` • Ultima ${formatTrainingDateTime(lastExecution.startedAt)}` : ` • ${formatTrainingDate(selectedVersion.validFrom)}`}
-              </Text>
-            </View>
-            <TouchableOpacity onPress={() => setActionMenuVisible(true)} hitSlop={8}>
-              <Ionicons name="ellipsis-horizontal" size={18} color={theme.text} />
+            <Text style={[styles.wkTrainer, { color: theme.textSecondary }]} numberOfLines={1}>
+              {dashboard.trainer?.name ?? ((session?.user.role as string | undefined) === "TRAINER" ? session?.user.name : "Personal Trainer")}
+            </Text>
+            <TouchableOpacity onPress={() => setActionMenuVisible(true)} hitSlop={10} accessibilityLabel="Mais opções do treino">
+              <Ionicons name="ellipsis-horizontal" size={20} color={theme.text} />
             </TouchableOpacity>
           </View>
 
-          <View style={styles.sessionInfoRow}>
-            <View style={styles.statusBadge}>
-              <Text style={styles.statusBadgeText}>{getTrainingSessionStatusLabel(effectiveStatus)}</Text>
+          <Text style={[styles.wkTitle, { color: theme.text }]} numberOfLines={2}>
+            {selectedVersion.name || selectedVersion.identifier || "Treino do Dia"}
+          </Text>
+
+          <View style={styles.wkStatusRow}>
+            <View style={[styles.wkStatus, { backgroundColor: `${brandColor}1F` }]}>
+              <View style={[styles.wkStatusDot, { backgroundColor: brandColor }]} />
+              <Text style={[styles.wkStatusText, { color: brandColor }]}>{getTrainingSessionStatusLabel(effectiveStatus)}</Text>
             </View>
-            <Text style={[styles.sessionInfoText, { color: theme.textSecondary }]}>
-              {selectedVersion.exercises.length} exercicio(s) • {selectedVersion.estimatedDurationMinutes} min • {progressPercent}% feito
+            <Text style={[styles.wkWhen, { color: theme.textSecondary }]} numberOfLines={1}>
+              {lastExecution ? `Última: ${formatTrainingDateTime(lastExecution.startedAt)}` : formatTrainingDate(selectedVersion.validFrom)}
             </Text>
           </View>
 
-          <TouchableOpacity style={[styles.sessionButton, !access.canStart && styles.sessionButtonDisabled]} onPress={openSession}>
-            <Text style={styles.sessionText}>{access.canStart ? "Comecar Sessao" : "Sessao indisponivel"}</Text>
+          <View style={[styles.wkStats, { backgroundColor: theme.cardSecondary }]}>
+            {[
+              { value: String(selectedVersion.exercises.length), label: selectedVersion.exercises.length === 1 ? "exercício" : "exercícios" },
+              { value: `${selectedVersion.estimatedDurationMinutes}`, label: "minutos" },
+              { value: `${progressPercent}%`, label: "feito" },
+            ].map((stat, i) => (
+              <View key={stat.label} style={[styles.wkStat, i > 0 && { borderLeftWidth: 1, borderLeftColor: theme.cardBorder }]}>
+                <Text style={[styles.wkStatValue, { color: theme.text }]}>{stat.value}</Text>
+                <Text style={[styles.wkStatLabel, { color: theme.textSecondary }]}>{stat.label}</Text>
+              </View>
+            ))}
+          </View>
+
+          <TouchableOpacity
+            style={[styles.wkButton, { backgroundColor: brandColor }, !access.canStart && styles.sessionButtonDisabled]}
+            onPress={openSession}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+          >
+            <Ionicons name={access.canStart ? "play" : "lock-closed"} size={16} color="#FFFFFF" />
+            <Text style={styles.wkButtonText}>{access.canStart ? "Começar sessão" : "Sessão indisponível"}</Text>
           </TouchableOpacity>
 
           {!access.canStart && <Text style={[styles.unavailableText, { color: theme.textMuted }]}>{access.reason}</Text>}
         </View>
 
-        <View style={styles.coachTitleContainer}>
-          <Ionicons name="clipboard-outline" size={24} color={brandColor} />
-          <View>
-            <Text style={[styles.coachTitle, { color: theme.text }]}>Coach Instructions - Elite</Text>
-            <Text style={[styles.coachSubtitle, { color: theme.textSecondary }]}>{selectedVersion.objective}</Text>
+        <View style={[styles.coachBox, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          <View style={styles.coachHead}>
+            <View style={[styles.coachIcon, { backgroundColor: `${brandColor}1F` }]}>
+              <Ionicons name="chatbox-ellipses" size={18} color={brandColor} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.coachTitle, { color: theme.text }]}>Orientações do personal</Text>
+              {selectedVersion.objective ? (
+                <Text style={[styles.coachSubtitle, { color: theme.textSecondary }]} numberOfLines={2}>
+                  {selectedVersion.objective}
+                </Text>
+              ) : null}
+            </View>
           </View>
-        </View>
 
-        <View style={[styles.coachCard, { backgroundColor: theme.card, borderColor: theme.cardBorder, borderWidth: 1, borderLeftColor: brandColor, borderLeftWidth: 4 }]}>
-          <Text style={[styles.coachText, { color: theme.text }]}>{selectedVersion.instructions ?? dashboard.plan.notes ?? "Execute a sessao mantendo controle tecnico."}</Text>
+          <Text style={[styles.coachText, { color: theme.text }]}>
+            {selectedVersion.instructions ?? dashboard.plan.notes ?? "Execute a sessão mantendo controle técnico."}
+          </Text>
 
-          <View style={[styles.tipsSection, { backgroundColor: theme.brand?.primaryMuted || (isDark ? "rgba(217, 0, 0, 0.12)" : "rgba(217, 0, 0, 0.08)"), borderColor: theme.brand?.primaryBorder || brandColor }]}>
-            <Ionicons name="bulb-outline" size={16} color={brandColor} />
-            <Text style={styles.tipsText}>
-              Validade ate {formatTrainingDate(selectedVersion.validUntil)}
-              {daysToExpiration !== null && daysToExpiration <= 15 ? ` • vence em ${Math.max(daysToExpiration, 0)} dia(s)` : ""}
+          <View
+            style={[
+              styles.coachValidity,
+              {
+                backgroundColor:
+                  daysToExpiration !== null && daysToExpiration <= 15 ? `${brandColor}1F` : theme.cardSecondary,
+              },
+            ]}
+          >
+            <Ionicons
+              name={daysToExpiration !== null && daysToExpiration <= 15 ? "alert-circle-outline" : "calendar-outline"}
+              size={15}
+              color={daysToExpiration !== null && daysToExpiration <= 15 ? brandColor : theme.textSecondary}
+            />
+            <Text
+              style={[
+                styles.coachValidityText,
+                { color: daysToExpiration !== null && daysToExpiration <= 15 ? brandColor : theme.textSecondary },
+              ]}
+            >
+              Válido até {formatTrainingDate(selectedVersion.validUntil)}
+              {daysToExpiration !== null && daysToExpiration <= 15 ? ` · vence em ${Math.max(daysToExpiration, 0)} dia(s)` : ""}
             </Text>
           </View>
         </View>
@@ -2338,6 +2460,22 @@ function splitList(value: string) {
 }
 
 const styles = StyleSheet.create({
+  progressPercentUnit: { fontSize: 16, color: "rgba(255,255,255,0.75)" },
+  progressEyebrow: { color: "rgba(255,255,255,0.75)", fontSize: 11, fontWeight: "800", letterSpacing: 0.8, marginTop: 4 },
+  progressTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" },
+  dayCircle: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
+  dayRecapToday: { fontSize: 13, fontWeight: "800" },
+  dayRecapText: { fontSize: 12.5, marginTop: 2, textTransform: "none" },
+  dayRecapTitle: { fontSize: 14, fontWeight: "800" },
+  dayRecapIcon: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  dayRecap: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderRadius: 16, padding: 12, marginTop: -6, marginBottom: 16 },
+  coachValidityText: { fontSize: 12.5, fontWeight: "700" },
+  coachValidity: { flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12 },
+  coachIcon: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  coachHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+  coachBox: { borderRadius: 22, borderWidth: 1, padding: 18, marginTop: 24, gap: 14 },
+  sessionChipMeta: { fontSize: 12, fontWeight: "600", marginTop: 2 },
+  sessionChipEyebrow: { fontSize: 11, fontWeight: "800", letterSpacing: 0.8 },
   container: {
     flex: 1,
     backgroundColor: "#0f0f0fff",
@@ -2486,21 +2624,9 @@ const styles = StyleSheet.create({
   weekScroll: {
     marginBottom: 20,
   },
-  dayColumn: {
-    alignItems: "center",
-    paddingHorizontal: 0,
-    paddingVertical: 8,
-    marginRight: 2,
-    minWidth: 50,
-  },
-  dayLabel: {
-    color: "#a6a6a6",
-    fontSize: 14,
-  },
-  dayNumber: {
-    color: "#fff",
-    fontSize: 16,
-  },
+  dayColumn: { alignItems: "center", width: 44, marginRight: 4, gap: 6, paddingVertical: 4 },
+  dayLabel: { fontSize: 11, fontWeight: "600" },
+  dayNumber: { fontSize: 15, fontWeight: "700" },
   daySelectedText: {
     color: "#D90000",
     fontWeight: "bold",
@@ -2511,18 +2637,8 @@ const styles = StyleSheet.create({
     gap: 2,
     marginTop: 2,
   },
-  weekEliteDot: {
-    width: 3,
-    height: 3,
-    borderRadius: 1.5,
-    backgroundColor: "#D90000",
-  },
-  progressCard: {
-    borderRadius: 20,
-    padding: 18,
-    marginTop: 0,
-    backgroundColor: "#D90000",
-  },
+  weekEliteDot: { width: 4, height: 4, borderRadius: 2 },
+  progressCard: { borderRadius: 22, padding: 18, marginBottom: 4 },
   progressContent: {
     flexDirection: "row",
     alignItems: "center",
@@ -2532,29 +2648,10 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingRight: 20,
   },
-  progressTitle: {
-    fontSize: 20,
-    fontWeight: "800",
-    color: "#fff",
-    marginBottom: 4,
-  },
-  progressSubtitle: {
-    fontSize: 14,
-    color: "#fff",
-    fontWeight: "500",
-    marginBottom: 16,
-  },
-  progressBarContainer: {
-    height: 8,
-    borderRadius: 4,
-    overflow: "hidden",
-    backgroundColor: "rgba(0, 0, 0, 0.25)",
-  },
-  progressBarFill: {
-    height: 8,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 4,
-  },
+  progressTitle: { color: "#FFFFFF", fontSize: 19, fontWeight: "800", marginTop: 2 },
+  progressSubtitle: { color: "rgba(255,255,255,0.85)", fontSize: 13, fontWeight: "600", marginTop: 10 },
+  progressBarContainer: { height: 6, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.25)", marginTop: 14, overflow: "hidden" },
+  progressBarFill: { height: 6, borderRadius: 999, backgroundColor: "#FFFFFF" },
   progressRight: {
     alignItems: "center",
   },
@@ -2568,43 +2665,16 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255, 255, 255, 0.4)",
     backgroundColor: "rgba(0, 0, 0, 0.2)",
   },
-  progressPercent: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: "#FFFFFF",
-  },
+  progressPercent: { color: "#FFFFFF", fontSize: 30, fontWeight: "800", letterSpacing: -0.6 },
   sessionSelector: {
     marginTop: 18,
     marginBottom: 6,
   },
-  sessionSelectorContent: {
-    gap: 8,
-    paddingRight: 20,
-  },
-  sessionChip: {
-    height: 38,
-    backgroundColor: "#161616",
-    borderWidth: 1,
-    borderColor: "#2a2a2a",
-    borderRadius: 12,
-    paddingHorizontal: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  sessionChipActive: {
-    backgroundColor: "#D90000",
-    borderColor: "#D90000",
-  },
-  sessionChipText: {
-    color: "#8e8e8e",
-    fontSize: 13,
-    fontWeight: "700",
-    letterSpacing: 0.2,
-  },
-  sessionChipTextActive: {
-    color: "#ffffff",
-    fontWeight: "800",
-  },
+  sessionSelectorContent: { gap: 8, paddingRight: 20 },
+  sessionChip: { flexDirection: "row", alignItems: "center", gap: 6, height: 36, borderWidth: 1, borderRadius: 999, paddingHorizontal: 16 },
+  sessionChipActive: {},
+  sessionChipText: { fontSize: 13, fontWeight: "700" },
+  sessionChipTextActive: {},
   programCard: {
     borderRadius: 15,
     marginTop: 18,
@@ -2614,6 +2684,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
+  wkCard: { borderRadius: 22, borderWidth: 1, padding: 18, marginTop: 4 },
+  wkTop: { flexDirection: "row", alignItems: "center", gap: 10 },
+  wkAvatar: { borderWidth: 1.5 },
+  wkTrainer: { flex: 1, fontSize: 13, fontWeight: "600" },
+  wkTitle: { fontSize: 21, lineHeight: 26, fontWeight: "800", letterSpacing: -0.3, marginTop: 14 },
+  wkStatusRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10 },
+  wkStatus: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 5, paddingHorizontal: 10, borderRadius: 999 },
+  wkStatusDot: { width: 6, height: 6, borderRadius: 3 },
+  wkStatusText: { fontSize: 12, fontWeight: "800" },
+  wkWhen: { flex: 1, fontSize: 12, fontWeight: "500" },
+  wkStats: { flexDirection: "row", borderRadius: 16, paddingVertical: 14, marginTop: 16 },
+  wkStat: { flex: 1, alignItems: "center", gap: 2 },
+  wkStatValue: { fontSize: 20, fontWeight: "800", letterSpacing: -0.4 },
+  wkStatLabel: { fontSize: 12, fontWeight: "600" },
+  wkButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 16, paddingVertical: 16, marginTop: 16 },
+  wkButtonText: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
   trainerAvatar: {
     width: 42,
     height: 42,
@@ -2687,15 +2773,8 @@ const styles = StyleSheet.create({
     marginTop: 35,
     marginBottom: 15,
   },
-  coachTitle: {
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: "bold",
-  },
-  coachSubtitle: {
-    color: "#888",
-    fontSize: 14,
-  },
+  coachTitle: { fontSize: 17, fontWeight: "800" },
+  coachSubtitle: { fontSize: 13, lineHeight: 18, marginTop: 2 },
   coachCard: {
     backgroundColor: "#1c1c1c",
     borderRadius: 15,

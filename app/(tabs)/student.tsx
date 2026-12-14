@@ -451,6 +451,7 @@ export default function StudentHomeScreen() {
             canConfirm={Boolean(todaySession && todayAccess?.canStart)}
             onConfirm={confirmTraining}
             onDayPress={(d) => handleDayPress(d as (typeof currentWeekDays)[0])}
+            onOpen={() => router.push("/student-activity" as never)}
             color={primaryColor}
             theme={theme}
           />
