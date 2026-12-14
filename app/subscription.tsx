@@ -491,7 +491,7 @@ export default function SubscriptionScreen() {
                 style={[styles.primaryActionButton, { backgroundColor: brandColor }]}
                 onPress={() => handlePurchase(annualProduct.productId, "Anual")}
                 disabled={actionLoading}
-                activeOpacity={0.85}
+                activeOpacity={0.8}
               >
                 {actionLoading ? (
                   <ActivityIndicator color="#FFFFFF" size="small" />
@@ -541,7 +541,7 @@ export default function SubscriptionScreen() {
               style={styles.secondaryActionButton}
               onPress={() => handlePurchase(monthlyProduct.productId, "Mensal")}
               disabled={actionLoading}
-              activeOpacity={0.85}
+              activeOpacity={0.8}
             >
               <Text style={styles.secondaryActionButtonText}>Assinar Plano Mensal</Text>
             </TouchableOpacity>

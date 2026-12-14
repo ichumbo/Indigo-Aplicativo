@@ -73,7 +73,7 @@ export function AerobicActivityDayView({ day, onStart }: { day: ActivityDay; onS
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
             onStart();
           }}
-          activeOpacity={0.85}
+          activeOpacity={0.8}
           accessibilityRole="button"
           accessibilityLabel={`Iniciar treino de ${day.dayOfWeek}`}
         >

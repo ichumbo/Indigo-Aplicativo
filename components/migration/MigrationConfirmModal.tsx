@@ -177,7 +177,7 @@ export const MigrationConfirmModal: React.FC<MigrationConfirmModalProps> = ({
             ]}
             onPress={onConfirm}
             disabled={!canProceed}
-            activeOpacity={0.85}
+            activeOpacity={0.8}
           >
             {isSaving ? (
               <ActivityIndicator color="#FFFFFF" />

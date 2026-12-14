@@ -473,7 +473,7 @@ export default function ExercisesScreen() {
         <TouchableOpacity
           style={[styles.inlineCreateButton, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
           onPress={handleOpenCreateForm}
-          activeOpacity={0.85}
+          activeOpacity={0.8}
         >
           <View style={styles.inlineCreateIcon}>
             <Ionicons name="add" size={18} color="#ffffff" />
@@ -539,13 +539,13 @@ export default function ExercisesScreen() {
                     isSelected && styles.exerciseCardSelected,
                   ]}
                   onPress={() => handleCardPress(exercise)}
-                  activeOpacity={0.75}
+                  activeOpacity={0.8}
                 >
                   {/* THUMBNAIL COM BOTÃO PLAY */}
                   <TouchableOpacity
                     style={styles.thumbnailContainer}
                     onPress={() => handlePlayVideoPress(exercise)}
-                    activeOpacity={0.85}
+                    activeOpacity={0.8}
                   >
                     <Image source={{ uri: thumbUrl }} style={styles.thumbnailImage} resizeMode="cover" />
                     <View style={styles.playOverlay}>
@@ -611,7 +611,7 @@ export default function ExercisesScreen() {
           <TouchableOpacity
             style={styles.minimalFab}
             onPress={handleOpenCreateForm}
-            activeOpacity={0.85}
+            activeOpacity={0.8}
           >
             <Ionicons name="add" size={20} color="#ffffff" />
             <Text style={styles.minimalFabText}>Novo Exercício</Text>
@@ -1026,7 +1026,7 @@ export default function ExercisesScreen() {
                         Alert.alert('Sem Vídeo', 'Este exercício ainda não possui link de vídeo cadastrado.');
                       }
                     }}
-                    activeOpacity={0.9}
+                    activeOpacity={0.8}
                   >
                     <Image
                       source={{

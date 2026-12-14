@@ -279,7 +279,7 @@ export default function DeleteAccountScreen() {
                 style={[styles.deleteButton, loading && { opacity: 0.6 }]}
                 onPress={handleDelete}
                 disabled={loading}
-                activeOpacity={0.85}
+                activeOpacity={0.8}
               >
                 {loading ? (
                   <ActivityIndicator color="#FFFFFF" size="small" />

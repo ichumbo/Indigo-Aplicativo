@@ -495,7 +495,7 @@ export default function WeightProgressScreen() {
                     onPress={() => handleDeleteRecord(item.id)}
                     style={[styles.historyDeleteAction, { backgroundColor: theme.cardSecondary }]}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    activeOpacity={0.7}
+                    activeOpacity={0.8}
                   >
                     <Ionicons name="trash-outline" size={14} color={theme.textMuted} />
                   </TouchableOpacity>
@@ -555,7 +555,7 @@ export default function WeightProgressScreen() {
         <TouchableOpacity
           style={styles.primaryActionButton}
           onPress={() => setAddModalVisible(true)}
-          activeOpacity={0.84}
+          activeOpacity={0.8}
         >
           <Ionicons name="add-circle" size={20} color="#fff" />
           <Text style={styles.primaryActionButtonText}>Registrar Nova Pesagem</Text>
@@ -863,7 +863,7 @@ function MinimalistSvgChart({
             key={`touch-${i}`}
             style={{ flex: 1, height: chartHeight }}
             onPress={() => onSelectPoint(i)}
-            activeOpacity={0.7}
+            activeOpacity={0.8}
           />
         ))}
       </View>

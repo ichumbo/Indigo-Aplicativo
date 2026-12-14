@@ -131,7 +131,7 @@ export const MigrationSuccessView: React.FC<MigrationSuccessViewProps> = ({
               <TouchableOpacity
                 style={[styles.primaryNavBtn, { backgroundColor: activeColor }]}
                 onPress={() => router.replace("/training")}
-                activeOpacity={0.85}
+                activeOpacity={0.8}
               >
                 <Ionicons name="barbell-outline" size={18} color="#FFFFFF" />
                 <Text style={styles.primaryNavBtnText}>Ver Treinos Importados</Text>
@@ -162,7 +162,7 @@ export const MigrationSuccessView: React.FC<MigrationSuccessViewProps> = ({
               style={styles.rollbackBtn}
               onPress={handleRollback}
               disabled={isRollingBack}
-              activeOpacity={0.7}
+              activeOpacity={0.8}
             >
               {isRollingBack ? (
                 <ActivityIndicator size="small" color="#EF4444" />

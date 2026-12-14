@@ -204,7 +204,7 @@ export const MigrationOriginSelector: React.FC<MigrationOriginSelectorProps> = (
                 },
               ]}
               onPress={() => onToggleDataType(type.id)}
-              activeOpacity={0.7}
+              activeOpacity={0.8}
             >
               <Ionicons
                 name={isChecked ? "checkbox" : "square-outline"}

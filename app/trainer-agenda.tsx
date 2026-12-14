@@ -330,7 +330,7 @@ export default function TrainerAgendaScreen() {
         <TouchableOpacity
           style={[styles.backButton, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
           onPress={goBack}
-          activeOpacity={0.75}
+          activeOpacity={0.8}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityLabel="Voltar"
         >
@@ -714,7 +714,7 @@ function NewEventModal({
                         active && styles.typeOptionActive,
                       ]}
                       onPress={() => onChangeType(option.value)}
-                      activeOpacity={0.75}
+                      activeOpacity={0.8}
                     >
                       <Ionicons
                         name={option.icon}
@@ -759,7 +759,7 @@ function NewEventModal({
                     !draft.studentId && styles.studentChipActive,
                   ]}
                   onPress={() => onChangeDraft({ ...draft, studentId: "" })}
-                  activeOpacity={0.75}
+                  activeOpacity={0.8}
                 >
                   <Text
                     style={[
@@ -782,7 +782,7 @@ function NewEventModal({
                         active && styles.studentChipActive,
                       ]}
                       onPress={() => onChangeDraft({ ...draft, studentId: student.id })}
-                      activeOpacity={0.75}
+                      activeOpacity={0.8}
                     >
                       {student.avatar ? (
                         <Image source={{ uri: student.avatar }} style={styles.studentChipAvatar} />
@@ -846,7 +846,7 @@ function NewEventModal({
               style={[styles.cancelButton, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
               onPress={onClose}
               disabled={saving}
-              activeOpacity={0.75}
+              activeOpacity={0.8}
             >
               <Text style={[styles.cancelButtonText, { color: theme.textSecondary }]}>Cancelar</Text>
             </TouchableOpacity>
@@ -854,7 +854,7 @@ function NewEventModal({
               style={[styles.saveButton, saving && styles.saveButtonDisabled]}
               onPress={onSave}
               disabled={saving}
-              activeOpacity={0.82}
+              activeOpacity={0.8}
             >
               <Ionicons name="checkmark" size={16} color="#fff" />
               <Text style={styles.saveButtonText}>{saving ? "Salvando..." : "Salvar"}</Text>

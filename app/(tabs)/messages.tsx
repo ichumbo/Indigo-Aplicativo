@@ -507,7 +507,7 @@ export default function MessagesScreen() {
             <TouchableOpacity
               style={styles.actionHeaderBtn}
               onPress={() => setAnnouncementModalVisible(true)}
-              activeOpacity={0.84}
+              activeOpacity={0.8}
             >
               <Ionicons name="megaphone-outline" size={13} color="#fff" />
               <Text style={styles.actionHeaderBtnText}>Comunicado</Text>
@@ -812,7 +812,7 @@ export default function MessagesScreen() {
                 <TouchableOpacity
                   style={styles.audioSendBtn}
                   onPress={handleFinishAudioRecording}
-                  activeOpacity={0.85}
+                  activeOpacity={0.8}
                 >
                   <Ionicons name="arrow-up" size={18} color="#fff" />
                 </TouchableOpacity>
@@ -824,7 +824,7 @@ export default function MessagesScreen() {
                 <TouchableOpacity
                   style={styles.attachBtn}
                   onPress={() => setAttachmentModalVisible(true)}
-                  activeOpacity={0.75}
+                  activeOpacity={0.8}
                   hitSlop={6}
                 >
                   <Ionicons name="add" size={22} color={theme.brand.primary} />
@@ -861,7 +861,7 @@ export default function MessagesScreen() {
                     ]}
                     onPress={() => handleSendMessage()}
                     disabled={!inputText.trim() || sending}
-                    activeOpacity={0.84}
+                    activeOpacity={0.8}
                   >
                     {sending ? (
                       <ActivityIndicator size="small" color="#fff" />
@@ -1001,7 +1001,7 @@ export default function MessagesScreen() {
               <TouchableOpacity
                 style={[styles.markAllBtnClean, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
                 onPress={markAllNotifs}
-                activeOpacity={0.78}
+                activeOpacity={0.8}
                 hitSlop={6}
               >
                 <Ionicons name="checkmark-done" size={14} color={theme.brand.primary} />
@@ -1350,7 +1350,7 @@ export default function MessagesScreen() {
               ]}
               onPress={handleSendAnnouncement}
               disabled={!announcementTitle.trim() || !announcementBody.trim() || sendingAnnouncement}
-              activeOpacity={0.84}
+              activeOpacity={0.8}
             >
               {sendingAnnouncement ? (
                 <ActivityIndicator size="small" color="#fff" />
@@ -1502,7 +1502,7 @@ function ChatMessageBubble({
           <TouchableOpacity
             style={styles.bubblePhotoCard}
             onPress={() => onOpenMedia?.("image", message.mediaUrl!, message.text)}
-            activeOpacity={0.88}
+            activeOpacity={0.8}
           >
             <Image source={{ uri: message.mediaUrl }} style={styles.bubblePhotoImage} resizeMode="cover" />
             <View style={styles.bubblePhotoOverlayIcon}>
@@ -1522,7 +1522,7 @@ function ChatMessageBubble({
                 message.text
               )
             }
-            activeOpacity={0.88}
+            activeOpacity={0.8}
           >
             <Image
               source={{
@@ -1609,7 +1609,7 @@ function ChatMessageBubble({
                   : [styles.bubbleAudioSpeedBtnOther, { backgroundColor: isDark ? "#2A2A30" : "#E2E8F0" }]
               }
               onPress={toggleSpeed}
-              activeOpacity={0.75}
+              activeOpacity={0.8}
             >
               <Text
                 style={

@@ -361,7 +361,7 @@ export default function StudentAnamnesisScreen() {
         </View>
 
         {/* CTA BUTTON */}
-        <TouchableOpacity style={styles.shareReportBtn} onPress={handleShareReport} activeOpacity={0.85}>
+        <TouchableOpacity style={styles.shareReportBtn} onPress={handleShareReport} activeOpacity={0.8}>
           <Ionicons name="logo-whatsapp" size={20} color="#FFFFFF" />
           <Text style={styles.shareReportBtnText}>Compartilhar Laudo via WhatsApp</Text>
         </TouchableOpacity>

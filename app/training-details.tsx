@@ -726,7 +726,7 @@ function ExercisePreviewRail({
                 done && styles.previewCardDone,
               ]}
               onPress={() => onSelect(index)}
-              activeOpacity={0.86}
+              activeOpacity={0.8}
             >
               <View style={styles.previewVisual}>
                 <Image source={getExerciseThumbnailSource(exercise)} style={styles.previewImage} resizeMode="cover" />
@@ -771,7 +771,7 @@ function ExerciseMiniVisual({
       style={styles.exerciseMiniVisual}
       onPress={onDemoPress}
       disabled={!onDemoPress}
-      activeOpacity={0.86}
+      activeOpacity={0.8}
     >
       <Image source={getExerciseThumbnailSource(exercise)} style={styles.exerciseMiniImage} resizeMode="cover" />
       <View style={styles.exerciseMiniOverlay} />
@@ -878,7 +878,7 @@ function SetDetails({
   const { theme } = useAppTheme();
   return (
     <View style={[styles.extraCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-      <TouchableOpacity style={styles.extraHeaderButton} onPress={onToggle} activeOpacity={0.84}>
+      <TouchableOpacity style={styles.extraHeaderButton} onPress={onToggle} activeOpacity={0.8}>
         <View style={styles.extraHeaderTextBlock}>
           <Text style={[styles.extraTitle, { color: theme.text }]}>Detalhes por serie</Text>
           <Text style={[styles.extraHint, { color: theme.textSecondary }]}>

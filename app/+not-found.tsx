@@ -69,7 +69,7 @@ export default function NotFoundScreen() {
             <TouchableOpacity
               style={styles.primaryButton}
               onPress={handleGoHome}
-              activeOpacity={0.84}
+              activeOpacity={0.8}
             >
               <Ionicons name="home-outline" size={18} color="#fff" />
               <Text style={styles.primaryButtonText}>Ir para o Início</Text>
@@ -78,7 +78,7 @@ export default function NotFoundScreen() {
             <TouchableOpacity
               style={styles.secondaryButton}
               onPress={handleGoBack}
-              activeOpacity={0.84}
+              activeOpacity={0.8}
             >
               <Ionicons name="arrow-back-outline" size={18} color="#aaa" />
               <Text style={styles.secondaryButtonText}>Voltar à Tela Anterior</Text>

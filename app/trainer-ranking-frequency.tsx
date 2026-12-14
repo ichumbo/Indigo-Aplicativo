@@ -568,7 +568,7 @@ export default function TrainerRankingFrequencyScreen() {
                       style={styles.deleteWorkoutBtn}
                       onPress={() => handleDeleteWorkout(item.id)}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      activeOpacity={0.7}
+                      activeOpacity={0.8}
                       accessibilityLabel="Excluir treino"
                     >
                       <Ionicons name="trash-outline" size={16} color="#71717A" />
@@ -680,7 +680,7 @@ export default function TrainerRankingFrequencyScreen() {
                 isThird && styles.rankingCardThird,
               ]}
               onPress={() => setSelectedStudent(item)}
-              activeOpacity={0.75}
+              activeOpacity={0.8}
             >
               {/* BADGE DE POSIÇÃO ORDINAL */}
               <View
@@ -780,7 +780,7 @@ export default function TrainerRankingFrequencyScreen() {
                     setSelectedPeriod(option.id);
                     setShowFilterModal(false);
                   }}
-                  activeOpacity={0.7}
+                  activeOpacity={0.8}
                 >
                   {/* RADIO BUTTON */}
                   <View style={[styles.radioCircle, isSelected && styles.radioCircleActive]}>

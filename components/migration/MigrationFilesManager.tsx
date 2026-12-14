@@ -316,7 +316,7 @@ export const MigrationFilesManager: React.FC<MigrationFilesManagerProps> = ({
         <TouchableOpacity
           style={[styles.demoTriggerBtn, { borderColor: theme.cardBorder }]}
           onPress={onLoadDemo}
-          activeOpacity={0.7}
+          activeOpacity={0.8}
         >
           <Ionicons name="sparkles-outline" size={15} color={theme.textMuted} />
           <Text style={[styles.demoTriggerText, { color: theme.textSecondary }]}>

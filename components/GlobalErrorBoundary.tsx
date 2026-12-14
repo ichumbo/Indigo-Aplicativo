@@ -69,7 +69,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
             <TouchableOpacity
               style={styles.primaryButton}
               onPress={this.handleReset}
-              activeOpacity={0.88}
+              activeOpacity={0.8}
             >
               <Ionicons name="refresh" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
               <Text style={styles.primaryButtonText}>Reiniciar Aplicativo</Text>

@@ -17,6 +17,7 @@ import { getUnreadChatCountForUser } from '@/services/chat-store';
 import { useCurrentSession } from '@/hooks/use-current-session';
 import { useTrainerBranding } from '@/hooks/use-trainer-branding';
 import { useAppTheme } from '@/hooks/use-app-theme';
+import { tapHaptic } from '@/components/ui/haptics';
 
 // 🎨 Dimensões da TabBar
 const TAB_SIZES = {
@@ -370,6 +371,7 @@ function AppTabBar({
             }
 
             if (!focused && !event?.defaultPrevented) {
+              tapHaptic();
               if (typeof navigateToTabProp === "function") {
                 navigateToTabProp(route.key);
               } else if (typeof nav?.navigate === "function") {

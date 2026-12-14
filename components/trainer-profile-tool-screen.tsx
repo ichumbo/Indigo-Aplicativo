@@ -1176,7 +1176,7 @@ function renderContacts(
             <TouchableOpacity
               style={styles.contactCardHeader}
               onPress={() => openStudent(student.id)}
-              activeOpacity={0.75}
+              activeOpacity={0.8}
             >
               <Avatar uri={student.avatar} />
               <View style={styles.contactInfo}>
@@ -1241,7 +1241,7 @@ function renderContacts(
                     params: { studentId: student.id },
                   })
                 }
-                activeOpacity={0.75}
+                activeOpacity={0.8}
               >
                 <Ionicons name="chatbubble-ellipses-outline" size={14} color="#FFFFFF" />
                 <Text style={styles.contactActionText}>Chat</Text>
@@ -1252,7 +1252,7 @@ function renderContacts(
                 onPress={() =>
                   openUrl(getWhatsAppUrl(student.whatsapp ?? student.phone))
                 }
-                activeOpacity={0.75}
+                activeOpacity={0.8}
               >
                 <Ionicons name="logo-whatsapp" size={14} color="#22C55E" />
                 <Text style={[styles.contactActionText, { color: "#22C55E" }]}>
@@ -1265,7 +1265,7 @@ function renderContacts(
                   style={styles.contactActionBtn}
                   onPress={() =>
                     openUrl(`tel:${(student.phone ?? "").replace(/\D/g, "")}`)}
-                  activeOpacity={0.75}
+                  activeOpacity={0.8}
                 >
                   <Ionicons name="call-outline" size={14} color="#A1A1AA" />
                   <Text style={styles.contactActionText}>Ligar</Text>
@@ -1276,7 +1276,7 @@ function renderContacts(
                 <TouchableOpacity
                   style={styles.contactActionBtn}
                   onPress={() => openUrl(`mailto:${student.email}`)}
-                  activeOpacity={0.75}
+                  activeOpacity={0.8}
                 >
                   <Ionicons name="mail-outline" size={14} color="#A1A1AA" />
                   <Text style={styles.contactActionText}>E-mail</Text>
@@ -1448,7 +1448,7 @@ function WorkoutTemplatesView({
         <Text style={styles.tplListCountText}>
           {filtered.length} {filtered.length === 1 ? "modelo encontrado" : "modelos encontrados"}
         </Text>
-        <TouchableOpacity style={styles.tplAddButtonSmall} onPress={onCreate} activeOpacity={0.85}>
+        <TouchableOpacity style={styles.tplAddButtonSmall} onPress={onCreate} activeOpacity={0.8}>
           <Ionicons name="add-circle" size={16} color="#FFFFFF" />
           <Text style={styles.tplAddButtonSmallText}>Novo Modelo</Text>
         </TouchableOpacity>
@@ -1722,7 +1722,7 @@ function WorkoutTemplatesView({
               <TouchableOpacity
                 style={styles.tplBtnPrimary}
                 onPress={() => router.push("/training" as never)}
-                activeOpacity={0.85}
+                activeOpacity={0.8}
               >
                 <Ionicons name="flash" size={14} color="#FFFFFF" />
                 <Text style={styles.tplBtnPrimaryText}>Usar</Text>
@@ -2038,7 +2038,7 @@ function LeaderboardRow({
   onPress: () => void;
 }) {
   return (
-    <TouchableOpacity style={styles.leaderboardRow} onPress={onPress} activeOpacity={0.86}>
+    <TouchableOpacity style={styles.leaderboardRow} onPress={onPress} activeOpacity={0.8}>
       <Text style={styles.rankText}>{rank}</Text>
       <Avatar uri={avatar} />
       <View style={styles.rowTextBlock}>
@@ -3494,7 +3494,7 @@ function TemplateModal({
             <TouchableOpacity
               style={styles.modalSaveButton}
               onPress={onSave}
-              activeOpacity={0.85}
+              activeOpacity={0.8}
             >
               <Ionicons name="checkmark-circle-outline" size={20} color="#fff" />
               <Text style={styles.modalSaveButtonText}>Salvar modelo de treino</Text>

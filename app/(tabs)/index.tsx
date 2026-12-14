@@ -472,7 +472,7 @@ export default function HomeScreen() {
                     layout.isCompact && styles.summaryConfigButtonCompact,
                   ]}
                   onPress={() => setSummaryEditorVisible(true)}
-                  activeOpacity={0.75}
+                  activeOpacity={0.8}
                 >
                   <Ionicons name="options-outline" size={layout.isCompact ? 16 : 14} color={isDark ? "#A1A1AA" : "#71717A"} />
                   {layout.isCompact ? null : (
@@ -653,7 +653,7 @@ export default function HomeScreen() {
                       key={st.id}
                       style={[styles.attentionItemCard, { backgroundColor: isDark ? "#1C1C20" : theme.cardSecondary, borderColor: isDark ? "#28282E" : theme.cardBorder }]}
                       onPress={() => navigateToRoute("/profile", st.id)}
-                      activeOpacity={0.85}
+                      activeOpacity={0.8}
                     >
                       <View style={styles.attentionItemRow}>
                         <UserAvatar uri={st.avatar} size={32} />
@@ -674,7 +674,7 @@ export default function HomeScreen() {
             <TouchableOpacity
               style={[styles.conconiHeroBanner, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
               onPress={() => router.push("/aerobic-protocols" as never)}
-              activeOpacity={0.82}
+              activeOpacity={0.8}
             >
               <View style={[styles.conconiHeroIconBox, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
                 <Ionicons name="pulse" size={20} color={brandColor} />
@@ -768,7 +768,7 @@ export default function HomeScreen() {
             <TouchableOpacity
               style={[styles.loadMoreButton, { borderColor: brandColor }]}
               onPress={() => setVisibleCount((value) => value + PAGE_SIZE)}
-              activeOpacity={0.84}
+              activeOpacity={0.8}
               hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
             >
               <Text style={[styles.loadMoreText, { color: brandColor }]}>Carregar mais alunos</Text>
@@ -877,7 +877,7 @@ export default function HomeScreen() {
           },
         ]}
         onPress={() => setAiModalVisible(true)}
-        activeOpacity={0.84}
+        activeOpacity={0.8}
         accessibilityLabel="Assistente IA"
       >
         <Ionicons name="sparkles" size={22} color={theme.brand.onPrimary} />
@@ -1034,7 +1034,7 @@ function TodayCard({
         compact && styles.todayCardCompact,
       ]}
       onPress={onPress}
-      activeOpacity={0.76}
+      activeOpacity={0.8}
       accessibilityLabel={`${indicator.label}: ${indicator.value}. ${getTodayActionLabel(indicator)}`}
     >
       <View style={styles.todayTopRow}>
@@ -1226,7 +1226,7 @@ function PendingCard({
   const { theme, isDark } = useAppTheme();
   return (
     <View style={[styles.pendingCard, { backgroundColor: isDark ? "#161618" : theme.cardSecondary, borderColor: isDark ? "#242428" : theme.cardBorder }, pending.viewed && styles.pendingCardViewed, last && styles.pendingCardLast]}>
-      <TouchableOpacity style={styles.pendingMain} onPress={onOpen} activeOpacity={0.84}>
+      <TouchableOpacity style={styles.pendingMain} onPress={onOpen} activeOpacity={0.8}>
         <View style={[styles.pendingAvatarWrap, { backgroundColor: isDark ? "#1E1E22" : "#E4E4E7", borderColor: isDark ? "#2C2C32" : "#D4D4D8" }]}>
           {pending.studentAvatar ? (
             <Image source={{ uri: pending.studentAvatar }} style={styles.pendingAvatar} />
@@ -1257,7 +1257,7 @@ function PendingCard({
           style={[styles.pendingActionButton, styles.pendingActionButtonPrimary, { backgroundColor: theme.primary, borderColor: theme.primary }]}
           onPress={onOpen}
           accessibilityLabel={pending.actionLabel}
-          activeOpacity={0.86}
+          activeOpacity={0.8}
         >
           <Ionicons name={getPendingActionIcon(pending)} size={13} color={theme.brand.onPrimary} />
           <Text style={[styles.pendingActionButtonTextPrimary, { color: theme.brand.onPrimary }]}>Abrir</Text>
@@ -1270,7 +1270,7 @@ function PendingCard({
           onPress={onView}
           disabled={saving}
           accessibilityLabel={pending.viewed ? "Visto" : "Marcar visto"}
-          activeOpacity={0.86}
+          activeOpacity={0.8}
         >
           <Ionicons name={pending.viewed ? "checkmark-done" : "eye-outline"} size={13} color={isDark ? "#A1A1AA" : "#71717A"} />
           <Text style={[styles.pendingActionButtonText, { color: isDark ? "#D4D4D8" : theme.text }]}>Visto</Text>
@@ -1283,7 +1283,7 @@ function PendingCard({
           onPress={onSnooze}
           disabled={saving}
           accessibilityLabel="Adiar"
-          activeOpacity={0.86}
+          activeOpacity={0.8}
         >
           <Ionicons name="time-outline" size={13} color={isDark ? "#A1A1AA" : "#71717A"} />
           <Text style={[styles.pendingActionButtonText, { color: isDark ? "#D4D4D8" : theme.text }]}>Adiar</Text>
@@ -1366,7 +1366,7 @@ function StudentCard({
   return (
     <View style={[styles.studentCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
       {/* Topo: Avatar, Nome, Status e Objetivo */}
-      <TouchableOpacity style={styles.studentTop} onPress={onOpen} activeOpacity={0.78}>
+      <TouchableOpacity style={styles.studentTop} onPress={onOpen} activeOpacity={0.8}>
         {student.avatar ? (
           <Image source={{ uri: student.avatar }} style={styles.studentAvatar} />
         ) : (
@@ -1509,7 +1509,7 @@ function StudentCard({
           ) : undefined}
 
           {/* Botão Abrir Perfil */}
-          <TouchableOpacity style={[styles.profileOpenButton, { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={onOpen} activeOpacity={0.82}>
+          <TouchableOpacity style={[styles.profileOpenButton, { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={onOpen} activeOpacity={0.8}>
             <Text style={[styles.profileOpenText, { color: theme.text }]}>Abrir perfil completo</Text>
             <Ionicons name="arrow-forward" size={15} color={brandColor} />
           </TouchableOpacity>
@@ -1709,7 +1709,7 @@ function TodayIndicatorEditor({
               const active = draft.includes(indicator.id);
               return (
                 <View key={indicator.id} style={[styles.indicatorEditRow, active && [styles.indicatorEditRowActive, { borderColor: theme.primary, backgroundColor: theme.brand?.primarySoft || "rgba(217, 0, 0, 0.12)" }]]}>
-                  <TouchableOpacity style={styles.indicatorEditMain} onPress={() => toggle(indicator.id)} activeOpacity={0.84}>
+                  <TouchableOpacity style={styles.indicatorEditMain} onPress={() => toggle(indicator.id)} activeOpacity={0.8}>
                     <Ionicons name={active ? "checkbox" : "square-outline"} size={21} color={theme.primary} />
                     <View style={styles.indicatorEditIcon}>
                       <Ionicons name={indicator.icon as keyof typeof Ionicons.glyphMap} size={17} color={theme.primary} />

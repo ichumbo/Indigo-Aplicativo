@@ -582,7 +582,7 @@ export default function HydrationScreen() {
               <TouchableOpacity
                 style={styles.modalConfirmBtn}
                 onPress={handleApplyCalculatedGoal}
-                activeOpacity={0.84}
+                activeOpacity={0.8}
               >
                 <Text style={styles.modalConfirmBtnText}>Aplicar Meta</Text>
               </TouchableOpacity>
@@ -646,7 +646,7 @@ export default function HydrationScreen() {
               <TouchableOpacity
                 style={styles.modalConfirmBtn}
                 onPress={handleCustomAdd}
-                activeOpacity={0.84}
+                activeOpacity={0.8}
               >
                 <Text style={styles.modalConfirmBtnText}>Adicionar</Text>
               </TouchableOpacity>
