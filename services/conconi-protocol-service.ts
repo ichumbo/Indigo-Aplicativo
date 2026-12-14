@@ -1,4 +1,4 @@
-import { trainerAvatarHtml } from "./pdf-common";
+import { trainerAvatarHtml, escapePdf } from "./pdf-common";
 import { ActivityDay, conconiDayToPrescription, durationLabel, formatAerobicDay } from "./aerobic-activity-format";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Print from "expo-print";
@@ -262,13 +262,13 @@ export async function generateConconiProtocolPdfHtml(
   const branding: TrainerBranding = await getTrainerBranding(trainerId);
 
   const primaryColor = branding.primaryColor || "#D90000";
-  const trainerName = branding.displayName || "Personal DragonCorp";
-  const businessName = branding.businessName || "DragonCorp";
-  const professionalId = branding.professionalId || "CREF 000000-G/SP";
-  const trainerEmail = branding.email || "";
-  const trainerPhone = branding.phone || "";
+  const trainerName = escapePdf(branding.displayName || "Personal DragonCorp");
+  const businessName = escapePdf(branding.businessName || "DragonCorp");
+  const professionalId = escapePdf(branding.professionalId || "CREF 000000-G/SP");
+  const trainerEmail = escapePdf(branding.email || "");
+  const trainerPhone = escapePdf(branding.phone || "");
   const trainerAvatar = branding.avatarUrl || "";
-  const trainerTagline = branding.tagline || "Treinamento Cardiorrespiratório & Performance";
+  const trainerTagline = escapePdf(branding.tagline || "Treinamento Cardiorrespiratório & Performance");
 
   const studentInitials = getInitials(protocol.studentName);
   const studentAvatarUrl = protocol.studentAvatar || "";

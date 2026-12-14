@@ -93,6 +93,13 @@ class TrainerBrandingApiTest extends TestCase
         }
     }
 
+    public function test_brand_texts_reject_html(): void
+    {
+        $trainer = User::find('trainer-main');
+        $this->actingAs($trainer, 'sanctum')->putJson('/api/v1/branding', ['brandName' => '<img src=https://x.test/a>'])
+            ->assertStatus(422)->assertJsonValidationErrors('brandName');
+    }
+
     public function test_logo_must_be_https_url_and_not_data_uri(): void
     {
         $trainer = User::find('trainer-main');

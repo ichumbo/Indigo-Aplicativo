@@ -36,9 +36,9 @@ class BrandingController extends Controller
         $validated = $request->validate([
             'primaryColor' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'logoUrl' => ['nullable', 'string', 'max:2048', 'url:https', 'not_regex:/^data:/i'],
-            'brandName' => ['nullable', 'string', 'max:80'],
-            'slogan' => ['nullable', 'string', 'max:120'],
-            'motivationalPhrase' => ['nullable', 'string', 'max:200'],
+            'brandName' => ['nullable', 'string', 'max:80', 'not_regex:/[<>]/'],
+            'slogan' => ['nullable', 'string', 'max:120', 'not_regex:/[<>]/'],
+            'motivationalPhrase' => ['nullable', 'string', 'max:200', 'not_regex:/[<>]/'],
         ]);
 
         $profile = TrainerProfile::firstOrCreate(['user_id' => $user->id], ['id' => 'profile-'.$user->id]);

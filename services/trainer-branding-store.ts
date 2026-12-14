@@ -66,6 +66,8 @@ export type TrainerBranding = {
 
 const BRANDING_STORAGE_KEY_PREFIX = "@dragoncorp/trainer_branding_v1:";
 const BRANDING_PENDING_SYNC_KEY = "@dragoncorp/trainer_branding_pending_sync_v1";
+/** Mesma chave de sessão do auth-store (lida direto para evitar import circular). */
+const SESSION_STORAGE_KEY_FOR_SYNC = "@dragoncorp/auth-session/v1";
 
 export const DEFAULT_TRAINER_BRANDING: TrainerBranding = {
   trainerId: "trainer",
@@ -247,7 +249,20 @@ async function pushBrandingSafely(branding: TrainerBranding): Promise<boolean> {
 /** Reenvia marcas salvas offline. Seguro chamar a qualquer momento. */
 export async function retryPendingTrainerBrandingSync(): Promise<void> {
   const pending = await readPendingSync();
-  for (const id of pending) {
+  if (!pending.length) return;
+  // Só reenvia a marca do personal logado: num aparelho compartilhado, nunca envia a marca de A com o token de B.
+  let sessionUserId: string | undefined;
+  let sessionRole: string | undefined;
+  try {
+    const raw = await AsyncStorage.getItem(SESSION_STORAGE_KEY_FOR_SYNC);
+    const session = raw ? JSON.parse(raw) : null;
+    sessionUserId = session?.user?.id;
+    sessionRole = session?.user?.role;
+  } catch {
+    return;
+  }
+  if (!sessionUserId || sessionRole !== "TRAINER") return;
+  for (const id of pending.filter((pendingId) => pendingId === sessionUserId)) {
     const local = await readLocalTrainerBranding(id);
     await pushBrandingSafely(local);
   }

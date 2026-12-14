@@ -70,8 +70,8 @@ const store = require(compiledPath);
 const originalWarn = console.warn;
 console.warn = () => {};
 
-function login() {
-  storage.set(SESSION_KEY, JSON.stringify({ token: "test-sanctum-token" }));
+function login(user = { id: "tr-retry", role: "TRAINER" }) {
+  storage.set(SESSION_KEY, JSON.stringify({ token: "test-sanctum-token", user }));
 }
 
 test.beforeEach(() => {
@@ -162,4 +162,15 @@ test("403 do servidor nao quebra leitura nem deixa pendente", async () => {
   const saved = await store.saveTrainerBranding({ primaryColor: "#8B5CF6" }, "tr-forbidden");
   assert.equal(saved.primaryColor, "#8B5CF6");
   assert.deepEqual(JSON.parse(storage.get(PENDING_KEY)), []);
+});
+
+test("nao reenvia marca pendente de outro personal no mesmo aparelho", async () => {
+  login({ id: "tr-a", role: "TRAINER" });
+  await store.saveTrainerBranding({ primaryColor: "#10B981" }, "tr-a");
+  assert.deepEqual(JSON.parse(storage.get(PENDING_KEY)), ["tr-a"]);
+  login({ id: "tr-b", role: "TRAINER" });
+  calls.length = 0;
+  fetchImpl = async () => jsonResponse(200, { message: "ok" });
+  await store.retryPendingTrainerBrandingSync();
+  assert.equal(calls.filter((c) => c.init.method === "PUT").length, 0);
 });

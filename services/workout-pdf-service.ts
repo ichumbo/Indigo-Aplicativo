@@ -1,5 +1,5 @@
 import { getDailyQuote } from "./motivational-quotes";
-import { quoteHtml, trainerAvatarHtml } from "./pdf-common";
+import { quoteHtml, trainerAvatarHtml, escapePdf } from "./pdf-common";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { Alert } from "react-native";
@@ -94,13 +94,13 @@ export async function generateWorkoutPdfHtml(options: GenerateWorkoutPdfOptions)
   const branding: TrainerBranding = await getTrainerBranding(trainerId);
 
   const primaryColor = branding.primaryColor || "#D90000";
-  const trainerName = branding.displayName || "Personal DragonCorp";
-  const businessName = branding.businessName || "DragonCorp";
-  const professionalId = branding.professionalId || "CREF 000000-G/SP";
-  const trainerEmail = branding.email || "";
-  const trainerPhone = branding.phone || "";
+  const trainerName = escapePdf(branding.displayName || "Personal DragonCorp");
+  const businessName = escapePdf(branding.businessName || "DragonCorp");
+  const professionalId = escapePdf(branding.professionalId || "CREF 000000-G/SP");
+  const trainerEmail = escapePdf(branding.email || "");
+  const trainerPhone = escapePdf(branding.phone || "");
   const trainerAvatar = branding.avatarUrl || "";
-  const trainerTagline = branding.tagline || "Alta Performance & Consultoria";
+  const trainerTagline = escapePdf(branding.tagline || "Alta Performance & Consultoria");
 
   const studentInitials = getInitials(studentName);
   const studentAvatarUrl = studentAvatar || "";
