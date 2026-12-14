@@ -514,6 +514,8 @@ const TRAINER_ROUTES = new Set([
   "/import-workout",
   "/trainer-anamnesis",
   "/trainer-attention",
+  "/trainer-today",
+  "/trainer-week-templates",
   "/student-anamnesis",
   "/student-diet",
   "/delete-account",
@@ -546,6 +548,7 @@ const STUDENT_ROUTES = new Set([
   "/delete-account",
   "/support",
   "/movement-details",
+  "/student-achievements",
 ]);
 
 /**

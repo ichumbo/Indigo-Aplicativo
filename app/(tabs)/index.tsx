@@ -20,6 +20,8 @@ import {
 } from "react-native";
 
 import { useResponsiveLayout } from "@/constants/responsive";
+import { PressableScale } from "@/components/ui/pressable-scale";
+import { radius as dsRadius, space as dsSpace, type as dsType } from "@/constants/design";
 import { useCurrentSession } from "@/hooks/use-current-session";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
@@ -453,6 +455,22 @@ export default function HomeScreen() {
                 <Text style={styles.partialErrorText}>Alguns dados nao carregaram, mas a lista de alunos segue disponivel.</Text>
               </View>
             ) : undefined}
+
+            <PressableScale
+              onPress={() => router.push("/trainer-today" as never)}
+              accessibilityRole="button"
+              accessibilityLabel="Abrir painel do dia"
+              style={[styles.todayPanelCard, { backgroundColor: theme.primarySoft, borderColor: theme.primaryBorder }]}
+            >
+              <Ionicons name="today-outline" size={22} color={theme.primary} />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.todayPanelTitle, { color: theme.text }]}>Painel do dia</Text>
+                <Text style={[styles.todayPanelText, { color: theme.textSecondary }]} numberOfLines={1}>
+                  Quem treinou, quem sumiu, treinos vencendo e dor
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.primary} />
+            </PressableScale>
 
             <View style={[styles.summaryPanel, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
               <View style={styles.summaryHeader}>
@@ -2138,6 +2156,17 @@ function getGridRows<T>(items: T[], columns: number) {
 }
 
 const styles = StyleSheet.create({
+  todayPanelCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: dsSpace.md,
+    borderWidth: 1,
+    borderRadius: dsRadius.lg,
+    padding: dsSpace.lg,
+    marginBottom: dsSpace.md,
+  },
+  todayPanelTitle: { ...dsType.title },
+  todayPanelText: { ...dsType.caption },
   container: {
     flex: 1,
     backgroundColor: "#0f0f0fff",
