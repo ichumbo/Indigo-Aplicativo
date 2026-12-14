@@ -44,9 +44,6 @@ import { useResponsiveLayout } from "@/constants/responsive";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
-import { WorkoutCelebration, WorkoutCelebrationModal } from "@/components/workout-celebration-modal";
-import { loadStudentStreak, summaryFromDashboard } from "@/services/student-streak-loader";
-import { calculateWorkoutVolume, detectPersonalRecords, diffNewMedals } from "@/services/student-streak-service";
 import { createThemedStyleSheet } from "@/services/theme-store";
 
 type SetDraft = {
@@ -95,8 +92,6 @@ export default function ExerciseDetailScreen() {
   const [drafts, setDrafts] = useState<DraftByExercise>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [celebration, setCelebration] = useState<WorkoutCelebration | null>(null);
-  const [celebrationExecutionId, setCelebrationExecutionId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [savedMessage, setSavedMessage] = useState("");
   const [setDetailsExpanded, setSetDetailsExpanded] = useState(false);
@@ -283,35 +278,6 @@ export default function ExerciseDetailScreen() {
     );
   };
 
-  const goToFeedback = (executionId: string) => {
-    router.push({
-      pathname: "/training-feedback" as never,
-      params: { executionId },
-    });
-  };
-
-  /** Dados da comemoração; se algo falhar, retorna null e o fluxo segue direto para o feedback. */
-  const buildCelebration = async (finished: TrainingExecution, studentId: string): Promise<WorkoutCelebration | null> => {
-    try {
-      const { dashboard, checkins, summary } = await loadStudentStreak(studentId);
-      const before = summaryFromDashboard(dashboard, checkins, { excludeExecutionId: finished.id });
-      const previousSets = previousExecutions
-        .filter((item) => item.id !== finished.id && item.status === "completed")
-        .flatMap((item) => item.sets);
-      return {
-        workoutName: finished.snapshot.name,
-        durationMinutes: finished.durationMinutes,
-        volumeKg: calculateWorkoutVolume(finished.sets),
-        completedSets: finished.sets.filter((set) => set.completed && !set.warmup).length,
-        records: detectPersonalRecords(finished.sets, previousSets),
-        streak: summary.currentStreak,
-        newMedals: diffNewMedals(before, summary),
-      };
-    } catch {
-      return null;
-    }
-  };
-
   const finishExecution = async () => {
     if (!execution || authSession?.user.role !== "STUDENT") return;
 
@@ -320,13 +286,10 @@ export default function ExerciseDetailScreen() {
       const sets = buildSetInputs(exercises, drafts);
       const updated = await finishTrainingExecution(execution.id, sets, authSession.user.id);
       setExecution(updated);
-      const data = await buildCelebration(updated, authSession.user.id);
-      if (data) {
-        setCelebrationExecutionId(updated.id);
-        setCelebration(data);
-      } else {
-        goToFeedback(updated.id);
-      }
+      router.push({
+        pathname: "/training-feedback" as never,
+        params: { executionId: updated.id },
+      });
     } catch (finishError) {
       Alert.alert("Nao foi possivel finalizar", finishError instanceof Error ? finishError.message : "Tente novamente.");
     } finally {
@@ -719,15 +682,6 @@ export default function ExerciseDetailScreen() {
           <Ionicons name={currentExerciseIndex < exercises.length - 1 ? "chevron-forward" : "checkmark"} size={19} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
-      <WorkoutCelebrationModal
-        data={celebration}
-        color={brandColor}
-        onContinue={() => {
-          const id = celebrationExecutionId;
-          setCelebration(null);
-          if (id) goToFeedback(id);
-        }}
-      />
       </View>
     </TouchableWithoutFeedback>
   );

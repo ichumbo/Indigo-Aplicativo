@@ -1,5 +1,3 @@
-import { trainerAvatarHtml, escapePdf } from "./pdf-common";
-import { ActivityDay, conconiDayToPrescription, durationLabel, formatAerobicDay } from "./aerobic-activity-format";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
@@ -25,10 +23,6 @@ export type DayProtocolPrescription = {
   continuousSpeedKmh?: number;
   totalVolumeMinutes: number;
   description: string;
-  /** descanso entre tiros e contínuo; padrão 2 min */
-  restBetweenBlocksMinutes?: number;
-  /** ex.: "2 a 3 minutos a 3.5 - 4km/h"; vazio desliga */
-  cooldownText?: string;
 };
 
 export type AerobicConconiProtocol = {
@@ -100,39 +94,32 @@ export const DEFAULT_SAMPLE_CONCONI_PROTOCOL: AerobicConconiProtocol = {
     {
       id: "dp-1",
       dayOfWeek: "Segunda",
-      intervalsCount: 3,
-      activeDurationMinutes: 2,
-      activeSpeedKmh: 10.5,
-      pauseDurationMinutes: 1,
-      pauseSpeedKmh: 5,
-      continuousMinutes: 9,
-      continuousSpeedKmh: 9.5,
-      totalVolumeMinutes: 23,
-      description: "Intervalado e contínuo.",
+      intervalsCount: 4,
+      activeDurationMinutes: 3,
+      activeSpeedKmh: 5.6,
+      pauseDurationMinutes: 2,
+      pauseSpeedKmh: 3.0,
+      totalVolumeMinutes: 20,
+      description: "4x 3 minutos ativos a 5.6 km/h e 2 minutos pausa ativa a 3.0 km/h. (Volume total de 20 minutos)",
     },
     {
       id: "dp-2",
       dayOfWeek: "Quarta",
-      intervalsCount: 7,
-      activeDurationMinutes: 1,
-      activeSpeedKmh: 11.5,
-      pauseDurationMinutes: 2,
-      pauseSpeedKmh: 5.5,
-      totalVolumeMinutes: 21,
-      description: "Tiros de 1 minuto.",
+      intervalsCount: 4,
+      activeDurationMinutes: 2,
+      activeSpeedKmh: 6.0,
+      pauseDurationMinutes: 3,
+      pauseSpeedKmh: 3.0,
+      totalVolumeMinutes: 20,
+      description: "4x 2 minutos ativos a 6.0 km/h e 3 minutos pausa ativa a 3.0 km/h. (Volume total de 20 minutos)",
     },
     {
       id: "dp-3",
       dayOfWeek: "Sexta",
-      intervalsCount: 5,
-      activeDurationMinutes: 0.5,
-      activeSpeedKmh: 12,
-      pauseDurationMinutes: 0.5,
-      pauseSpeedKmh: 6,
-      continuousMinutes: 10,
-      continuousSpeedKmh: 9.5,
+      continuousMinutes: 20,
+      continuousSpeedKmh: 5.0,
       totalVolumeMinutes: 20,
-      description: "Tiros curtos e contínuo.",
+      description: "20 minutos aeróbio contínuo moderado a 5.0 km/h (serão 20 minutos contínuos nessa faixa de velocidade).",
     },
   ],
   generalNotes: "O protocolo será atualizado a cada 2 semanas se forem feitos 2 vezes cada treino.",
@@ -230,31 +217,6 @@ function formatBrDate(dateStr?: string): string {
   return dateStr;
 }
 
-
-function escapeActivity(text: string): string {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-export function renderActivityHtml(days: ActivityDay[]): string {
-  const seg = (k: string, t: string) => {
-    const e = escapeActivity(t);
-    if (k === "day") return `<span style="color:#F5A524;font-weight:700;text-decoration:underline;background:#2A1D06">${e}</span>`;
-    if (k === "block") return `<span style="color:#5FE3D3;background:#0E2E2B;padding:0 3px">${e}</span>`;
-    if (k === "rest") return `&lt;<span style="color:#C084FC">${escapeActivity(t.replace(/^<|>$/g, ""))}</span>&gt;`;
-    if (k === "calm") return `<span style="color:#C084FC;background:#2A1438;padding:0 3px">${e}</span>`;
-    if (k === "speed") return `<span style="text-decoration:underline">${e}</span>`;
-    return e;
-  };
-  const body = days
-    .map(
-      (d) =>
-        d.lines.map((l) => `<div>${l.map((x) => seg(x.kind, x.text)).join("")}</div>`).join("") +
-        `<div style="margin-top:12px">${seg("block", "Duração")}: ${durationLabel(d)}</div>`
-    )
-    .join('<div style="height:20px"></div>');
-  return `<div style="background:#050506;color:#F2F2F4;border-radius:14px;padding:20px 22px;font-size:14px;line-height:1.75;page-break-inside:avoid">${body}</div>`;
-}
-
 export async function generateConconiProtocolPdfHtml(
   protocol: AerobicConconiProtocol,
   trainerId = "trainer"
@@ -262,13 +224,13 @@ export async function generateConconiProtocolPdfHtml(
   const branding: TrainerBranding = await getTrainerBranding(trainerId);
 
   const primaryColor = branding.primaryColor || "#D90000";
-  const trainerName = escapePdf(branding.displayName || "Personal DragonCorp");
-  const businessName = escapePdf(branding.businessName || "DragonCorp");
-  const professionalId = escapePdf(branding.professionalId || "CREF 000000-G/SP");
-  const trainerEmail = escapePdf(branding.email || "");
-  const trainerPhone = escapePdf(branding.phone || "");
-  const trainerAvatar = branding.avatarUrl || "";
-  const trainerTagline = escapePdf(branding.tagline || "Treinamento Cardiorrespiratório & Performance");
+  const trainerName = branding.displayName || "Personal DragonCorp";
+  const businessName = branding.businessName || "DragonCorp";
+  const professionalId = branding.professionalId || "CREF 000000-G/SP";
+  const trainerEmail = branding.email || "";
+  const trainerPhone = branding.phone || "";
+  const trainerAvatar = branding.avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500";
+  const trainerTagline = branding.tagline || "Treinamento Cardiorrespiratório & Performance";
 
   const studentInitials = getInitials(protocol.studentName);
   const studentAvatarUrl = protocol.studentAvatar || "";
@@ -279,16 +241,76 @@ export async function generateConconiProtocolPdfHtml(
     year: "numeric",
   });
 
-  // mesmo texto e cores da "Minha atividade" do app
-  const daysHtml = renderActivityHtml(
-    protocol.daysPrescription.map((d) => formatAerobicDay(conconiDayToPrescription(d, protocol.warmupText)))
-  );
+  const daysHtml = protocol.daysPrescription
+    .map((day) => {
+      const isInterval = (day.intervalsCount ?? 0) > 0 || (day.pauseDurationMinutes ?? 0) > 0;
+      return `
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 16px; padding: 16px; page-break-inside: avoid; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #f1f5f9;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="background: ${primaryColor}; color: #ffffff; font-weight: 900; font-size: 11px; padding: 3px 8px; border-radius: 6px;">
+                ${day.dayOfWeek}
+              </span>
+              <span style="font-size: 14px; font-weight: 800; color: #0f172a;">Prescrição da Sessão</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="background: #f1f5f9; color: #64748b; font-size: 11.5px; font-weight: 800; padding: 3px 8px; border-radius: 6px; border: 1px solid #e2e8f0;">
+                ⏱️ ${day.totalVolumeMinutes} min
+              </span>
+              <span style="background: ${isInterval ? "#fef2f2" : "#eff6ff"}; color: ${isInterval ? primaryColor : "#1d4ed8"}; font-size: 11.5px; font-weight: 800; padding: 3px 8px; border-radius: 6px; border: 1px solid ${isInterval ? "#fee2e2" : "#bfdbfe"};">
+                ${isInterval ? "Intervalado / HIIT" : "Contínuo"}
+              </span>
+            </div>
+          </div>
+
+          <div style="background: #f8fafc; border-radius: 8px; padding: 12px; margin-bottom: 10px; font-size: 12px; line-height: 1.5; color: #334155;">
+            <strong>Prescrição & Estrutura:</strong><br/>
+            ${day.description}
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(${isInterval ? 4 : 2}, 1fr); gap: 8px; font-size: 11px; text-align: center;">
+            ${
+              isInterval
+                ? `
+                <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 8px;">
+                  <div style="color: #64748b; font-size: 9.5px; font-weight: 700;">Tiros / Séries</div>
+                  <strong style="color: #0f172a;">${day.intervalsCount || "-"}x</strong>
+                </div>
+                <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 8px;">
+                  <div style="color: #64748b; font-size: 9.5px; font-weight: 700;">Duração do Tiro</div>
+                  <strong style="color: #0f172a;">${day.activeDurationMinutes ? `${day.activeDurationMinutes} min` : "-"}</strong>
+                </div>
+                <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 8px;">
+                  <div style="color: #64748b; font-size: 9.5px; font-weight: 700;">Velocidade Alvo</div>
+                  <strong style="color: ${primaryColor};">${day.activeSpeedKmh ? `${day.activeSpeedKmh} km/h` : "-"}</strong>
+                </div>
+                <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 8px;">
+                  <div style="color: #64748b; font-size: 9.5px; font-weight: 700;">Pausa / Recuperação</div>
+                  <strong style="color: #0f172a;">${day.pauseDurationMinutes ? `${day.pauseDurationMinutes} min @ ${day.pauseSpeedKmh || 5} km/h` : "-"}</strong>
+                </div>
+              `
+                : `
+                <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px;">
+                  <div style="color: #64748b; font-size: 10px; font-weight: 700;">Tempo Contínuo</div>
+                  <strong style="color: #0f172a; font-size: 13px;">${day.continuousMinutes || day.totalVolumeMinutes} min</strong>
+                </div>
+                <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px;">
+                  <div style="color: #64748b; font-size: 10px; font-weight: 700;">Velocidade Constante</div>
+                  <strong style="color: ${primaryColor}; font-size: 13px;">${day.continuousSpeedKmh ? `${day.continuousSpeedKmh} km/h` : "Ritmo Z2/Z3"}</strong>
+                </div>
+              `
+            }
+          </div>
+        </div>
+      `;
+    })
+    .join("");
 
   const testResultHtml = protocol.conconiTestResult
     ? `
       <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 24px; page-break-inside: avoid;">
         <div style="font-size: 12px; font-weight: 900; color: #0f172a; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px;">
-          Parâmetros Fisiológicos Obtidos (Teste de Conconi em ${protocol.conconiTestResult.environment.toUpperCase()}):
+          📊 Parâmetros Fisiológicos Obtidos (Teste de Conconi em ${protocol.conconiTestResult.environment.toUpperCase()}):
         </div>
         <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px;">
           <div style="background: #ffffff; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0; text-align: center;">
@@ -358,7 +380,7 @@ export async function generateConconiProtocolPdfHtml(
           <!-- HEADER DO PERSONAL & MARCA -->
           <header style="border-bottom: 2px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between;">
             <div style="display: flex; align-items: center; gap: 14px;">
-              ${trainerAvatarHtml(trainerAvatar, branding.displayName || "Personal", primaryColor)}
+              <img src="${trainerAvatar}" alt="Foto Personal" style="width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 2px solid ${primaryColor}; box-shadow: 0 2px 4px rgba(0,0,0,0.1);" />
               <div>
                 <div style="font-size: 11px; font-weight: 900; color: ${primaryColor}; text-transform: uppercase; letter-spacing: 0.6px;">${businessName}</div>
                 <h1 style="margin: 2px 0 0 0; font-size: 20px; font-weight: 900; color: #0f172a; letter-spacing: -0.4px;">${trainerName}</h1>

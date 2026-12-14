@@ -1,4 +1,3 @@
-import { escapePdf } from "./pdf-common";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { Alert } from "react-native";
@@ -26,7 +25,8 @@ export async function generateAssessmentPdfHtml(
 ): Promise<string> {
   const branding: TrainerBranding = await getTrainerBranding(trainerId);
   const primaryColor = branding.primaryColor || "#D90000";
-  const studioName = escapePdf(branding.businessName || "DRAGONCORP PERSONAL");
+  const studioName = branding.businessName || "DRAGONCORP PERSONAL";
+  const trainerAvatar = branding.avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500";
 
   const studentInitials = getInitials(assessment.studentName);
   const studentAvatarUrl = assessment.studentAvatar || assessment.photos?.[0]?.uri || "";

@@ -1711,34 +1711,14 @@ export function buildLoadEvolutionInsights(profile: StudentProfile): LoadEvoluti
     .sort((a, b) => new Date(b.lastDate).getTime() - new Date(a.lastDate).getTime());
 }
 
-/** Textos dos alertas quando quem vê é o próprio aluno (o padrão fala com o personal). */
-const STUDENT_ALERT_COPY: Record<string, { title: string; detail?: string } | null> = {
-  "anamnesis-review": { title: "Anamnese enviada", detail: "Seu personal vai revisar suas respostas." },
-  "assessment-expired": { title: "Avaliacao vencida", detail: "Combine com seu personal uma nova avaliacao fisica." },
-  "workout-expiring": { title: "Seu treino vence em breve" },
-  absence: { title: "Que tal voltar hoje?" },
-  "pain-load": { title: "Dor registrada", detail: "Seu personal foi avisado. Se piorar, pare e avise." },
-  "document-review": { title: "Documento em analise" },
-  restriction: { title: "Cuidado registrado" },
-};
-
-export type StudentAlert = {
-  id: string;
-  title: string;
-  detail: string;
-  tone: "info" | "warning" | "danger";
-  section: StudentProfileSection;
-};
-
-export function buildStudentAlerts(profile: StudentProfile, viewer: "trainer" | "student" = "trainer"): StudentAlert[] {
-  if (viewer === "student") {
-    return buildStudentAlerts(profile, "trainer").flatMap((alert) => {
-      const copy = STUDENT_ALERT_COPY[alert.id];
-      if (copy === null) return [];
-      return [{ ...alert, title: copy?.title ?? alert.title, detail: copy?.detail ?? alert.detail }];
-    });
-  }
-  const alerts: StudentAlert[] = [];
+export function buildStudentAlerts(profile: StudentProfile) {
+  const alerts: {
+    id: string;
+    title: string;
+    detail: string;
+    tone: "info" | "warning" | "danger";
+    section: StudentProfileSection;
+  }[] = [];
 
   if (profile.anamnesis.status === "aguardando_revisao") {
     alerts.push({

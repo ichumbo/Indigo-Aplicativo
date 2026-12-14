@@ -8,7 +8,6 @@ import 'react-native-reanimated';
 
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GlobalErrorBoundary } from '@/components/GlobalErrorBoundary';
-import { RouteGuard } from '@/components/route-guard';
 import { DragonCorpSplashScreen } from '@/components/DragonCorpSplashScreen';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { getStoredActiveBrandColor } from '@/services/theme-store';
@@ -69,7 +68,6 @@ export default function RootLayout() {
           <StatusBar
             barStyle={isDark ? 'light-content' : 'dark-content'}
           />
-          <RouteGuard />
       <Stack
         screenOptions={{
           headerShown: false,

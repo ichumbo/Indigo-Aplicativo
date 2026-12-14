@@ -1,5 +1,3 @@
-import { getDailyQuote } from "./motivational-quotes";
-import { quoteHtml, trainerAvatarHtml, escapePdf } from "./pdf-common";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { Alert } from "react-native";
@@ -28,13 +26,6 @@ export type PdfWorkoutExerciseItem = {
   combinationLabel?: string;
   sets: PdfWorkoutSetDetail[];
 };
-
-/** Link que abre o exercício no app; leva nome e vídeo para funcionar mesmo fora da biblioteca. */
-export function exerciseAppLink(ex: { id?: string; name: string; videoUrl?: string }): string {
-  const q = [`name=${encodeURIComponent(ex.name)}`];
-  if (ex.videoUrl) q.push(`video=${encodeURIComponent(ex.videoUrl)}`);
-  return `dragoncorp://exercise/${encodeURIComponent(ex.id || ex.name)}?${q.join("&amp;")}`;
-}
 
 export type PdfWorkoutGeneralInfo = {
   name: string;
@@ -94,13 +85,13 @@ export async function generateWorkoutPdfHtml(options: GenerateWorkoutPdfOptions)
   const branding: TrainerBranding = await getTrainerBranding(trainerId);
 
   const primaryColor = branding.primaryColor || "#D90000";
-  const trainerName = escapePdf(branding.displayName || "Personal DragonCorp");
-  const businessName = escapePdf(branding.businessName || "DragonCorp");
-  const professionalId = escapePdf(branding.professionalId || "CREF 000000-G/SP");
-  const trainerEmail = escapePdf(branding.email || "");
-  const trainerPhone = escapePdf(branding.phone || "");
-  const trainerAvatar = branding.avatarUrl || "";
-  const trainerTagline = escapePdf(branding.tagline || "Alta Performance & Consultoria");
+  const trainerName = branding.displayName || "Personal DragonCorp";
+  const businessName = branding.businessName || "DragonCorp";
+  const professionalId = branding.professionalId || "CREF 000000-G/SP";
+  const trainerEmail = branding.email || "";
+  const trainerPhone = branding.phone || "";
+  const trainerAvatar = branding.avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500";
+  const trainerTagline = branding.tagline || "Alta Performance & Consultoria";
 
   const studentInitials = getInitials(studentName);
   const studentAvatarUrl = studentAvatar || "";
@@ -170,7 +161,7 @@ export async function generateWorkoutPdfHtml(options: GenerateWorkoutPdfOptions)
                   <span style="background: ${primaryColor}; color: #ffffff; font-weight: 900; font-size: 12px; width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.15);">
                     ${idx + 1}
                   </span>
-                  <a href="${exerciseAppLink(ex)}" style="color: #0f172a; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+                  <a href="dragoncorp://exercise/${encodeURIComponent(ex.id || ex.name)}" style="color: #0f172a; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
                     <span style="font-size: 14.5px; font-weight: 900; color: #0f172a; letter-spacing: -0.2px;">
                       ${ex.name}
                     </span>
@@ -253,7 +244,7 @@ export async function generateWorkoutPdfHtml(options: GenerateWorkoutPdfOptions)
             (ex, idx) => `
             <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 14px; padding: 14px; page-break-inside: avoid;">
               <div style="font-weight: 900; font-size: 14px; color: #0f172a;">
-                <a href="${exerciseAppLink(ex)}" style="color: #0f172a; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+                <a href="dragoncorp://exercise/${encodeURIComponent(ex.id || ex.name)}" style="color: #0f172a; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
                   <span>${idx + 1}. ${ex.name}</span>
                   <span style="font-size: 10.5px; color: ${primaryColor}; font-weight: 800; background: ${primaryColor}14; padding: 2px 7px; border-radius: 4px; border: 1px solid ${primaryColor}30; text-decoration: none;">
                     Abrir no App ↗
@@ -304,7 +295,7 @@ export async function generateWorkoutPdfHtml(options: GenerateWorkoutPdfOptions)
           <!-- HEADER DO PERSONAL & MARCA -->
           <header style="border-bottom: 2px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between;">
             <div style="display: flex; align-items: center; gap: 14px;">
-              ${trainerAvatarHtml(trainerAvatar, branding.displayName || "Personal", primaryColor)}
+              <img src="${trainerAvatar}" alt="Foto Personal" style="width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 2px solid ${primaryColor}; box-shadow: 0 2px 4px rgba(0,0,0,0.1);" />
               <div>
                 <div style="font-size: 11px; font-weight: 900; color: ${primaryColor}; text-transform: uppercase; letter-spacing: 0.6px;">${businessName}</div>
                 <h1 style="margin: 2px 0 0 0; font-size: 20px; font-weight: 900; color: #0f172a; letter-spacing: -0.4px;">${trainerName}</h1>
@@ -372,9 +363,6 @@ export async function generateWorkoutPdfHtml(options: GenerateWorkoutPdfOptions)
             ${sectionsHtml}
             ${unassignedHtml}
           </main>
-
-          ${quoteHtml(getDailyQuote(branding.motivationalQuote), primaryColor)}
-          <div style="margin-top:10px;font-size:10.5px;color:#94a3b8">Toque no nome de um exercício para abrir a execução no app DragonCorp.</div>
 
           <!-- FOOTER COM MARCA E SEGURANÇA -->
           <footer style="margin-top: 36px; padding-top: 14px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: #94a3b8; page-break-inside: avoid;">

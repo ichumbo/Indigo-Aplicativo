@@ -19,7 +19,6 @@ import {
 import { useResponsiveLayout } from "@/constants/responsive";
 import { useCurrentSession } from "@/hooks/use-current-session";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
-import { getDailyQuote } from "@/services/motivational-quotes";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { AppMiniMenu } from "@/components/AppMiniMenu";
 import { UserAvatar } from "@/components/user-avatar";
@@ -57,8 +56,7 @@ const WATER_GOAL_ML = 2000;
 
 export default function StudentHomeScreen() {
   const { session, loadingSession } = useCurrentSession();
-  const { logoSource, primaryColor, businessName, branding } = useTrainerBranding();
-  const dailyQuote = getDailyQuote(branding?.motivationalQuote);
+  const { logoSource, primaryColor, businessName } = useTrainerBranding();
   const { theme, isDark } = useAppTheme();
   const layout = useResponsiveLayout();
   const [dashboard, setDashboard] = useState<StudentHomeDashboard | null>(null);
@@ -123,7 +121,6 @@ export default function StudentHomeScreen() {
     });
     return Array.from(setDates);
   }, [dashboard?.profile?.executedSets]);
-
 
   const checkinStorageKey = useMemo(() => {
     const studentId = session?.user.id || "demo-student";
@@ -359,14 +356,6 @@ export default function StudentHomeScreen() {
                 {businessName}
               </Text>
             ) : null}
-            <View
-              style={[styles.quoteCard, { backgroundColor: theme.cardSecondary, borderLeftColor: primaryColor }]}
-              accessibilityRole="text"
-              accessibilityLabel={`Frase do dia: ${dailyQuote}`}
-            >
-              <Text style={[styles.quoteLabel, { color: primaryColor }]}>Frase do dia</Text>
-              <Text style={[styles.quoteText, { color: theme.text }]}>{dailyQuote}</Text>
-            </View>
           </View>
         </View>
 
@@ -1440,9 +1429,6 @@ const styles = StyleSheet.create({
   nextActionContent: {
     flex: 1,
   },
-  quoteCard: { marginTop: 14, borderLeftWidth: 3, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14, gap: 4 },
-  quoteLabel: { fontSize: 11, fontWeight: "800", letterSpacing: 0.8, textTransform: "uppercase" },
-  quoteText: { fontSize: 15, lineHeight: 21, fontWeight: "600" },
   nextActionTitle: {
     fontSize: 14,
     fontWeight: "700",
