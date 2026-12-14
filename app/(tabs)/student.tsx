@@ -1,4 +1,5 @@
 import { HomeReveal, PressScale } from "@/components/home-motion";
+import { WeekCheckinStrip } from "@/components/week-checkin-strip";
 import WaterCard from "@/components/WaterCard";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
@@ -217,7 +218,10 @@ export default function StudentHomeScreen() {
   const weeklyDone = dashboard.profile.followUp.completedTrainingFrequency;
   const weeklyPercent = weeklyGoal > 0 ? Math.min(100, Math.round((weeklyDone / weeklyGoal) * 100)) : dashboard.weeklyProgressPercent;
   const avatar = session?.user?.avatar || dashboard.profile.registration.avatar || undefined;
-  const progressCardPercent = 59;
+  const progressGoal = Math.max(1, weeklyGoal || 4);
+  const weekCheckedCount = currentWeekDays.filter(
+    (d) => confirmedDateKeys.includes(d.dateKey) || executedDateKeys.includes(d.dateKey)
+  ).length;
   const bottomPadding = layout.tabBarContentPadding;
   const isExecutedToday = treinoConfirmado || executedDateKeys.includes(todayKey);
 
@@ -265,7 +269,6 @@ export default function StudentHomeScreen() {
     } catch (e) {
       console.warn("Erro ao salvar check-in:", e);
     }
-    Alert.alert("Treino confirmado!", "Parabéns pelo treino de hoje! Seu check-in foi registrado com sucesso.");
   };
 
   const handleDayPress = (dayObj: (typeof currentWeekDays)[0]) => {
@@ -440,86 +443,17 @@ export default function StudentHomeScreen() {
 
         {/* 3. ACOMPANHAMENTO SEMANAL DE TREINOS (CHECK-IN) */}
         <HomeReveal index={3}>
-        <View style={[styles.checkinCardContainer, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <View style={[styles.weekContainer, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-            {currentWeekDays.map((dayObj) => {
-              const checked = confirmedDateKeys.includes(dayObj.dateKey) || executedDateKeys.includes(dayObj.dateKey);
-              const today = dayObj.isToday;
-
-              return (
-                <TouchableOpacity
-                  key={dayObj.dateKey}
-                  style={[
-                    styles.dayButton,
-                    { backgroundColor: theme.card, borderColor: theme.cardBorder },
-                    today && [styles.dayButtonToday, { borderColor: primaryColor, backgroundColor: isDark ? "rgba(217, 0, 0, 0.15)" : "rgba(217, 0, 0, 0.08)" }],
-                    checked && [styles.dayButtonChecked, { backgroundColor: isDark ? "rgba(217, 0, 0, 0.15)" : "rgba(217, 0, 0, 0.08)", borderColor: primaryColor }],
-                  ]}
-                  onPress={() => handleDayPress(dayObj)}
-                  activeOpacity={0.8}
-                >
-                  <Text
-                    style={[
-                      styles.dayText,
-                      { color: theme.textSecondary },
-                      today && { color: primaryColor, fontWeight: "900" },
-                      checked && { color: primaryColor, fontWeight: "900" },
-                    ]}
-                  >
-                    {dayObj.displayLabel}
-                  </Text>
-                  {checked ? <Ionicons name="checkmark" size={14} color={primaryColor} style={styles.checkIcon} /> : null}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          <View style={[styles.checkinContainer, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-            <Text style={[styles.checkinTitle, { color: theme.text }]}>Confirme seu treino de hoje</Text>
-            <Text style={[styles.checkinSubtitle, { color: theme.textSecondary }]}>
-              {treinoConfirmado ? "Treino confirmado para hoje" : "Você pode fazer um novo check-in amanhã"}
-            </Text>
-
-            <TouchableOpacity
-              style={[
-                styles.gymCard,
-                { backgroundColor: theme.card, borderColor: theme.cardBorder },
-                treinoConfirmado && [
-                  styles.gymCardConfirmed,
-                  { borderColor: primaryColor, backgroundColor: isDark ? "rgba(217, 0, 0, 0.12)" : "rgba(217, 0, 0, 0.06)" },
-                ],
-              ]}
-              onPress={confirmTraining}
-              disabled={treinoConfirmado}
-              activeOpacity={treinoConfirmado ? 1 : 0.86}
-            >
-              <Ionicons
-                name={treinoConfirmado ? "checkmark-circle" : "add-circle-outline"}
-                size={24}
-                color={primaryColor}
-              />
-              <View style={styles.gymInfo}>
-                <Text style={[styles.gymName, { color: theme.text }]}>
-                  {treinoConfirmado ? "Treino confirmado!" : "Confirmar treino"}
-                </Text>
-                <Text style={[styles.gymSubtitle, { color: theme.textSecondary }]}>
-                  {treinoConfirmado ? "Parabéns! Check-in concluído hoje" : "Toque para confirmar"}
-                </Text>
-              </View>
-              {treinoConfirmado ? (
-                <View
-                  style={[
-                    styles.confirmedBadge,
-                    { backgroundColor: `${primaryColor}22`, borderColor: `${primaryColor}55` },
-                  ]}
-                >
-                  <Text style={[styles.confirmedBadgeText, { color: primaryColor }]}>
-                    Confirmado
-                  </Text>
-                </View>
-              ) : null}
-            </TouchableOpacity>
-          </View>
+        <View style={styles.checkinCardContainer}>
+          <WeekCheckinStrip
+            days={currentWeekDays}
+            isChecked={(key) => confirmedDateKeys.includes(key) || executedDateKeys.includes(key)}
+            confirmedToday={treinoConfirmado}
+            canConfirm={Boolean(todaySession && todayAccess?.canStart)}
+            onConfirm={confirmTraining}
+            onDayPress={(d) => handleDayPress(d as (typeof currentWeekDays)[0])}
+            color={primaryColor}
+            theme={theme}
+          />
         </View>
 
         </HomeReveal>
@@ -531,14 +465,18 @@ export default function StudentHomeScreen() {
           onPress={() => router.push("/weight-progress" as never)}
           activeOpacity={0.86}
         >
-          <View style={styles.progressCard}>
-            <View style={styles.progressContent}>
-              <View style={styles.progressLeft}>
-                <Text style={styles.progressTitle}>Progresso Corporal</Text>
-                <Text style={styles.progressSubtitle}>Continue registrando seus treinos para acompanhar sua evolução.</Text>
-                <View style={styles.progressBarContainer}>
-                  <View style={[styles.progressBarFill, { width: `${progressCardPercent}%` }]} />
-                </View>
+          <View style={[styles.progressCard, { backgroundColor: primaryColor }]}>
+            <View style={styles.progressLeft}>
+              <Text style={styles.progressTitle}>Progresso Corporal</Text>
+              <Text style={styles.progressSubtitle}>Registre seus treinos e acompanhe sua evolução.</Text>
+              <View style={styles.progressMeta}>
+                <Text style={styles.progressMetaText}>Semana</Text>
+                <Text style={styles.progressMetaValue}>
+                  {weekCheckedCount}/{progressGoal}
+                </Text>
+              </View>
+              <View style={styles.progressBarContainer}>
+                <View style={[styles.progressBarFill, { width: `${Math.min(100, Math.round((weekCheckedCount / progressGoal) * 100))}%` }]} />
               </View>
             </View>
           </View>
@@ -859,56 +797,66 @@ const styles = StyleSheet.create({
   },
   progressContainer: {
     position: "relative",
-    marginTop: 20,
+    marginTop: 44,
   },
   progressCard: {
-    minHeight: 116,
-    borderRadius: 20,
-    padding: 18,
-    backgroundColor: "#D90000",
+    minHeight: 112,
+    borderRadius: 22,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
     overflow: "hidden",
-  },
-  progressContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "center",
   },
   progressLeft: {
-    width: "63%",
-    paddingRight: 20,
+    width: "62%",
   },
   progressTitle: {
-    fontSize: 19,
+    fontSize: 20,
     fontWeight: "800",
     color: "#fff",
     marginBottom: 4,
   },
   progressSubtitle: {
     fontSize: 14,
-    color: "#fff",
+    lineHeight: 19,
+    color: "rgba(255,255,255,0.85)",
     fontWeight: "500",
-    marginBottom: 16,
+  },
+  progressMeta: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    marginTop: 10,
+    marginBottom: 6,
+  },
+  progressMetaText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "rgba(255,255,255,0.75)",
+    letterSpacing: 0.4,
+  },
+  progressMetaValue: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#fff",
   },
   progressBarContainer: {
-    height: 8,
-    width: "88%",
-    borderRadius: 4,
+    height: 6,
+    borderRadius: 999,
     overflow: "hidden",
-    backgroundColor: "transparent",
+    backgroundColor: "rgba(255,255,255,0.25)",
   },
   progressBarFill: {
     height: "100%",
-    maxWidth: "100%",
-    backgroundColor: "#000",
-    borderRadius: 4,
+    backgroundColor: "#fff",
+    borderRadius: 999,
   },
   personImage: {
-    width: 135,
-    height: 135,
     position: "absolute",
-    right: 8,
-    bottom: -6,
-    zIndex: 10,
+    width: 160,
+    height: 151,
+    right: 0,
+    bottom: 0,
   },
   checkinCardContainer: {
     marginTop: 10,
