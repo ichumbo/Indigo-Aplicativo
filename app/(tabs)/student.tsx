@@ -219,6 +219,9 @@ export default function StudentHomeScreen() {
   const weeklyDone = dashboard.profile.followUp.completedTrainingFrequency;
   const weeklyPercent = weeklyGoal > 0 ? Math.min(100, Math.round((weeklyDone / weeklyGoal) * 100)) : dashboard.weeklyProgressPercent;
   const exerciseCount = todayVersion?.exercises.length ?? 0;
+  const weekCheckedCount = currentWeekDays.filter(
+    (d) => confirmedDateKeys.includes(d.dateKey) || executedDateKeys.includes(d.dateKey)
+  ).length;
   const avatar = session?.user?.avatar || dashboard.profile.registration.avatar || undefined;
   const progressCardPercent = 59;
   const bottomPadding = layout.tabBarContentPadding;
@@ -492,6 +495,24 @@ export default function StudentHomeScreen() {
 
         {/* 3. ACOMPANHAMENTO SEMANAL DE TREINOS (CHECK-IN) */}
         <View style={[styles.checkinCardContainer, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          <TouchableOpacity
+            style={styles.weekGoalHeader}
+            onPress={() => router.push("/student-activity" as never)}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={`Meta da semana: ${weekCheckedCount} de ${weeklyGoal || 7} treinos. Abrir minha atividade`}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.weekGoalLabel, { color: theme.textSecondary }]}>META DA SEMANA</Text>
+              <Text style={[styles.weekGoalValue, { color: theme.text }]}>
+                <Text style={{ color: primaryColor }}>{weekCheckedCount}</Text> de {weeklyGoal || 7} treinos
+              </Text>
+            </View>
+            <View style={[styles.weekGoalLink, { borderColor: theme.cardBorder }]}>
+              <Ionicons name="calendar-outline" size={15} color={primaryColor} />
+              <Text style={[styles.weekGoalLinkText, { color: theme.text }]}>Minha atividade</Text>
+            </View>
+          </TouchableOpacity>
           <View style={[styles.weekContainer, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
             {currentWeekDays.map((dayObj) => {
               const checked = confirmedDateKeys.includes(dayObj.dateKey) || executedDateKeys.includes(dayObj.dateKey);
@@ -1440,6 +1461,11 @@ const styles = StyleSheet.create({
   nextActionContent: {
     flex: 1,
   },
+  weekGoalHeader: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 12 },
+  weekGoalLabel: { fontSize: 11, fontWeight: "800", letterSpacing: 0.8 },
+  weekGoalValue: { fontSize: 17, fontWeight: "800", marginTop: 2 },
+  weekGoalLink: { flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12 },
+  weekGoalLinkText: { fontSize: 13, fontWeight: "700" },
   quoteCard: { marginTop: 14, borderLeftWidth: 3, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14, gap: 4 },
   quoteLabel: { fontSize: 11, fontWeight: "800", letterSpacing: 0.8, textTransform: "uppercase" },
   quoteText: { fontSize: 15, lineHeight: 21, fontWeight: "600" },
