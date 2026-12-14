@@ -377,8 +377,8 @@ export default function ProfileScreen() {
     loadInsights.find((insight) => insight.id === selectedLoadInsightId) ??
     loadInsights[0];
   const alerts = useMemo(
-    () => (profile ? buildStudentAlerts(profile) : []),
-    [profile],
+    () => (profile ? buildStudentAlerts(profile, session?.user.role === "STUDENT" ? "student" : "trainer") : []),
+    [profile, session?.user.role],
   );
 
   useEffect(() => {
@@ -4922,6 +4922,7 @@ const styles = createThemedStyleSheet(StyleSheet.create({
   },
   headerChips: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     gap: 8,
     marginTop: 14,
