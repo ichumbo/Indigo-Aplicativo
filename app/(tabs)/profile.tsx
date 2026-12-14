@@ -26,6 +26,7 @@ import {
 } from "react-native";
 
 import { useResponsiveLayout } from "@/constants/responsive";
+import { space } from "@/constants/design";
 import { useCurrentSession } from "@/hooks/use-current-session";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { TrainerBrandingModal } from "@/components/trainer-branding-modal";
@@ -2141,7 +2142,8 @@ function TrainerAccountProfile({
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.trainerFilterRail}
+              style={{ marginHorizontal: -layout.horizontalPadding }}
+              contentContainerStyle={[styles.trainerFilterRail, { paddingHorizontal: layout.horizontalPadding }]}
             >
               {filterOptions.map((filter) => {
                 const active = activeFilter === filter;
@@ -6130,9 +6132,8 @@ const styles = createThemedStyleSheet(StyleSheet.create({
     fontWeight: "800",
   },
   trainerFilterRail: {
-    gap: 8,
+    gap: space.sm,
     paddingBottom: 14,
-    paddingRight: 20,
   },
   trainerFilterChip: {
     height: 34,

@@ -25,6 +25,7 @@ import { StandardScreenHeader } from "@/components/StandardScreenHeader";
 import * as WebBrowser from "expo-web-browser";
 
 import { useResponsiveLayout } from "@/constants/responsive";
+import { space } from "@/constants/design";
 import { useCurrentSession } from "@/hooks/use-current-session";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
@@ -1348,6 +1349,7 @@ function WorkoutTemplatesView({
   onEdit: (template: WorkoutTemplate) => void;
   onDuplicate: (template: WorkoutTemplate) => void;
 }) {
+  const layout = useResponsiveLayout();
   const [search, setSearch] = useState("");
   const [selectedFocus, setSelectedFocus] = useState("Todos");
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -1424,7 +1426,8 @@ function WorkoutTemplatesView({
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.tplFocusRail}
+        style={{ marginHorizontal: -layout.horizontalPadding }}
+        contentContainerStyle={[styles.tplFocusRail, { paddingHorizontal: layout.horizontalPadding }]}
       >
         {focusOptions.map((f) => {
           const active = selectedFocus === f;
@@ -2003,8 +2006,14 @@ function ChipRail({
   active: string;
   onChange: (value: string) => void;
 }) {
+  const { horizontalPadding } = useResponsiveLayout();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRail}>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={{ marginHorizontal: -horizontalPadding }}
+      contentContainerStyle={[styles.chipRail, { paddingHorizontal: horizontalPadding }]}
+    >
       {options.map((option) => (
         <TouchableOpacity
           key={option.id}
@@ -4003,8 +4012,7 @@ const baseStyles = StyleSheet.create({
     fontWeight: "900",
   },
   chipRail: {
-    gap: 8,
-    paddingRight: 4,
+    gap: space.sm,
   },
   chip: {
     minHeight: 38,
@@ -5394,8 +5402,8 @@ const baseStyles = StyleSheet.create({
     padding: 4,
   },
   tplFocusRail: {
-    gap: 6,
-    paddingBottom: 8,
+    gap: space.sm,
+    paddingBottom: space.sm,
   },
   tplFocusChip: {
     paddingHorizontal: 12,

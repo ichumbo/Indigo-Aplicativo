@@ -21,6 +21,8 @@ import { useCurrentSession } from "@/hooks/use-current-session";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
+import { useResponsiveLayout } from "@/constants/responsive";
+import { space } from "@/constants/design";
 import { NotificationPermissionModal } from "@/components/NotificationPermissionModal";
 import {
   AppNotification,
@@ -91,6 +93,7 @@ function groupNotificationsByDate(items: AppNotification[]): GroupedNotification
 }
 
 export default function NotificationsScreen() {
+  const layout = useResponsiveLayout();
   const { session, loadingSession } = useCurrentSession();
   const {
     permissionStatus,
@@ -360,7 +363,7 @@ export default function NotificationsScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterScroll}
+          contentContainerStyle={[styles.filterScroll, { paddingHorizontal: layout.horizontalPadding }]}
         >
           {FILTER_TABS.map((tab) => {
             const isSelected = activeFilter === tab.id;
@@ -805,8 +808,7 @@ const styles = StyleSheet.create({
     marginVertical: 6,
   },
   filterScroll: {
-    paddingHorizontal: 16,
-    gap: 8,
+    gap: space.sm,
   },
   filterChip: {
     flexDirection: "row",

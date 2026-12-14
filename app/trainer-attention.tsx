@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useResponsiveLayout } from "@/constants/responsive";
+import { space } from "@/constants/design";
 import { useCurrentSession } from "@/hooks/use-current-session";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
@@ -231,7 +232,8 @@ export default function TrainerAttentionScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterRail}
+          style={{ marginHorizontal: -layout.horizontalPadding }}
+          contentContainerStyle={[styles.filterRail, { paddingHorizontal: layout.horizontalPadding }]}
         >
           <FilterChip
             label="Todos"
@@ -620,7 +622,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   filterRail: {
-    gap: 8,
+    gap: space.sm,
     paddingBottom: 2,
   },
   filterChip: {

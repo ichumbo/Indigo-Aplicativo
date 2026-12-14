@@ -46,6 +46,8 @@ import {
 } from "@/services/aerobic-protocol-ai-service";
 import { AerobicProtocolEditor } from "@/components/aerobic-protocol-editor";
 import { AerobicExecutionRunner } from "@/components/aerobic-execution-runner";
+import { useResponsiveLayout } from "@/constants/responsive";
+import { space } from "@/constants/design";
 import { listStudentProfilesForTrainer, StudentProfile } from "@/services/student-profile-store";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -53,6 +55,7 @@ const { width: SCREEN_WIDTH } = Dimensions.get("window");
 type TabKey = "overview" | "tests" | "generator" | "protocols" | "assigned" | "evolution";
 
 export default function AerobicProtocolsScreen() {
+  const layout = useResponsiveLayout();
   const insets = useSafeAreaInsets();
   const { session } = useCurrentSession();
   const { theme, isDark } = useAppTheme();
@@ -269,7 +272,7 @@ export default function AerobicProtocolsScreen() {
 
       {/* TABS DE NAVEGAÇÃO HORIZONTAL */}
       <View style={styles.navTabsContainer}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.navTabsScroll}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.navTabsScroll, { paddingHorizontal: layout.horizontalPadding }]}>
           {[
             { key: "overview", label: "Visão Geral", icon: "grid-outline" },
             { key: "tests", label: "Testes & Conconi", icon: "pulse-outline" },
@@ -1105,9 +1108,8 @@ const styles = StyleSheet.create({
     borderBottomColor: "#222",
   },
   navTabsScroll: {
-    paddingHorizontal: 14,
     paddingVertical: 10,
-    gap: 8,
+    gap: space.sm,
   },
   navTab: {
     flexDirection: "row",
