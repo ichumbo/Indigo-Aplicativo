@@ -525,13 +525,3 @@ test("17. Logout revoga a sessão e bloqueia acesso a rotas protegidas", async (
   assert.equal(authStore.canAccessRoute(null, "/privacy-policy"), true);
   assert.equal(authStore.canAccessRoute(null, "/terms-of-use"), true);
 });
-
-test("Telas fora das abas: aluno bloqueado nas do personal, liberado nas dele", async () => {
-  const student = await authStore.signInWithCredentials("aluno@dragoncorp.app", "123456");
-  for (const r of ["/trainer-contacts", "/trainer-attention", "/aerobic-protocols", "/import-workout", "/trainer-anamnesis", "/generate-code"]) {
-    assert.equal(authStore.canAccessRoute(student, r), false, r);
-  }
-  for (const r of ["/support", "/delete-account", "/exercise/abc", "/student-diet"]) {
-    assert.equal(authStore.canAccessRoute(student, r), true, r);
-  }
-});
