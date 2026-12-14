@@ -576,50 +576,54 @@ export default function StudentHomeScreen() {
 
         <View style={[styles.trackingSection, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={styles.trackingHeader}>
-            <View>
-              <Text style={[styles.trackingKicker, { color: theme.textSecondary }]}>Evoluções & Acompanhamento</Text>
-              <Text style={[styles.trackingTitle, { color: theme.text }]}>Minhas Evoluções</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.trackingTitle, { color: theme.text }]}>Minhas evoluções</Text>
+              <Text style={[styles.trackingSubtitle, { color: theme.textSecondary }]}>
+                {weeklyDone} de {weeklyGoal || "-"} treinos · {dashboard.profile.frequency.periodLabel}
+              </Text>
             </View>
-            <View style={styles.trackingPercentPill}>
-              <Text style={styles.trackingPercentText}>{weeklyPercent}%</Text>
-            </View>
+            <Text style={[styles.trackingPercentText, { color: theme.text }]}>
+              {weeklyPercent}
+              <Text style={[styles.trackingPercentUnit, { color: theme.textSecondary }]}>%</Text>
+            </Text>
           </View>
 
-          <View style={[styles.trackingProgressTrack, { backgroundColor: theme.inputBorder }]}>
+          <View style={[styles.trackingProgressTrack, { backgroundColor: theme.cardBorder }]}>
             <View style={[styles.trackingProgressFill, { width: `${weeklyPercent}%`, backgroundColor: primaryColor || theme.primary }]} />
           </View>
 
-          <Text style={[styles.trackingSubtitle, { color: theme.textSecondary }]}>
-            {weeklyDone} de {weeklyGoal || "-"} treinos no período · {dashboard.profile.frequency.periodLabel}
-          </Text>
-
           <View style={styles.trackingGrid}>
             <TrackingCard
-              icon="trending-up-outline"
-              title="Evolução de Cargas"
-              detail="Cargas, repetições e recordes nos exercícios"
+              icon="trending-up"
+              title="Cargas"
+              detail="Recordes e progressão"
               value="Ver gráficos"
+              color={primaryColor || theme.primary}
               onPress={() => router.push("/exercise-performance" as never)}
             />
             <TrackingCard
-              icon="body-outline"
-              title="Evolução Corporal"
-              detail="Cadastre peso, fotos e medidas corporais"
+              icon="body"
+              title="Corpo"
+              detail="Peso, fotos e medidas"
               value="Registrar"
+              color={primaryColor || theme.primary}
               onPress={() => router.push("/weight-progress" as never)}
             />
             <TrackingCard
-              icon="chatbubble-ellipses-outline"
-              title="Feedbacks de Treino"
-              detail={dashboard.recentTrainerResponse ? "Resposta do treinador recebida" : "Envie seu relato e percepção de esforço"}
+              icon="chatbubble-ellipses"
+              title="Feedbacks"
+              detail={dashboard.recentTrainerResponse ? "Seu personal respondeu" : "Conte como foi o treino"}
               value={dashboard.pendingFeedbackCount > 0 ? `${dashboard.pendingFeedbackCount} pendente` : "Relatar"}
+              highlight={dashboard.pendingFeedbackCount > 0 || Boolean(dashboard.recentTrainerResponse)}
+              color={primaryColor || theme.primary}
               onPress={() => router.push("/student-feedbacks" as never)}
             />
             <TrackingCard
-              icon="clipboard-outline"
-              title="Avaliações Físicas"
-              detail={dashboard.nextAssessmentDays === null ? "Histórico de avaliações do personal" : `Próxima em ${dashboard.nextAssessmentDays} dias`}
-              value={dashboard.nextAssessment ? "Ativa" : "--"}
+              icon="clipboard"
+              title="Avaliações"
+              detail={dashboard.nextAssessmentDays === null ? "Histórico do personal" : `Próxima em ${dashboard.nextAssessmentDays} dias`}
+              value={dashboard.nextAssessment ? "Ver avaliação" : "Ver histórico"}
+              color={primaryColor || theme.primary}
               onPress={() => router.push("/student-assessments" as never)}
             />
           </View>
@@ -648,34 +652,67 @@ function TrackingCard({
   title,
   detail,
   value,
+  color,
+  highlight = false,
   onPress,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
   detail: string;
   value: string;
+  color: string;
+  highlight?: boolean;
   onPress: () => void;
 }) {
   const { theme } = useAppTheme();
   return (
     <TouchableOpacity
-      style={[styles.trackingCard, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
+      style={[
+        styles.trackingCard,
+        { backgroundColor: theme.cardSecondary, borderColor: highlight ? color : theme.cardBorder },
+      ]}
       onPress={onPress}
-      activeOpacity={0.86}
+      activeOpacity={0.75}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}: ${detail}. ${value}`}
     >
-      <View style={[styles.trackingIconContainer, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-        <Ionicons name={icon} size={18} color={theme.primary} />
+      <View>
+        <View style={[styles.trackingIconContainer, { backgroundColor: `${color}1F` }]}>
+          <Ionicons name={icon} size={18} color={color} />
+        </View>
+        <Text style={[styles.trackingCardTitle, { color: theme.text }]} numberOfLines={1}>
+          {title}
+        </Text>
+        <Text style={[styles.trackingCardDetail, { color: theme.textSecondary }]} numberOfLines={2}>
+          {detail}
+        </Text>
       </View>
-      <View style={styles.trackingCardText}>
-        <Text style={[styles.trackingCardTitle, { color: theme.text }]}>{title}</Text>
-        <Text style={[styles.trackingCardDetail, { color: theme.textSecondary }]}>{detail}</Text>
+      <View style={styles.trackingCardFooter}>
+        <Text style={[styles.trackingCardValue, { color }]} numberOfLines={1}>
+          {value}
+        </Text>
+        <Ionicons name="arrow-forward" size={14} color={color} />
       </View>
-      <Text style={[styles.trackingCardValue, { color: theme.primary }]}>{value}</Text>
     </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
+  trackingSection: { marginTop: 16, borderRadius: 22, borderWidth: 1, padding: 18 },
+  trackingHeader: { flexDirection: "row", alignItems: "flex-end", gap: 12 },
+  trackingTitle: { fontSize: 19, fontWeight: "800", letterSpacing: -0.3 },
+  trackingSubtitle: { fontSize: 13, fontWeight: "500", marginTop: 3 },
+  trackingPercentText: { fontSize: 30, fontWeight: "800", letterSpacing: -1 },
+  trackingPercentUnit: { fontSize: 16, fontWeight: "700" },
+  trackingProgressTrack: { height: 6, borderRadius: 999, overflow: "hidden", marginTop: 14, marginBottom: 16 },
+  trackingProgressFill: { height: "100%", borderRadius: 999 },
+  trackingGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10, columnGap: 0 },
+  trackingCard: { width: "48.5%", height: 156, borderRadius: 18, borderWidth: 1, padding: 14, justifyContent: "space-between" },
+  trackingIconContainer: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center", marginBottom: 10 },
+  trackingCardTitle: { fontSize: 15, fontWeight: "800" },
+  trackingCardDetail: { fontSize: 12.5, lineHeight: 17, minHeight: 34, fontWeight: "500", marginTop: 2 },
+  trackingCardFooter: { flexDirection: "row", alignItems: "center", gap: 4 },
+  trackingCardValue: { fontSize: 13, fontWeight: "800", flexShrink: 1 },
   container: {
     flex: 1,
     backgroundColor: "#0f0f0fff",
@@ -992,99 +1029,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     justifyContent: "center",
     alignItems: "center",
-  },
-  trackingSection: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 15,
-    marginTop: 10,
-  },
-  trackingHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  trackingKicker: {
-    color: "#D90000",
-    fontSize: 12,
-    fontWeight: "900",
-    marginBottom: 4,
-  },
-  trackingTitle: {
-    fontSize: 17,
-    fontWeight: "800",
-  },
-  trackingPercentPill: {
-    minWidth: 54,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: "#D90000",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 10,
-  },
-  trackingPercentText: {
-    color: "#fff",
-    fontSize: 13,
-    fontWeight: "900",
-  },
-  trackingProgressTrack: {
-    height: 7,
-    borderRadius: 4,
-    overflow: "hidden",
-    marginTop: 13,
-  },
-  trackingProgressFill: {
-    height: "100%",
-    maxWidth: "100%",
-    borderRadius: 4,
-    backgroundColor: "#D90000",
-  },
-  trackingSubtitle: {
-    fontSize: 12,
-    fontWeight: "700",
-    marginTop: 9,
-    lineHeight: 17,
-  },
-  trackingGrid: {
-    gap: 10,
-    marginTop: 14,
-  },
-  trackingCard: {
-    minHeight: 58,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    borderRadius: 13,
-    borderWidth: 1,
-    padding: 12,
-  },
-  trackingIconContainer: {
-    width: 34,
-    height: 34,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  trackingCardText: {
-    flex: 1,
-    minWidth: 0,
-  },
-  trackingCardTitle: {
-    fontSize: 14,
-    fontWeight: "800",
-  },
-  trackingCardDetail: {
-    color: "#888",
-    fontSize: 12,
-    fontWeight: "600",
-    marginTop: 3,
-  },
-  trackingCardValue: {
-    color: "#D90000",
-    fontSize: 13,
-    fontWeight: "900",
   },
   /* Protocolo Aeróbio Card */
   protocolCard: {
