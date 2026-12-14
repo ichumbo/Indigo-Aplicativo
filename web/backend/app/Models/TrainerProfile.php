@@ -27,12 +27,19 @@ class TrainerProfile extends Model
         'working_hours',
         'certifications',
         'status',
+        'brand_primary_color',
+        'brand_logo_url',
+        'brand_name',
+        'brand_slogan',
+        'brand_motivational_phrase',
+        'brand_updated_at',
     ];
 
     protected $casts = [
         'specialties' => 'array',
         'certifications' => 'array',
         'experience_years' => 'integer',
+        'brand_updated_at' => 'datetime',
     ];
 
     public function user()

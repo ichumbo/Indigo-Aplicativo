@@ -6,6 +6,12 @@ import {
   normalizeHex,
 } from "./color-contrast-utils";
 import { resetBrandPrimary, setBrandPrimary } from "./theme-store";
+import {
+  fetchTrainerBrandingFromBackend,
+  pushTrainerBrandingToBackend,
+  type RemoteBrandingPayload,
+  type RemoteTrainerBranding,
+} from "./api-sync-service";
 
 export type ColorPreset = {
   id: string;
@@ -59,6 +65,7 @@ export type TrainerBranding = {
 };
 
 const BRANDING_STORAGE_KEY_PREFIX = "@dragoncorp/trainer_branding_v1:";
+const BRANDING_PENDING_SYNC_KEY = "@dragoncorp/trainer_branding_pending_sync_v1";
 
 export const DEFAULT_TRAINER_BRANDING: TrainerBranding = {
   trainerId: "trainer",
@@ -81,7 +88,7 @@ export const DEFAULT_TRAINER_BRANDING: TrainerBranding = {
 type BrandingListener = (branding: TrainerBranding) => void;
 const brandingListeners = new Map<string, Set<BrandingListener>>();
 
-export async function getTrainerBranding(trainerId = "trainer"): Promise<TrainerBranding> {
+async function readLocalTrainerBranding(trainerId = "trainer"): Promise<TrainerBranding> {
   const effectiveId = trainerId || "trainer";
   try {
     let raw = await AsyncStorage.getItem(`${BRANDING_STORAGE_KEY_PREFIX}${effectiveId}`);
@@ -107,12 +114,151 @@ export async function getTrainerBranding(trainerId = "trainer"): Promise<Trainer
   }
 }
 
+/**
+ * Lê a marca do personal. Fonte de verdade: servidor (quando há sessão do backend);
+ * o AsyncStorage funciona como cache offline. Usado pelo próprio personal e pelo aluno.
+ */
+export async function getTrainerBranding(trainerId = "trainer"): Promise<TrainerBranding> {
+  const local = await readLocalTrainerBranding(trainerId);
+  try {
+    return (await refreshTrainerBrandingFromServer(trainerId || "trainer", local)) ?? local;
+  } catch {
+    return local;
+  }
+}
+
+function isHttpsUrl(value: unknown): value is string {
+  return typeof value === "string" && /^https:\/\//i.test(value) && value.length <= 2048;
+}
+
+function toRemotePayload(branding: TrainerBranding): RemoteBrandingPayload {
+  const payload: RemoteBrandingPayload = {
+    primaryColor: branding.primaryColor,
+    brandName: (branding.businessName || "").slice(0, 80) || null,
+    slogan: (branding.tagline || "").slice(0, 120) || null,
+    motivationalPhrase: (branding.motivationalQuote || "").slice(0, 200) || null,
+  };
+  // O servidor só aceita https (sem data URI/arquivo local). Logo local não sobe nem apaga o remoto.
+  if (isHttpsUrl(branding.customLogoUrl)) payload.logoUrl = branding.customLogoUrl;
+  else if (!branding.customLogoUrl) payload.logoUrl = null;
+  return payload;
+}
+
+const lastRemoteFetch = new Map<string, number>();
+const REMOTE_FETCH_MIN_INTERVAL_MS = 30_000;
+
+/**
+ * Busca a marca no servidor e grava no cache local se for mais nova.
+ * Retorna null quando não há sessão/rede (o chamador usa o cache).
+ */
+export async function refreshTrainerBrandingFromServer(
+  trainerId: string,
+  localBranding?: TrainerBranding,
+  options?: { force?: boolean }
+): Promise<TrainerBranding | null> {
+  const now = Date.now();
+  const last = lastRemoteFetch.get(trainerId) ?? 0;
+  if (!options?.force && now - last < REMOTE_FETCH_MIN_INTERVAL_MS) return null;
+  lastRemoteFetch.set(trainerId, now);
+
+  // Alterações locais ainda não enviadas vencem o servidor (evita sobrescrever a edição offline do personal).
+  await retryPendingTrainerBrandingSync();
+  const pending = await readPendingSync();
+  if (pending.includes(trainerId)) return null;
+
+  const result = await fetchTrainerBrandingFromBackend(trainerId);
+  if (!result.success) return null;
+  const remote = result.branding;
+  if (!remote.updatedAt) return null; // personal ainda não publicou marca
+
+  const local = localBranding ?? (await readLocalTrainerBranding(trainerId));
+  if (local.updatedAt && Date.parse(local.updatedAt) > Date.parse(remote.updatedAt) && local.isCustomBrandingEnabled) {
+    return null;
+  }
+
+  const merged = mergeRemoteBranding(local, remote, trainerId);
+  await AsyncStorage.setItem(`${BRANDING_STORAGE_KEY_PREFIX}${trainerId}`, JSON.stringify(merged));
+  notifyBrandingListeners(trainerId, merged);
+  return merged;
+}
+
+function mergeRemoteBranding(local: TrainerBranding, remote: RemoteTrainerBranding, trainerId: string): TrainerBranding {
+  const primaryColor = remote.primaryColor && isValidHex(remote.primaryColor)
+    ? normalizeHex(remote.primaryColor)
+    : local.primaryColor;
+  const businessName = remote.brandName || DEFAULT_TRAINER_BRANDING.businessName;
+  return {
+    ...local,
+    trainerId,
+    primaryColor,
+    businessName,
+    tagline: remote.slogan ?? "",
+    motivationalQuote: remote.motivationalPhrase ?? "",
+    customLogoUrl: remote.logoUrl ?? (isHttpsUrl(local.customLogoUrl) ? null : local.customLogoUrl ?? null),
+    isCustomBrandingEnabled:
+      primaryColor !== DEFAULT_TRAINER_BRANDING.primaryColor ||
+      Boolean(remote.logoUrl) ||
+      businessName !== DEFAULT_TRAINER_BRANDING.businessName,
+    tokens: generateBrandTokens(primaryColor),
+    updatedAt: remote.updatedAt || local.updatedAt,
+  };
+}
+
+async function readPendingSync(): Promise<string[]> {
+  try {
+    const raw = await AsyncStorage.getItem(BRANDING_PENDING_SYNC_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((v) => typeof v === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+async function writePendingSync(ids: string[]): Promise<void> {
+  try {
+    await AsyncStorage.setItem(BRANDING_PENDING_SYNC_KEY, JSON.stringify(Array.from(new Set(ids))));
+  } catch (error) {
+    console.warn("[branding] falha ao registrar sync pendente", error);
+  }
+}
+
+/** Envia a marca ao servidor; em falha marca como pendente para nova tentativa. Nunca lança. */
+async function pushBrandingSafely(branding: TrainerBranding): Promise<boolean> {
+  let ok = false;
+  try {
+    const result = await pushTrainerBrandingToBackend(toRemotePayload(branding));
+    ok = result.success;
+    // 403/422 não melhoram com retry (ex.: aluno, dado inválido): não fica pendente.
+    if (!ok && (result.status === 403 || result.status === 422)) {
+      console.warn("[branding] servidor recusou a identidade visual:", result.error);
+      const pending = await readPendingSync();
+      await writePendingSync(pending.filter((id) => id !== branding.trainerId));
+      return false;
+    }
+    if (!ok && !result.skipped && result.error) console.warn("[branding] envio adiado:", result.error);
+  } catch (error) {
+    console.warn("[branding] envio adiado:", error);
+  }
+  const pending = await readPendingSync();
+  await writePendingSync(ok ? pending.filter((id) => id !== branding.trainerId) : [...pending, branding.trainerId]);
+  return ok;
+}
+
+/** Reenvia marcas salvas offline. Seguro chamar a qualquer momento. */
+export async function retryPendingTrainerBrandingSync(): Promise<void> {
+  const pending = await readPendingSync();
+  for (const id of pending) {
+    const local = await readLocalTrainerBranding(id);
+    await pushBrandingSafely(local);
+  }
+}
+
 export async function saveTrainerBranding(
   updates: Partial<TrainerBranding>,
   trainerId = "trainer"
 ): Promise<TrainerBranding> {
   const effectiveId = trainerId || "trainer";
-  const current = await getTrainerBranding(effectiveId);
+  const current = await readLocalTrainerBranding(effectiveId);
   const primaryColor = updates.primaryColor && isValidHex(updates.primaryColor)
     ? normalizeHex(updates.primaryColor)
     : current.primaryColor;
@@ -152,6 +298,9 @@ export async function saveTrainerBranding(
     notifyBrandingListeners(altId, next);
   }
 
+  // Publica no servidor para os alunos; falha de rede não desfaz o salvamento local.
+  await pushBrandingSafely(next);
+
   return next;
 }
 
@@ -184,6 +333,8 @@ export async function resetTrainerBranding(trainerId = "trainer"): Promise<Train
     );
     notifyBrandingListeners(altId, resetData);
   }
+
+  await pushBrandingSafely(resetData);
 
   return resetData;
 }

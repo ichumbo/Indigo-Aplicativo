@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\Admin\AdminUserController;
 use App\Http\Controllers\Api\V1\AgendaController;
 use App\Http\Controllers\Api\V1\AssessmentController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BrandingController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\EvolutionController;
 use App\Http\Controllers\Api\V1\ExerciseController;
@@ -56,6 +57,10 @@ Route::prefix('v1')->group(function () {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/profile', [ProfileController::class, 'show']);
         Route::put('/profile', [ProfileController::class, 'update']);
+
+        // Identidade visual do personal (somente o personal grava; alunos vinculados leem)
+        Route::get('/branding/{trainerId}', [BrandingController::class, 'show'])->middleware('throttle:60,1');
+        Route::put('/branding', [BrandingController::class, 'update'])->middleware('throttle:30,1');
 
         // Dashboard do Personal
         Route::get('/dashboard', [DashboardController::class, 'index']);

@@ -237,3 +237,72 @@ export async function pushMobileAssessmentToBackend(
   }
 }
 
+
+/** Campos públicos da identidade visual do personal, como o backend devolve. */
+export interface RemoteTrainerBranding {
+  trainerId: string;
+  primaryColor: string | null;
+  logoUrl: string | null;
+  brandName: string | null;
+  slogan: string | null;
+  motivationalPhrase: string | null;
+  updatedAt: string | null;
+}
+
+export type RemoteBrandingPayload = Partial<
+  Pick<RemoteTrainerBranding, 'primaryColor' | 'logoUrl' | 'brandName' | 'slogan' | 'motivationalPhrase'>
+>;
+
+const BRANDING_TIMEOUT_MS = 6000;
+
+async function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
+  const timer = controller ? setTimeout(() => controller.abort(), BRANDING_TIMEOUT_MS) : undefined;
+  try {
+    return await fetch(url, { ...init, signal: controller?.signal });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/** GET /branding/{trainerId}: personal ou aluno vinculado. Sem token, não chama a rede. */
+export async function fetchTrainerBrandingFromBackend(
+  trainerId: string,
+  options?: { baseUrl?: string; authToken?: string }
+): Promise<{ success: true; branding: RemoteTrainerBranding } | { success: false; error: string; status?: number }> {
+  const token = options?.authToken ?? (await getSyncAuthToken());
+  if (!token) return { success: false, error: 'Sem sessão do backend.' };
+  const base = options?.baseUrl || DEFAULT_API_BASE;
+  try {
+    const res = await fetchWithTimeout(`${base}/branding/${encodeURIComponent(trainerId)}`, {
+      headers: await buildHeaders(token),
+    });
+    if (!res.ok) return { success: false, status: res.status, error: `HTTP ${res.status} ao buscar identidade visual.` };
+    const data = await res.json();
+    if (!data?.branding) return { success: false, error: 'Resposta de identidade visual inválida.' };
+    return { success: true, branding: data.branding as RemoteTrainerBranding };
+  } catch (error: any) {
+    return { success: false, error: error?.message || 'Backend inacessível.' };
+  }
+}
+
+/** PUT /branding: só o personal autenticado grava a própria marca. */
+export async function pushTrainerBrandingToBackend(
+  payload: RemoteBrandingPayload,
+  options?: { baseUrl?: string; authToken?: string }
+): Promise<{ success: boolean; error?: string; status?: number; skipped?: boolean }> {
+  const token = options?.authToken ?? (await getSyncAuthToken());
+  if (!token) return { success: false, skipped: true, error: 'Sem sessão do backend.' };
+  const base = options?.baseUrl || DEFAULT_API_BASE;
+  try {
+    const res = await fetchWithTimeout(`${base}/branding`, {
+      method: 'PUT',
+      headers: await buildHeaders(token, true),
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) return { success: false, status: res.status, error: `HTTP ${res.status} ao enviar identidade visual.` };
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error?.message || 'Backend inacessível.' };
+  }
+}
