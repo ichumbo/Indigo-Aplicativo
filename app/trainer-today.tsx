@@ -137,7 +137,7 @@ export default function TrainerTodayScreen() {
                     accessibilityLabel={`${TRAINER_TODAY_LABELS[reason]}: ${panel.counts[reason]}`}
                   >
                     <Text style={[styles.counterValue, { color: colorFor(reason) }]}>{panel.counts[reason]}</Text>
-                    <Text style={[styles.caption, { color: theme.textSecondary }]} numberOfLines={1}>
+                    <Text style={[styles.caption, styles.counterCaption, { color: theme.textSecondary }]} numberOfLines={2}>
                       {TRAINER_TODAY_LABELS[reason]}
                     </Text>
                   </View>
@@ -216,6 +216,7 @@ export default function TrainerTodayScreen() {
 }
 
 const styles = StyleSheet.create({
+  counterCaption: { fontSize: 11, lineHeight: 14, textAlign: "center" },
   screen: { flex: 1 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   counters: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
