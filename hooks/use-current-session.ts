@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { UserSession, getCurrentSession } from "@/services/auth-store";
+import { UserSession, getCurrentSession, subscribeSessionStorage } from "@/services/auth-store";
 import { getTrainerBranding } from "@/services/trainer-branding-store";
 import { resetBrandPrimary, setBrandPrimary } from "@/services/theme-store";
 
@@ -8,6 +8,20 @@ let inMemorySession: UserSession | null = null;
 let sessionInitialized = false;
 let pendingFetchPromise: Promise<UserSession | null> | null = null;
 const listeners = new Set<(s: UserSession | null) => void>();
+
+let storageSubscribed = false;
+function ensureStorageSubscription() {
+  if (storageSubscribed) return;
+  storageSubscribed = true;
+  subscribeSessionStorage((next) => {
+    const prevKey = inMemorySession ? `${inMemorySession.user.id}:${inMemorySession.user.role}` : "";
+    const nextKey = next ? `${next.user.id}:${next.user.role}` : "";
+    inMemorySession = next;
+    sessionInitialized = true;
+    if (prevKey !== nextKey) notifySessionChanged(next);
+    else listeners.forEach((l) => { try { l(next); } catch { /* desmontado */ } });
+  });
+}
 
 export function notifySessionChanged(newSession: UserSession | null) {
   inMemorySession = newSession;
@@ -47,6 +61,7 @@ export function notifySessionChanged(newSession: UserSession | null) {
 }
 
 export function useCurrentSession() {
+  ensureStorageSubscription();
   const [session, setSession] = useState<UserSession | null>(inMemorySession);
   const [loadingSession, setLoadingSession] = useState(!sessionInitialized);
 
