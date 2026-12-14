@@ -41,8 +41,6 @@ import { useCurrentSession } from "@/hooks/use-current-session";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { createThemedStyleSheet } from "@/services/theme-store";
 import { UserAvatar } from "@/components/user-avatar";
-import { SkeletonScreen } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/ui/empty-state";
 
 const NOTIFICATION_TEMPLATES = {
   workout: [
@@ -330,7 +328,7 @@ export default function FeedbacksScreen() {
     <TouchableOpacity
       style={[styles.convCard, item.unreadForTrainer > 0 && styles.convCardUnread]}
       onPress={() => router.push({ pathname: "/messages" as never, params: { studentId: item.studentId } })}
-      activeOpacity={0.8}
+      activeOpacity={0.84}
     >
       <View style={styles.cardTop}>
         <UserAvatar
@@ -373,7 +371,7 @@ export default function FeedbacksScreen() {
         <TouchableOpacity
           style={[styles.hubTabBtn, hubMode === "feedbacks" && styles.hubTabBtnActive]}
           onPress={() => setHubMode("feedbacks")}
-          activeOpacity={0.8}
+          activeOpacity={0.82}
         >
           <Ionicons name="clipboard-outline" size={14} color={hubMode === "feedbacks" ? "#fff" : "#888"} />
           <Text style={[styles.hubTabBtnText, hubMode === "feedbacks" && styles.hubTabBtnTextActive]}>
@@ -389,7 +387,7 @@ export default function FeedbacksScreen() {
         <TouchableOpacity
           style={[styles.hubTabBtn, hubMode === "chat" && styles.hubTabBtnActive]}
           onPress={() => setHubMode("chat")}
-          activeOpacity={0.8}
+          activeOpacity={0.82}
         >
           <Ionicons name="chatbubbles-outline" size={14} color={hubMode === "chat" ? "#fff" : "#888"} />
           <Text style={[styles.hubTabBtnText, hubMode === "chat" && styles.hubTabBtnTextActive]}>
@@ -644,7 +642,12 @@ export default function FeedbacksScreen() {
   );
 
   if (loadingSession || (loading && !refreshing)) {
-    return <SkeletonScreen variant="list" />;
+    return (
+      <View style={styles.centerState}>
+        <ActivityIndicator color={theme.brand.primary} />
+        <Text style={styles.centerText}>Carregando feedbacks e mensagens...</Text>
+      </View>
+    );
   }
 
   if (error) {
@@ -689,28 +692,24 @@ export default function FeedbacksScreen() {
           />
         }
         ListEmptyComponent={
-          <EmptyState
-            icon="chatbubble-ellipses-outline"
-            title={hubMode === "feedbacks" ? "Nenhum feedback recebido" : "Nenhuma conversa iniciada"}
-            text={
-              hubMode === "feedbacks"
+          <View style={styles.emptyState}>
+            <Ionicons name="chatbubble-ellipses-outline" size={38} color={theme.brand.primary} />
+            <Text style={styles.centerTitle}>
+              {hubMode === "feedbacks" ? "Nenhum feedback recebido" : "Nenhuma conversa iniciada"}
+            </Text>
+            <Text style={styles.centerText}>
+              {hubMode === "feedbacks"
                 ? "Os feedbacks de treinos enviados pelos alunos aparecerão aqui."
-                : "As mensagens enviadas pelos alunos aparecerão aqui."
-            }
-            action={
-              hubMode === "feedbacks"
-                ? { label: "Pedir feedback", icon: "megaphone-outline", onPress: () => setAnnouncementModalVisible(true) }
-                : undefined
-            }
-            style={styles.emptyState}
-          />
+                : "As mensagens enviadas pelos alunos aparecerão aqui."}
+            </Text>
+          </View>
         }
         ListFooterComponent={
           hubMode === "feedbacks" && feedbacks.length > visibleCount ? (
             <TouchableOpacity
               style={styles.loadMoreButton}
               onPress={() => setVisibleCount((value) => value + 8)}
-              activeOpacity={0.8}
+              activeOpacity={0.84}
               hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
             >
               <Text style={styles.loadMoreText}>Carregar mais</Text>
@@ -747,7 +746,7 @@ export default function FeedbacksScreen() {
                 style={styles.modalCloseBtn}
                 onPress={() => setAnnouncementModalVisible(false)}
                 hitSlop={8}
-                activeOpacity={0.8}
+                activeOpacity={0.7}
               >
                 <Ionicons name="close" size={18} color="#CCCCCC" />
               </TouchableOpacity>
@@ -888,14 +887,14 @@ export default function FeedbacksScreen() {
                       <TouchableOpacity
                         style={styles.quickActionPill}
                         onPress={handleSelectAllStudents}
-                        activeOpacity={0.8}
+                        activeOpacity={0.7}
                       >
                         <Text style={styles.quickActionPillText}>Todos</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
                         style={styles.quickActionPill}
                         onPress={handleClearSelectedStudents}
-                        activeOpacity={0.8}
+                        activeOpacity={0.7}
                       >
                         <Text style={[styles.quickActionPillText, { color: "#888888" }]}>Limpar</Text>
                       </TouchableOpacity>
@@ -923,7 +922,7 @@ export default function FeedbacksScreen() {
                               isChecked && styles.studentPickerItemActive,
                             ]}
                             onPress={() => handleToggleStudentSelection(student.id)}
-                            activeOpacity={0.8}
+                            activeOpacity={0.75}
                           >
                             <Ionicons
                               name={isChecked ? "checkmark-circle" : "ellipse-outline"}
@@ -969,7 +968,7 @@ export default function FeedbacksScreen() {
                         setAnnouncementTitle(tpl.title);
                         setAnnouncementBody(tpl.body);
                       }}
-                      activeOpacity={0.8}
+                      activeOpacity={0.75}
                     >
                       <Ionicons name="sparkles-outline" size={11} color={theme.brand.primary} />
                       <Text style={styles.templateChipText}>{tpl.title}</Text>
@@ -1014,7 +1013,7 @@ export default function FeedbacksScreen() {
                   sendingAnnouncement ||
                   (announcementTarget === "selected" && selectedStudentIds.length === 0)
                 }
-                activeOpacity={0.8}
+                activeOpacity={0.82}
               >
                 {sendingAnnouncement ? (
                   <ActivityIndicator color="#000000" />
@@ -1077,7 +1076,7 @@ function FeedbackStat({
         active && styles.feedbackStatActive,
       ]}
       onPress={onPress}
-      activeOpacity={0.8}
+      activeOpacity={0.82}
     >
       <View style={styles.feedbackStatTop}>
         <View style={[styles.feedbackStatIconWrap, active && styles.feedbackStatIconWrapActive]}>

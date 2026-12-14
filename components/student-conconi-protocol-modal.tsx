@@ -119,7 +119,7 @@ export function StudentConconiProtocolModal({
           <TouchableOpacity
             style={[styles.topRoundBtn, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
             onPress={onClose}
-            activeOpacity={0.8}
+            activeOpacity={0.75}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityLabel="Fechar"
           >
@@ -140,7 +140,7 @@ export function StudentConconiProtocolModal({
               style={[styles.topRoundBtn, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
               onPress={handleSharePdf}
               disabled={sharingPdf}
-              activeOpacity={0.8}
+              activeOpacity={0.75}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               accessibilityLabel="Compartilhar PDF"
             >
@@ -294,7 +294,7 @@ export function StudentConconiProtocolModal({
             style={styles.pdfExportBtn}
             onPress={handleSharePdf}
             disabled={sharingPdf}
-            activeOpacity={0.8}
+            activeOpacity={0.84}
           >
             {sharingPdf ? (
               <ActivityIndicator color="#FFFFFF" size="small" />

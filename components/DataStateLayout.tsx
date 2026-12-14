@@ -90,7 +90,7 @@ export function DataStateLayout({
             <TouchableOpacity
               style={[styles.retryButton, { backgroundColor: theme.primary }]}
               onPress={onRetry}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
               <Ionicons name="refresh" size={16} color={theme.brand.onPrimary} style={{ marginRight: 6 }} />
               <Text style={[styles.retryButtonText, { color: theme.brand.onPrimary }]}>Tentar novamente</Text>
@@ -117,7 +117,7 @@ export function DataStateLayout({
             <TouchableOpacity
               style={[styles.actionButton, { backgroundColor: theme.primary }]}
               onPress={onEmptyAction}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
               <Text style={[styles.actionButtonText, { color: theme.brand.onPrimary }]}>{emptyActionLabel}</Text>
             </TouchableOpacity>

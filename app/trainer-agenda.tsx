@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   Image,
   ImageBackground,
@@ -23,8 +24,6 @@ import { useAppTheme } from "@/hooks/use-app-theme";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { useResponsiveLayout } from "@/constants/responsive";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
-import { SkeletonScreen } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/ui/empty-state";
 import { createThemedStyleSheet } from "@/services/theme-store";
 import {
   TrainerAgendaEventTone,
@@ -318,7 +317,10 @@ export default function TrainerAgendaScreen() {
 
   if (loadingSession || (loading && !refreshing)) {
     return (
-      <SkeletonScreen />
+      <View style={[styles.centerState, { backgroundColor: theme.background }]}>
+        <ActivityIndicator color={ACCENT} size="large" />
+        <Text style={[styles.centerText, { color: theme.textSecondary }]}>Carregando agenda...</Text>
+      </View>
     );
   }
 
@@ -328,7 +330,7 @@ export default function TrainerAgendaScreen() {
         <TouchableOpacity
           style={[styles.backButton, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
           onPress={goBack}
-          activeOpacity={0.8}
+          activeOpacity={0.75}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityLabel="Voltar"
         >
@@ -479,13 +481,16 @@ export default function TrainerAgendaScreen() {
             ))}
           </View>
         ) : (
-          <EmptyState
-            icon="calendar-clear-outline"
-            title="Nenhum compromisso neste dia"
-            text="Registre um treino, avaliação ou retorno para este dia."
-            action={{ label: "Adicionar compromisso", icon: "add", onPress: () => openEventModal(selectedDate) }}
-            style={[styles.emptyCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
-          />
+          <View style={[styles.emptyCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+            <View style={[styles.emptyIcon, { backgroundColor: theme.cardSecondary }]}>
+              <Ionicons name="calendar-clear-outline" size={30} color={ACCENT} />
+            </View>
+            <Text style={[styles.emptyTitle, { color: theme.text }]}>Nenhum compromisso neste dia</Text>
+            <Text style={[styles.emptyText, { color: theme.textSecondary }]}>Use o botão de adicionar para registrar um treino, avaliação ou retorno.</Text>
+            <TouchableOpacity style={styles.emptyButton} onPress={() => openEventModal(selectedDate)}>
+              <Text style={styles.emptyButtonText}>Adicionar compromisso</Text>
+            </TouchableOpacity>
+          </View>
         )}
 
         <View style={styles.sectionHeader}>
@@ -709,7 +714,7 @@ function NewEventModal({
                         active && styles.typeOptionActive,
                       ]}
                       onPress={() => onChangeType(option.value)}
-                      activeOpacity={0.8}
+                      activeOpacity={0.75}
                     >
                       <Ionicons
                         name={option.icon}
@@ -754,7 +759,7 @@ function NewEventModal({
                     !draft.studentId && styles.studentChipActive,
                   ]}
                   onPress={() => onChangeDraft({ ...draft, studentId: "" })}
-                  activeOpacity={0.8}
+                  activeOpacity={0.75}
                 >
                   <Text
                     style={[
@@ -777,7 +782,7 @@ function NewEventModal({
                         active && styles.studentChipActive,
                       ]}
                       onPress={() => onChangeDraft({ ...draft, studentId: student.id })}
-                      activeOpacity={0.8}
+                      activeOpacity={0.75}
                     >
                       {student.avatar ? (
                         <Image source={{ uri: student.avatar }} style={styles.studentChipAvatar} />
@@ -841,7 +846,7 @@ function NewEventModal({
               style={[styles.cancelButton, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
               onPress={onClose}
               disabled={saving}
-              activeOpacity={0.8}
+              activeOpacity={0.75}
             >
               <Text style={[styles.cancelButtonText, { color: theme.textSecondary }]}>Cancelar</Text>
             </TouchableOpacity>
@@ -849,7 +854,7 @@ function NewEventModal({
               style={[styles.saveButton, saving && styles.saveButtonDisabled]}
               onPress={onSave}
               disabled={saving}
-              activeOpacity={0.8}
+              activeOpacity={0.82}
             >
               <Ionicons name="checkmark" size={16} color="#fff" />
               <Text style={styles.saveButtonText}>{saving ? "Salvando..." : "Salvar"}</Text>

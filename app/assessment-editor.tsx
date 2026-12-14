@@ -591,7 +591,7 @@ export default function AssessmentEditorScreen() {
                   <TouchableOpacity
                     key={step.id}
                     style={[styles.sectionRow, { borderBottomColor: theme.divider }, index === ASSESSMENT_STEPS.length - 1 && styles.sectionRowLast]}
-                    activeOpacity={0.8}
+                    activeOpacity={0.82}
                     onPress={() => {
                       setActiveStep(step.id);
                       setShowSectionForm(true);
@@ -652,7 +652,7 @@ export default function AssessmentEditorScreen() {
               <TouchableOpacity
                 style={styles.sectionBackButton}
                 onPress={() => setShowSectionForm(false)}
-                activeOpacity={0.8}
+                activeOpacity={0.75}
               >
                 <Ionicons name="chevron-back" size={15} color="#D90000" />
                 <Text style={styles.sectionBackText}>Voltar ao menu</Text>
@@ -1311,7 +1311,7 @@ function renderCompositionStep(
                   selected && styles.protocolChoiceCardSelected,
                   disabled && styles.protocolChoiceCardDisabled,
                 ]}
-                activeOpacity={0.8}
+                activeOpacity={0.82}
                 disabled={disabled}
                 onPress={() => selectProtocol(protocol.id)}
               >
@@ -2074,7 +2074,7 @@ function renderCardioStep(
           <TouchableOpacity
             key={protocol.id}
             style={styles.protocolCatalogCard}
-            activeOpacity={0.8}
+            activeOpacity={0.85}
             onPress={() => addCardioTest(protocol.id)}
           >
             <View style={styles.protocolCatalogHeader}>
@@ -2196,7 +2196,7 @@ function renderCardioExecutionCard(
         <TouchableOpacity
           style={styles.cardHeaderTrashBtn}
           onPress={() => updateRoot("cardioTests", assessment.cardioTests.filter((item) => item.id !== test.id))}
-          activeOpacity={0.8}
+          activeOpacity={0.7}
         >
           <Ionicons name="trash-outline" size={16} color="#ff4444" />
         </TouchableOpacity>
@@ -2821,7 +2821,7 @@ function renderFunctionalStep(
             key={template.id}
             style={styles.protocolCatalogCard}
             onPress={() => addFunctionalBatteryTemplate(template.id)}
-            activeOpacity={0.8}
+            activeOpacity={0.85}
           >
             <View style={styles.protocolCatalogHeader}>
               <View style={styles.protocolCatalogIconBox}>
@@ -2901,7 +2901,7 @@ function renderFunctionalStep(
               key={definition.id}
               style={[styles.protocolCatalogCard, added && styles.protocolCatalogCardAdded]}
               disabled={added}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
               onPress={() => addFunctionalTest(definition.id)}
             >
               <View style={styles.protocolCatalogHeader}>
@@ -2949,7 +2949,7 @@ function renderFunctionalStep(
         })}
       </View>
 
-      <TouchableOpacity style={styles.secondaryFullButton} onPress={addCustomFunctionalTest} activeOpacity={0.8}>
+      <TouchableOpacity style={styles.secondaryFullButton} onPress={addCustomFunctionalTest} activeOpacity={0.85}>
         <Ionicons name="construct-outline" size={18} color="#D90000" />
         <Text style={styles.secondaryButtonText}>Adicionar teste personalizado</Text>
       </TouchableOpacity>
@@ -3040,7 +3040,7 @@ function renderFunctionalExecutionCard(
         <TouchableOpacity
           style={styles.cardHeaderTrashBtn}
           onPress={() => updateRoot("functionalTests", assessment.functionalTests.filter((item) => item.id !== test.id))}
-          activeOpacity={0.8}
+          activeOpacity={0.7}
         >
           <Ionicons name="trash-outline" size={16} color="#ff4444" />
         </TouchableOpacity>
@@ -3554,7 +3554,7 @@ function renderPhotosStep(
             <TouchableOpacity
               style={styles.consentActionBtn}
               onPress={handleAcceptConsent}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
               <Ionicons name="checkmark" size={15} color="#FFFFFF" />
               <Text style={styles.consentActionBtnText}>Registrar</Text>
@@ -3655,7 +3655,7 @@ function renderPhotosStep(
                   <TouchableOpacity
                     style={[styles.secondaryFullButton, { marginTop: 6, minHeight: 36 }]}
                     onPress={() => handleAddAnnotation(photo.id)}
-                    activeOpacity={0.8}
+                    activeOpacity={0.85}
                   >
                     <Ionicons name="add" size={16} color="#D90000" />
                     <Text style={styles.secondaryButtonText}>Adicionar marcação</Text>
@@ -4110,7 +4110,7 @@ function Segmented({
                 active && styles.segmentItemActive,
               ]}
               onPress={() => onChange(optionValue)}
-              activeOpacity={0.8}
+              activeOpacity={0.75}
             >
               <Text
                 style={[

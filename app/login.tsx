@@ -205,7 +205,7 @@ export default function LoginScreen() {
                     style={styles.eyeButton}
                     onPress={() => setMostrarSenha(!mostrarSenha)}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                    activeOpacity={0.8}
+                    activeOpacity={0.7}
                   >
                     <Ionicons
                       name={mostrarSenha ? "eye-off-outline" : "eye-outline"}
@@ -231,7 +231,7 @@ export default function LoginScreen() {
 
                 <TouchableOpacity
                   onPress={() => router.push("/forgot-password")}
-                  activeOpacity={0.8}
+                  activeOpacity={0.7}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
                   <Text style={styles.forgotPasswordLink}>Esqueci minha senha</Text>

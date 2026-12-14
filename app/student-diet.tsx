@@ -452,7 +452,7 @@ export default function StudentDietScreen() {
         </View>
 
         {/* FOOTER SHARE CTA */}
-        <TouchableOpacity style={styles.bottomShareBtn} onPress={handleShareDiet} activeOpacity={0.8}>
+        <TouchableOpacity style={styles.bottomShareBtn} onPress={handleShareDiet} activeOpacity={0.85}>
           <Ionicons name="logo-whatsapp" size={20} color="#FFFFFF" />
           <Text style={styles.bottomShareBtnText}>Enviar Dieta via WhatsApp</Text>
         </TouchableOpacity>
@@ -510,7 +510,7 @@ export default function StudentDietScreen() {
               <TouchableOpacity
                 style={styles.modalSaveBtn}
                 onPress={handleAddMeal}
-                activeOpacity={0.8}
+                activeOpacity={0.85}
               >
                 <Text style={styles.modalSaveBtnText}>Salvar Refeição</Text>
               </TouchableOpacity>

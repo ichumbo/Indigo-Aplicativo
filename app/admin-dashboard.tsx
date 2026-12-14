@@ -679,7 +679,7 @@ export default function AdminDashboardScreen() {
               <TouchableOpacity
                 style={styles.addUserBtn}
                 onPress={() => setUserModalVisible(true)}
-                activeOpacity={0.8}
+                activeOpacity={0.84}
               >
                 <Ionicons name="add" size={18} color="#fff" />
               </TouchableOpacity>
@@ -1036,7 +1036,7 @@ export default function AdminDashboardScreen() {
               <TouchableOpacity
                 style={styles.broadcastButton}
                 onPress={() => setBroadcastModalVisible(true)}
-                activeOpacity={0.8}
+                activeOpacity={0.84}
               >
                 <Ionicons name="paper-plane-outline" size={15} color="#fff" />
                 <Text style={styles.broadcastButtonText}>Abrir Central de Disparo</Text>
@@ -1193,7 +1193,7 @@ export default function AdminDashboardScreen() {
                 style={styles.modalConfirmBtn}
                 onPress={handleCreateUserSubmit}
                 disabled={creatingUser}
-                activeOpacity={0.8}
+                activeOpacity={0.84}
               >
                 {creatingUser ? (
                   <ActivityIndicator color="#fff" size="small" />
@@ -1288,7 +1288,7 @@ export default function AdminDashboardScreen() {
                 style={styles.modalConfirmBtn}
                 onPress={handleBroadcastSubmit}
                 disabled={broadcasting}
-                activeOpacity={0.8}
+                activeOpacity={0.84}
               >
                 {broadcasting ? (
                   <ActivityIndicator color="#fff" size="small" />
@@ -1359,7 +1359,7 @@ export default function AdminDashboardScreen() {
               <TouchableOpacity
                 style={styles.modalConfirmBtn}
                 onPress={handleSaveSubConfig}
-                activeOpacity={0.8}
+                activeOpacity={0.84}
               >
                 <Text style={styles.modalConfirmBtnText}>Salvar Configuração</Text>
               </TouchableOpacity>

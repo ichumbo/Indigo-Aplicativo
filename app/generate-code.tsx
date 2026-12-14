@@ -147,7 +147,7 @@ export default function GenerateCodeScreen() {
             <TouchableOpacity
               style={styles.actionBtnPrimary}
               onPress={() => handleWhatsApp(permanentCode, true)}
-              activeOpacity={0.8}
+              activeOpacity={0.84}
             >
               <Ionicons name="logo-whatsapp" size={15} color="#FFFFFF" style={{ marginRight: 6 }} />
               <Text style={styles.actionBtnPrimaryText}>WhatsApp</Text>
@@ -169,7 +169,7 @@ export default function GenerateCodeScreen() {
             style={styles.generateButton}
             onPress={handleGenerateNew}
             disabled={generating}
-            activeOpacity={0.8}
+            activeOpacity={0.84}
           >
             {generating ? (
               <ActivityIndicator color="#FFFFFF" size="small" />
@@ -260,7 +260,7 @@ export default function GenerateCodeScreen() {
                       <TouchableOpacity
                         style={styles.actionBtnPrimary}
                         onPress={() => handleWhatsApp(item.code, false)}
-                        activeOpacity={0.8}
+                        activeOpacity={0.84}
                       >
                         <Ionicons
                           name="logo-whatsapp"

@@ -180,7 +180,7 @@ export function OnboardingModal({ role, forceVisible, onDismiss }: OnboardingMod
             <TouchableOpacity
               style={styles.primaryButton}
               onPress={handleNext}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
               accessibilityLabel={currentStep === steps.length - 1 ? "Concluir" : "Próximo passo"}
             >
               <Text style={styles.primaryButtonText}>

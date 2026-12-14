@@ -31,8 +31,6 @@ import { useCurrentSession } from "@/hooks/use-current-session";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { createThemedStyleSheet } from "@/services/theme-store";
 import { UserAvatar } from "@/components/user-avatar";
-import { SkeletonScreen } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/ui/empty-state";
 import {
   ChatMessage,
   Conversation,
@@ -468,7 +466,10 @@ export default function MessagesScreen() {
 
   if (loadingSession || (loading && !refreshing)) {
     return (
-      <SkeletonScreen variant="list" />
+      <View style={[styles.centerState, { backgroundColor: theme.background }]}>
+        <ActivityIndicator color={theme.brand.primary} size="large" />
+        <Text style={[styles.centerText, { color: theme.text }]}>Carregando mensagens...</Text>
+      </View>
     );
   }
 
@@ -506,7 +507,7 @@ export default function MessagesScreen() {
             <TouchableOpacity
               style={styles.actionHeaderBtn}
               onPress={() => setAnnouncementModalVisible(true)}
-              activeOpacity={0.8}
+              activeOpacity={0.84}
             >
               <Ionicons name="megaphone-outline" size={13} color="#fff" />
               <Text style={styles.actionHeaderBtnText}>Comunicado</Text>
@@ -739,16 +740,15 @@ export default function MessagesScreen() {
               />
             }
             ListEmptyComponent={
-              <EmptyState
-                icon="chatbubbles-outline"
-                title="Nenhuma mensagem ainda"
-                text={
-                  isTrainer
+              <View style={styles.emptyMessagesBox}>
+                <Ionicons name="chatbubbles-outline" size={38} color="#444" />
+                <Text style={styles.emptyTitle}>Nenhuma mensagem ainda</Text>
+                <Text style={styles.emptySubtitle}>
+                  {isTrainer
                     ? "Envie orientações, fotos, áudios e vídeos de execução para seu aluno."
-                    : "Envie dúvidas, fotos, áudios ou vídeos da sua execução para o personal."
-                }
-                style={styles.emptyMessagesBox}
-              />
+                    : "Envie dúvidas, fotos, áudios ou vídeos da sua execução para o personal."}
+                </Text>
+              </View>
             }
           />
 
@@ -812,7 +812,7 @@ export default function MessagesScreen() {
                 <TouchableOpacity
                   style={styles.audioSendBtn}
                   onPress={handleFinishAudioRecording}
-                  activeOpacity={0.8}
+                  activeOpacity={0.85}
                 >
                   <Ionicons name="arrow-up" size={18} color="#fff" />
                 </TouchableOpacity>
@@ -824,7 +824,7 @@ export default function MessagesScreen() {
                 <TouchableOpacity
                   style={styles.attachBtn}
                   onPress={() => setAttachmentModalVisible(true)}
-                  activeOpacity={0.8}
+                  activeOpacity={0.75}
                   hitSlop={6}
                 >
                   <Ionicons name="add" size={22} color={theme.brand.primary} />
@@ -861,7 +861,7 @@ export default function MessagesScreen() {
                     ]}
                     onPress={() => handleSendMessage()}
                     disabled={!inputText.trim() || sending}
-                    activeOpacity={0.8}
+                    activeOpacity={0.84}
                   >
                     {sending ? (
                       <ActivityIndicator size="small" color="#fff" />
@@ -1001,7 +1001,7 @@ export default function MessagesScreen() {
               <TouchableOpacity
                 style={[styles.markAllBtnClean, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
                 onPress={markAllNotifs}
-                activeOpacity={0.8}
+                activeOpacity={0.78}
                 hitSlop={6}
               >
                 <Ionicons name="checkmark-done" size={14} color={theme.brand.primary} />
@@ -1011,13 +1011,13 @@ export default function MessagesScreen() {
           </View>
 
           {filteredNotifications.length === 0 ? (
-            <EmptyState
-              icon="notifications-off-outline"
-              title="Nenhum aviso encontrado"
-              text="Avisos e comunicados importantes aparecerão aqui."
-              action={notificationFilter !== "all" ? { label: "Ver todos", onPress: () => setNotificationFilter("all") } : undefined}
-              style={styles.emptyNotifsBox}
-            />
+            <View style={styles.emptyNotifsBox}>
+              <Ionicons name="notifications-off-outline" size={40} color={theme.textMuted} />
+              <Text style={[styles.emptyTitle, { color: theme.text }]}>Nenhum aviso encontrado</Text>
+              <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
+                Avisos e comunicados importantes aparecerão aqui.
+              </Text>
+            </View>
           ) : (
             filteredNotifications.map((notif) => (
               <TouchableOpacity
@@ -1350,7 +1350,7 @@ export default function MessagesScreen() {
               ]}
               onPress={handleSendAnnouncement}
               disabled={!announcementTitle.trim() || !announcementBody.trim() || sendingAnnouncement}
-              activeOpacity={0.8}
+              activeOpacity={0.84}
             >
               {sendingAnnouncement ? (
                 <ActivityIndicator size="small" color="#fff" />
@@ -1502,7 +1502,7 @@ function ChatMessageBubble({
           <TouchableOpacity
             style={styles.bubblePhotoCard}
             onPress={() => onOpenMedia?.("image", message.mediaUrl!, message.text)}
-            activeOpacity={0.8}
+            activeOpacity={0.88}
           >
             <Image source={{ uri: message.mediaUrl }} style={styles.bubblePhotoImage} resizeMode="cover" />
             <View style={styles.bubblePhotoOverlayIcon}>
@@ -1522,7 +1522,7 @@ function ChatMessageBubble({
                 message.text
               )
             }
-            activeOpacity={0.8}
+            activeOpacity={0.88}
           >
             <Image
               source={{
@@ -1609,7 +1609,7 @@ function ChatMessageBubble({
                   : [styles.bubbleAudioSpeedBtnOther, { backgroundColor: isDark ? "#2A2A30" : "#E2E8F0" }]
               }
               onPress={toggleSpeed}
-              activeOpacity={0.8}
+              activeOpacity={0.75}
             >
               <Text
                 style={

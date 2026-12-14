@@ -16,7 +16,6 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useResponsiveLayout } from "@/constants/responsive";
-import { space } from "@/constants/design";
 import { useCurrentSession } from "@/hooks/use-current-session";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
@@ -232,8 +231,7 @@ export default function TrainerAttentionScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={{ marginHorizontal: -layout.horizontalPadding }}
-          contentContainerStyle={[styles.filterRail, { paddingHorizontal: layout.horizontalPadding }]}
+          contentContainerStyle={styles.filterRail}
         >
           <FilterChip
             label="Todos"
@@ -338,7 +336,7 @@ function AttentionCard({
   return (
     <View style={[styles.card, item.viewed && styles.cardViewed]}>
       {/* Top row with avatar, name, and priority badge */}
-      <TouchableOpacity style={styles.cardHeader} onPress={onOpen} activeOpacity={0.8}>
+      <TouchableOpacity style={styles.cardHeader} onPress={onOpen} activeOpacity={0.84}>
         <View style={styles.avatarWrap}>
           {item.studentAvatar ? (
             <Image source={{ uri: item.studentAvatar }} style={styles.avatar} />
@@ -368,7 +366,7 @@ function AttentionCard({
       </TouchableOpacity>
 
       {/* Content */}
-      <TouchableOpacity style={styles.cardBody} onPress={onOpen} activeOpacity={0.8}>
+      <TouchableOpacity style={styles.cardBody} onPress={onOpen} activeOpacity={0.84}>
         <Text style={styles.cardTitle}>{item.title}</Text>
         <Text style={styles.cardDetail} numberOfLines={3}>
           {item.detail}
@@ -622,7 +620,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   filterRail: {
-    gap: space.sm,
+    gap: 8,
     paddingBottom: 2,
   },
   filterChip: {

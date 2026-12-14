@@ -28,8 +28,6 @@ import { exportAssessmentToPdf } from "@/services/assessment-pdf-service";
 import { useResponsiveLayout } from "@/constants/responsive";
 import { useCurrentSession } from "@/hooks/use-current-session";
 import { useAppTheme } from "@/hooks/use-app-theme";
-import { SkeletonScreen } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/ui/empty-state";
 import { createThemedStyleSheet } from "@/services/theme-store";
 
 type FilterTab = "all" | "completed" | "draft";
@@ -330,7 +328,10 @@ export default function AssessmentsScreen() {
 
   if (loadingSession || (loading && !refreshing)) {
     return (
-      <SkeletonScreen variant="list" />
+      <View style={styles.centerState}>
+        <ActivityIndicator size="large" color={theme.brand.primary} />
+        <Text style={styles.centerText}>Carregando avaliações...</Text>
+      </View>
     );
   }
 
@@ -426,7 +427,7 @@ export default function AssessmentsScreen() {
               style={styles.primaryButton}
               onPress={handleCreate}
               disabled={creating}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
               {creating ? (
                 <ActivityIndicator color="#FFFFFF" size="small" />
@@ -446,7 +447,7 @@ export default function AssessmentsScreen() {
               ]}
               disabled={completedList.length < 2}
               onPress={() => router.push("/assessment-compare" as never)}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
               <Ionicons
                 name="git-compare-outline"
@@ -512,17 +513,25 @@ export default function AssessmentsScreen() {
         </View>
       }
       ListEmptyComponent={
-        <EmptyState
-          icon="clipboard-outline"
-          title={searchQuery ? "Nenhum resultado encontrado" : "Nenhuma avaliação cadastrada"}
-          text={
-            searchQuery
+        <View style={styles.emptyCard}>
+          <View style={styles.emptyIconCircle}>
+            <Ionicons name="clipboard-outline" size={32} color={theme.brand.primary} />
+          </View>
+          <Text style={styles.emptyTitle}>
+            {searchQuery ? "Nenhum resultado encontrado" : "Nenhuma avaliação cadastrada"}
+          </Text>
+          <Text style={styles.emptyText}>
+            {searchQuery
               ? `Nenhuma avaliação corresponde ao termo "${searchQuery}".`
-              : "Inicie uma avaliação física para registrar antropometria, fotos posturais e laudos comparativos."
-          }
-          action={searchQuery ? undefined : { label: "Criar primeira avaliação", icon: "add", onPress: handleCreate }}
-          style={styles.emptyCard}
-        />
+              : "Inicie uma avaliação física para registrar antropometria, fotos posturais e laudos comparativos."}
+          </Text>
+          {!searchQuery && (
+            <TouchableOpacity style={styles.emptyActionButton} onPress={handleCreate} activeOpacity={0.85}>
+              <Ionicons name="add" size={16} color="#FFFFFF" />
+              <Text style={styles.emptyActionButtonText}>Criar Primeira Avaliação</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       }
     />
   );

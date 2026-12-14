@@ -482,7 +482,7 @@ export default function ExercisePerformanceScreen() {
               <TouchableOpacity
                 style={[styles.kpiColumn, statusFilter === "evolving" && styles.kpiColumnActive]}
                 onPress={() => setStatusFilter((prev) => (prev === "evolving" ? "all" : "evolving"))}
-                activeOpacity={0.8}
+                activeOpacity={0.75}
               >
                 <View style={styles.kpiTitleRow}>
                   <View style={[styles.kpiDot, { backgroundColor: "#2ecc71" }]} />
@@ -496,7 +496,7 @@ export default function ExercisePerformanceScreen() {
               <TouchableOpacity
                 style={[styles.kpiColumn, statusFilter === "stable" && styles.kpiColumnActive]}
                 onPress={() => setStatusFilter((prev) => (prev === "stable" ? "all" : "stable"))}
-                activeOpacity={0.8}
+                activeOpacity={0.75}
               >
                 <View style={styles.kpiTitleRow}>
                   <View style={[styles.kpiDot, { backgroundColor: "#9a9a9a" }]} />
@@ -510,7 +510,7 @@ export default function ExercisePerformanceScreen() {
               <TouchableOpacity
                 style={[styles.kpiColumn, statusFilter === "declining" && styles.kpiColumnActive]}
                 onPress={() => setStatusFilter((prev) => (prev === "declining" ? "all" : "declining"))}
-                activeOpacity={0.8}
+                activeOpacity={0.75}
               >
                 <View style={styles.kpiTitleRow}>
                   <View style={[styles.kpiDot, { backgroundColor: "#ff4d4d" }]} />
@@ -544,7 +544,7 @@ export default function ExercisePerformanceScreen() {
             <TouchableOpacity
               style={[styles.exerciseCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
               onPress={() => handleOpenExerciseDetail(item)}
-              activeOpacity={0.8}
+              activeOpacity={0.75}
             >
               {/* LADO ESQUERDO: NOME E ÚLTIMA EXECUÇÃO */}
               <View style={styles.exerciseInfo}>

@@ -21,8 +21,6 @@ import {
 
 import { useResponsiveLayout } from "@/constants/responsive";
 import { PressableScale } from "@/components/ui/pressable-scale";
-import { SkeletonScreen } from "@/components/ui/skeleton";
-import { EmptyState, type EmptyStateAction } from "@/components/ui/empty-state";
 import { radius as dsRadius, space as dsSpace, type as dsType } from "@/constants/design";
 import { useCurrentSession } from "@/hooks/use-current-session";
 import { useAppTheme } from "@/hooks/use-app-theme";
@@ -492,7 +490,7 @@ export default function HomeScreen() {
                     layout.isCompact && styles.summaryConfigButtonCompact,
                   ]}
                   onPress={() => setSummaryEditorVisible(true)}
-                  activeOpacity={0.8}
+                  activeOpacity={0.75}
                 >
                   <Ionicons name="options-outline" size={layout.isCompact ? 16 : 14} color={isDark ? "#A1A1AA" : "#71717A"} />
                   {layout.isCompact ? null : (
@@ -673,7 +671,7 @@ export default function HomeScreen() {
                       key={st.id}
                       style={[styles.attentionItemCard, { backgroundColor: isDark ? "#1C1C20" : theme.cardSecondary, borderColor: isDark ? "#28282E" : theme.cardBorder }]}
                       onPress={() => navigateToRoute("/profile", st.id)}
-                      activeOpacity={0.8}
+                      activeOpacity={0.85}
                     >
                       <View style={styles.attentionItemRow}>
                         <UserAvatar uri={st.avatar} size={32} />
@@ -694,7 +692,7 @@ export default function HomeScreen() {
             <TouchableOpacity
               style={[styles.conconiHeroBanner, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
               onPress={() => router.push("/aerobic-protocols" as never)}
-              activeOpacity={0.8}
+              activeOpacity={0.82}
             >
               <View style={[styles.conconiHeroIconBox, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
                 <Ionicons name="pulse" size={20} color={brandColor} />
@@ -782,29 +780,13 @@ export default function HomeScreen() {
             onMenu={() => setSelectedStudent(item)}
           />
         )}
-        ListEmptyComponent={
-          dashboard.students.length === 0 ? (
-            <EmptyCard
-              icon="people-outline"
-              title="Nenhum aluno ainda"
-              detail="Envie seu link de cadastro para o primeiro aluno entrar no app."
-              action={{ label: "Convidar aluno", icon: "person-add-outline", onPress: () => router.push("/trainer-registration-link" as never) }}
-            />
-          ) : (
-            <EmptyCard
-              icon="search-outline"
-              title="Nenhum aluno encontrado"
-              detail="Revise a busca ou limpe os filtros aplicados."
-              action={{ label: "Limpar filtros", icon: "refresh-outline", onPress: clearFilters }}
-            />
-          )
-        }
+        ListEmptyComponent={<EmptyCard icon="search-outline" title="Nenhum aluno encontrado" detail="Revise a busca ou limpe os filtros aplicados." />}
         ListFooterComponent={
           filteredStudents.length > visibleStudents.length ? (
             <TouchableOpacity
               style={[styles.loadMoreButton, { borderColor: brandColor }]}
               onPress={() => setVisibleCount((value) => value + PAGE_SIZE)}
-              activeOpacity={0.8}
+              activeOpacity={0.84}
               hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
             >
               <Text style={[styles.loadMoreText, { color: brandColor }]}>Carregar mais alunos</Text>
@@ -913,7 +895,7 @@ export default function HomeScreen() {
           },
         ]}
         onPress={() => setAiModalVisible(true)}
-        activeOpacity={0.8}
+        activeOpacity={0.84}
         accessibilityLabel="Assistente IA"
       >
         <Ionicons name="sparkles" size={22} color={theme.brand.onPrimary} />
@@ -1070,7 +1052,7 @@ function TodayCard({
         compact && styles.todayCardCompact,
       ]}
       onPress={onPress}
-      activeOpacity={0.8}
+      activeOpacity={0.76}
       accessibilityLabel={`${indicator.label}: ${indicator.value}. ${getTodayActionLabel(indicator)}`}
     >
       <View style={styles.todayTopRow}>
@@ -1262,7 +1244,7 @@ function PendingCard({
   const { theme, isDark } = useAppTheme();
   return (
     <View style={[styles.pendingCard, { backgroundColor: isDark ? "#161618" : theme.cardSecondary, borderColor: isDark ? "#242428" : theme.cardBorder }, pending.viewed && styles.pendingCardViewed, last && styles.pendingCardLast]}>
-      <TouchableOpacity style={styles.pendingMain} onPress={onOpen} activeOpacity={0.8}>
+      <TouchableOpacity style={styles.pendingMain} onPress={onOpen} activeOpacity={0.84}>
         <View style={[styles.pendingAvatarWrap, { backgroundColor: isDark ? "#1E1E22" : "#E4E4E7", borderColor: isDark ? "#2C2C32" : "#D4D4D8" }]}>
           {pending.studentAvatar ? (
             <Image source={{ uri: pending.studentAvatar }} style={styles.pendingAvatar} />
@@ -1293,7 +1275,7 @@ function PendingCard({
           style={[styles.pendingActionButton, styles.pendingActionButtonPrimary, { backgroundColor: theme.primary, borderColor: theme.primary }]}
           onPress={onOpen}
           accessibilityLabel={pending.actionLabel}
-          activeOpacity={0.8}
+          activeOpacity={0.86}
         >
           <Ionicons name={getPendingActionIcon(pending)} size={13} color={theme.brand.onPrimary} />
           <Text style={[styles.pendingActionButtonTextPrimary, { color: theme.brand.onPrimary }]}>Abrir</Text>
@@ -1306,7 +1288,7 @@ function PendingCard({
           onPress={onView}
           disabled={saving}
           accessibilityLabel={pending.viewed ? "Visto" : "Marcar visto"}
-          activeOpacity={0.8}
+          activeOpacity={0.86}
         >
           <Ionicons name={pending.viewed ? "checkmark-done" : "eye-outline"} size={13} color={isDark ? "#A1A1AA" : "#71717A"} />
           <Text style={[styles.pendingActionButtonText, { color: isDark ? "#D4D4D8" : theme.text }]}>Visto</Text>
@@ -1319,7 +1301,7 @@ function PendingCard({
           onPress={onSnooze}
           disabled={saving}
           accessibilityLabel="Adiar"
-          activeOpacity={0.8}
+          activeOpacity={0.86}
         >
           <Ionicons name="time-outline" size={13} color={isDark ? "#A1A1AA" : "#71717A"} />
           <Text style={[styles.pendingActionButtonText, { color: isDark ? "#D4D4D8" : theme.text }]}>Adiar</Text>
@@ -1402,7 +1384,7 @@ function StudentCard({
   return (
     <View style={[styles.studentCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
       {/* Topo: Avatar, Nome, Status e Objetivo */}
-      <TouchableOpacity style={styles.studentTop} onPress={onOpen} activeOpacity={0.8}>
+      <TouchableOpacity style={styles.studentTop} onPress={onOpen} activeOpacity={0.78}>
         {student.avatar ? (
           <Image source={{ uri: student.avatar }} style={styles.studentAvatar} />
         ) : (
@@ -1545,7 +1527,7 @@ function StudentCard({
           ) : undefined}
 
           {/* Botão Abrir Perfil */}
-          <TouchableOpacity style={[styles.profileOpenButton, { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={onOpen} activeOpacity={0.8}>
+          <TouchableOpacity style={[styles.profileOpenButton, { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={onOpen} activeOpacity={0.82}>
             <Text style={[styles.profileOpenText, { color: theme.text }]}>Abrir perfil completo</Text>
             <Ionicons name="arrow-forward" size={15} color={brandColor} />
           </TouchableOpacity>
@@ -1586,26 +1568,14 @@ function MiniBadge({ label, danger }: { label: string; danger?: boolean }) {
   );
 }
 
-function EmptyCard({
-  icon,
-  title,
-  detail,
-  action,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  title: string;
-  detail: string;
-  action?: EmptyStateAction;
-}) {
+function EmptyCard({ icon, title, detail }: { icon: keyof typeof Ionicons.glyphMap; title: string; detail: string }) {
   const { theme } = useAppTheme();
   return (
-    <EmptyState
-      icon={icon}
-      title={title}
-      text={detail}
-      action={action}
-      style={[styles.emptyCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
-    />
+    <View style={[styles.emptyCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+      <Ionicons name={icon} size={26} color={theme.primary} />
+      <Text style={[styles.emptyTitle, { color: theme.text }]}>{title}</Text>
+      <Text style={[styles.emptyDetail, { color: theme.textSecondary }]}>{detail}</Text>
+    </View>
   );
 }
 
@@ -1757,7 +1727,7 @@ function TodayIndicatorEditor({
               const active = draft.includes(indicator.id);
               return (
                 <View key={indicator.id} style={[styles.indicatorEditRow, active && [styles.indicatorEditRowActive, { borderColor: theme.primary, backgroundColor: theme.brand?.primarySoft || "rgba(217, 0, 0, 0.12)" }]]}>
-                  <TouchableOpacity style={styles.indicatorEditMain} onPress={() => toggle(indicator.id)} activeOpacity={0.8}>
+                  <TouchableOpacity style={styles.indicatorEditMain} onPress={() => toggle(indicator.id)} activeOpacity={0.84}>
                     <Ionicons name={active ? "checkbox" : "square-outline"} size={21} color={theme.primary} />
                     <View style={styles.indicatorEditIcon}>
                       <Ionicons name={indicator.icon as keyof typeof Ionicons.glyphMap} size={17} color={theme.primary} />
@@ -2128,7 +2098,13 @@ function ActionRow({
 }
 
 function HomeLoading() {
-  return <SkeletonScreen />;
+  const { theme } = useAppTheme();
+  return (
+    <View style={styles.centerState}>
+      <ActivityIndicator color={theme.primary} />
+      <Text style={styles.centerText}>Carregando central do treinador...</Text>
+    </View>
+  );
 }
 
 function priorityStyle(priority: TrainerHomePending["priority"], brandColor?: string) {
@@ -2452,7 +2428,7 @@ const styles = StyleSheet.create({
   },
   summaryEmpty: {
     minHeight: 132,
-    borderRadius: dsRadius.lg,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: "#242428",
     backgroundColor: "#141416",
@@ -2612,7 +2588,7 @@ const styles = StyleSheet.create({
   },
   pendingUrgentStrip: {
     minHeight: 32,
-    borderRadius: dsRadius.md,
+    borderRadius: 10,
     backgroundColor: "rgba(217, 0, 0, 0.08)",
     borderWidth: 1,
     borderColor: "rgba(217, 0, 0, 0.2)",
@@ -2633,7 +2609,7 @@ const styles = StyleSheet.create({
   },
   pendingCard: {
     backgroundColor: "#161618",
-    borderRadius: dsRadius.lg,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: "#242428",
     padding: 12,
@@ -2796,7 +2772,7 @@ const styles = StyleSheet.create({
   },
   pendingEmptyState: {
     minHeight: 118,
-    borderRadius: dsRadius.lg,
+    borderRadius: 14,
     backgroundColor: "#141416",
     borderWidth: 1,
     borderColor: "#242428",
@@ -2821,7 +2797,7 @@ const styles = StyleSheet.create({
   },
   pendingMoreRow: {
     minHeight: 36,
-    borderRadius: dsRadius.md,
+    borderRadius: 10,
     backgroundColor: "#161618",
     borderWidth: 1,
     borderColor: "#242428",
@@ -2865,7 +2841,7 @@ const styles = StyleSheet.create({
     width: "48.5%",
     minHeight: 116,
     backgroundColor: "#1c1c1c",
-    borderRadius: dsRadius.lg,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: "#2a2a2a",
     padding: 13,
@@ -2873,7 +2849,7 @@ const styles = StyleSheet.create({
   shortcutIcon: {
     width: 34,
     height: 34,
-    borderRadius: dsRadius.md,
+    borderRadius: 10,
     backgroundColor: "rgba(217, 0, 0, 0.1)",
     alignItems: "center",
     justifyContent: "center",
@@ -2952,7 +2928,7 @@ const styles = StyleSheet.create({
   },
   studentCard: {
     backgroundColor: "#161616",
-    borderRadius: dsRadius.lg,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: "#282828",
     padding: 13,
@@ -3100,7 +3076,7 @@ const styles = StyleSheet.create({
   metricTile: {
     width: "48.5%",
     backgroundColor: "#1c1c1c",
-    borderRadius: dsRadius.md,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: "#2a2a2a",
     padding: 10,
@@ -3127,7 +3103,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     backgroundColor: "#1c1c1c",
-    borderRadius: dsRadius.md,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: "#2a2a2a",
     padding: 10,
@@ -3154,7 +3130,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
     backgroundColor: "#202020",
-    borderRadius: dsRadius.md,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: "#2e2e2e",
     paddingVertical: 10,
@@ -3203,10 +3179,25 @@ const styles = StyleSheet.create({
   },
   emptyCard: {
     backgroundColor: "#1c1c1c",
-    borderRadius: dsRadius.lg,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: "#2a2a2a",
-    marginBottom: dsSpace.md,
+    alignItems: "center",
+    padding: 18,
+    marginBottom: 12,
+  },
+  emptyTitle: {
+    color: "#fff",
+    fontSize: 15,
+    fontWeight: "900",
+    marginTop: 8,
+  },
+  emptyDetail: {
+    color: "#999",
+    fontSize: 12,
+    textAlign: "center",
+    lineHeight: 17,
+    marginTop: 4,
   },
   modalOverlay: {
     flex: 1,
@@ -3265,7 +3256,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   filterChip: {
-    borderRadius: dsRadius.md,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: "#333",
     backgroundColor: "#242424",
@@ -3336,7 +3327,7 @@ const styles = StyleSheet.create({
   indicatorEditIcon: {
     width: 34,
     height: 34,
-    borderRadius: dsRadius.md,
+    borderRadius: 10,
     backgroundColor: "rgba(217, 0, 0, 0.1)",
     alignItems: "center",
     justifyContent: "center",
@@ -3420,7 +3411,7 @@ const styles = StyleSheet.create({
   agendaIcon: {
     width: 34,
     height: 34,
-    borderRadius: dsRadius.md,
+    borderRadius: 10,
     backgroundColor: "rgba(217, 0, 0, 0.1)",
     alignItems: "center",
     justifyContent: "center",
@@ -3454,7 +3445,7 @@ const styles = StyleSheet.create({
   actionIcon: {
     width: 34,
     height: 34,
-    borderRadius: dsRadius.md,
+    borderRadius: 10,
     backgroundColor: "rgba(217, 0, 0, 0.1)",
     alignItems: "center",
     justifyContent: "center",
@@ -3648,7 +3639,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     minHeight: 92,
-    borderRadius: dsRadius.lg,
+    borderRadius: 14,
     borderWidth: 1,
     padding: 12,
     justifyContent: "space-between",
@@ -3662,7 +3653,7 @@ const styles = StyleSheet.create({
   primaryActionIcon: {
     width: 34,
     height: 34,
-    borderRadius: dsRadius.md,
+    borderRadius: 10,
     backgroundColor: "rgba(217, 0, 0, 0.12)",
     alignItems: "center",
     justifyContent: "center",

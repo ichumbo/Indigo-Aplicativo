@@ -24,8 +24,6 @@ import { useCurrentSession } from "@/hooks/use-current-session";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { UserAvatar } from "@/components/user-avatar";
-import { SkeletonList, SkeletonScreen } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/ui/empty-state";
 import { DEMO_STUDENT, getUnreadNotificationCount } from "@/services/feedback-store";
 import {
   listStudentProfilesForTrainer,
@@ -686,7 +684,12 @@ export default function TrainingScreen() {
   };
 
   if (loadingSession || (loading && !refreshing)) {
-    return <SkeletonScreen />;
+    return (
+      <View style={styles.centerState}>
+        <ActivityIndicator color={brandColor} />
+        <Text style={styles.centerText}>Carregando treinos...</Text>
+      </View>
+    );
   }
 
   // Se for PERSONAL TRAINER e ainda não escolheu um aluno: mostra o Hub de Treinos com Header Padrão
@@ -714,7 +717,7 @@ export default function TrainingScreen() {
           <TouchableOpacity
             style={[styles.headerActionButton, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
             onPress={() => router.back()}
-            activeOpacity={0.8}
+            activeOpacity={0.75}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityLabel="Voltar"
           >
@@ -774,7 +777,7 @@ export default function TrainingScreen() {
                   Vencidos, próximos e prontos para criar
                 </Text>
               </View>
-              <TouchableOpacity style={styles.summaryAction} onPress={() => {}} activeOpacity={0.8}>
+              <TouchableOpacity style={styles.summaryAction} onPress={() => {}} activeOpacity={0.85}>
                 <Ionicons name="locate-outline" size={16} color="#FFFFFF" />
                 <Text style={styles.summaryActionText} numberOfLines={1}>Hoje</Text>
               </TouchableOpacity>
@@ -827,15 +830,24 @@ export default function TrainingScreen() {
 
           {/* 4. LISTA DE ALUNOS */}
           {loading ? (
-            <SkeletonList rows={5} />
+            <View style={styles.centerState}>
+              <ActivityIndicator color={brandColor} />
+              <Text style={styles.centerText}>Carregando alunos...</Text>
+            </View>
           ) : trainerStudents.length === 0 ? (
-            <View>
-              <EmptyState
-                icon="people-outline"
-                title="Nenhum aluno cadastrado"
-                text="Cadastre seu primeiro aluno para começar a prescrever e organizar treinos."
-                action={{ label: "Convidar aluno", icon: "person-add-outline", onPress: () => router.push("/trainer-registration-link" as never) }}
-              />
+            <View style={styles.centerState}>
+              <Ionicons name="people-outline" size={42} color="#444" />
+              <Text style={styles.centerTitle}>Nenhum Aluno Cadastrado</Text>
+              <Text style={styles.centerText}>
+                Cadastre seu primeiro aluno para começar a prescrever e organizar treinos.
+              </Text>
+              <TouchableOpacity
+                style={[styles.primaryButton, { backgroundColor: brandColor }]}
+                onPress={() => router.push("/(tabs)/profile")}
+                activeOpacity={0.85}
+              >
+                <Text style={[styles.primaryButtonText, { color: theme.brand?.onPrimary || "#fff" }]}>Cadastrar Novo Aluno</Text>
+              </TouchableOpacity>
             </View>
           ) : (
             <View style={{ gap: 8 }}>
@@ -844,7 +856,7 @@ export default function TrainingScreen() {
                   key={s.id}
                   style={styles.studentPickerRow}
                   onPress={() => setActiveStudentId(s.id)}
-                  activeOpacity={0.8}
+                  activeOpacity={0.76}
                 >
                   <View style={styles.avatarWrapper}>
                     <Image
@@ -882,7 +894,12 @@ export default function TrainingScreen() {
     const currentStudentAvatar = currentStudent?.registration?.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200";
 
     if (loading && !dashboard) {
-      return <SkeletonScreen />;
+      return (
+        <View style={styles.centerState}>
+          <ActivityIndicator color={brandColor} />
+          <Text style={styles.centerText}>Carregando treino de {currentStudentName}...</Text>
+        </View>
+      );
     }
 
     if (trainerEditorOpen) {
@@ -1091,7 +1108,7 @@ export default function TrainingScreen() {
                 <TouchableOpacity
                   style={styles.emptySecondaryButton}
                   onPress={() => router.push("/(tabs)/profile")}
-                  activeOpacity={0.8}
+                  activeOpacity={0.7}
                 >
                   <Text style={styles.emptySecondaryButtonText}>
                     Ver Todos os Alunos
@@ -1331,7 +1348,7 @@ export default function TrainingScreen() {
               <TouchableOpacity
                 key={session.id}
                 style={[styles.sessionChip, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }, active && styles.sessionChipActive]}
-                activeOpacity={0.8}
+                activeOpacity={0.75}
                 onPress={() => setSelectedSessionId(session.id)}
               >
                 <Text style={[styles.sessionChipText, { color: active ? "#ffffff" : theme.textSecondary }, active && styles.sessionChipTextActive]}>
@@ -1780,7 +1797,7 @@ function TrainerSessionsListScreen({
           <TouchableOpacity
             style={[styles.headerActionButton, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
             onPress={onBackToStudents}
-            activeOpacity={0.8}
+            activeOpacity={0.75}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityLabel="Voltar"
           >
@@ -1844,7 +1861,7 @@ function TrainerSessionsListScreen({
                 Prescrições oficiais de {currentStudentName}
               </Text>
             </View>
-            <TouchableOpacity style={styles.summaryAction} onPress={onCreateNew} activeOpacity={0.8}>
+            <TouchableOpacity style={styles.summaryAction} onPress={onCreateNew} activeOpacity={0.85}>
               <Ionicons name="add" size={16} color="#FFFFFF" />
               <Text style={styles.summaryActionText} numberOfLines={1}>Novo</Text>
             </TouchableOpacity>
@@ -1897,14 +1914,17 @@ function TrainerSessionsListScreen({
 
         {/* 4. CONTEÚDO */}
         {loading && !pageData ? (
-          <SkeletonList rows={4} />
+          <View style={styles.centerState}>
+            <ActivityIndicator color={brandColor} />
+            <Text style={styles.centerText}>Carregando treinos...</Text>
+          </View>
         ) : !pageData || pageData.items.length === 0 ? (
           <View style={{ alignItems: "center", paddingTop: 20 }}>
             <View style={styles.emptyCard}>
               <Ionicons name="barbell-outline" size={42} color={brandColor} />
               <Text style={styles.centerTitle}>Nenhum treino cadastrado</Text>
               <Text style={styles.centerText}>Crie o primeiro treino para {currentStudentName}.</Text>
-              <TouchableOpacity style={[styles.primaryButton, { backgroundColor: brandColor }]} onPress={onCreateNew} activeOpacity={0.8}>
+              <TouchableOpacity style={[styles.primaryButton, { backgroundColor: brandColor }]} onPress={onCreateNew} activeOpacity={0.85}>
                 <Text style={[styles.primaryButtonText, { color: theme.brand?.onPrimary || "#fff" }]}>Criar Treino</Text>
               </TouchableOpacity>
             </View>
@@ -1923,7 +1943,7 @@ function TrainerSessionsListScreen({
                   key={item.id}
                   style={styles.workoutCard}
                   onPress={() => onOpenSession(item.id)}
-                  activeOpacity={0.8}
+                  activeOpacity={0.85}
                 >
                   {/* Top: Header Info with Thumbnail, Title, Status & Chevron */}
                   <View style={styles.workoutCardTop}>
@@ -1996,7 +2016,7 @@ function TrainerSessionsListScreen({
                     <TouchableOpacity
                       style={styles.workoutActionBtn}
                       onPress={() => onOpenSession(item.id)}
-                      activeOpacity={0.8}
+                      activeOpacity={0.75}
                       hitSlop={4}
                     >
                       <Ionicons name="create-outline" size={13} color="#FFFFFF" />
@@ -2006,7 +2026,7 @@ function TrainerSessionsListScreen({
                     <TouchableOpacity
                       style={styles.workoutActionBtn}
                       onPress={() => onDuplicateSession(item.id)}
-                      activeOpacity={0.8}
+                      activeOpacity={0.75}
                       hitSlop={4}
                     >
                       <Ionicons name="copy-outline" size={13} color="#CCCCCC" />
@@ -2016,7 +2036,7 @@ function TrainerSessionsListScreen({
                     <TouchableOpacity
                       style={[styles.workoutActionBtn, styles.workoutActionDeleteBtn]}
                       onPress={() => onDeleteSession(item.id, version.name)}
-                      activeOpacity={0.8}
+                      activeOpacity={0.75}
                       hitSlop={4}
                     >
                       <Ionicons name="trash-outline" size={13} color="#FF5A5A" />
