@@ -77,6 +77,7 @@ const {
   resetAuthStoreForTests,
   signInWithCredentials,
   signOut,
+  subscribeSessionStorage,
 } = require(compiledPath);
 
 test("login unico direciona treinador e aluno para areas proprias", async () => {
@@ -148,4 +149,15 @@ test("treinador precisa de vinculo utilizavel para acessar aluno", async () => {
     permission: "student_profile.view",
     targetStudentId: "student-other",
   }, relationships).allowed, false);
+});
+
+test("trocar de conta avisa a sessao em memoria com o papel novo", async () => {
+  await resetAuthStoreForTests();
+  const seen = [];
+  const stop = subscribeSessionStorage((session) => seen.push(session ? session.user.role : null));
+  await signInWithCredentials("treinador@dragoncorp.app", "123456");
+  await signOut();
+  await signInWithCredentials("aluno@dragoncorp.app", "123456");
+  stop();
+  assert.deepEqual(seen.filter((r, i) => i === 0 || r !== seen[i - 1]).slice(-3), ["TRAINER", null, "STUDENT"]);
 });

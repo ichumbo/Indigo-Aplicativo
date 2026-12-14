@@ -219,6 +219,26 @@ export type AuthorizationInput = {
 };
 
 const SESSION_STORAGE_KEY = "@dragoncorp/auth-session/v1";
+
+// avisa quem guarda a sessão em memória (useCurrentSession) que ela mudou: sem isso,
+// trocar de conta sem fechar o app mantinha o papel antigo e mandava para a home errada
+type SessionListener = (session: UserSession | null) => void;
+const sessionListeners = new Set<SessionListener>();
+export function subscribeSessionStorage(listener: SessionListener) {
+  sessionListeners.add(listener);
+  return () => {
+    sessionListeners.delete(listener);
+  };
+}
+function emitSession(session: UserSession | null) {
+  sessionListeners.forEach((listener) => {
+    try {
+      listener(session);
+    } catch {
+      // ignora ouvinte desmontado
+    }
+  });
+}
 const AUTH_STORAGE_KEY = "@dragoncorp/auth-store/v1";
 const PROTECTED_SESSION_CACHE_KEY = "@dragoncorp/protected-session-cache/v1";
 const PASSWORD_RESET_STORAGE_KEY = "@dragoncorp/password_resets_v1";
@@ -937,6 +957,7 @@ export async function signInWithCredentials(identifier: string, password: string
   const safeUser = sanitizeUser(account);
   const session = createSession(safeUser);
   await AsyncStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+  emitSession(session);
 
   await writeAuthState({
     ...state,
@@ -1153,6 +1174,7 @@ export async function createPersonalTrainer(input: CreatePersonalTrainerInput): 
   const safeUser = sanitizeUser(newAccount);
   const session = createSession(safeUser);
   await AsyncStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+  emitSession(session);
 
   await writeAuthState({
     ...state,
@@ -1561,6 +1583,7 @@ export async function deletePersonalTrainer(
       const session = JSON.parse(current) as UserSession;
       if (session.user.id === trainerId) {
         await AsyncStorage.multiRemove([SESSION_STORAGE_KEY, PROTECTED_SESSION_CACHE_KEY]);
+  emitSession(null);
   await resetRevenueCatIdentity().catch(() => undefined);
       }
     } catch {
@@ -1614,6 +1637,7 @@ export async function deleteUserAccount(
   });
 
   await AsyncStorage.multiRemove([SESSION_STORAGE_KEY, PROTECTED_SESSION_CACHE_KEY]);
+  emitSession(null);
   await resetRevenueCatIdentity().catch(() => undefined);
 
   return {
@@ -1657,6 +1681,7 @@ export async function signOut(reason = "Logout solicitado pelo usuario.") {
   }
 
   await AsyncStorage.multiRemove([SESSION_STORAGE_KEY, PROTECTED_SESSION_CACHE_KEY]);
+  emitSession(null);
   await resetRevenueCatIdentity().catch(() => undefined);
   await appendAudit("logout", reason, actorId);
 }
@@ -1706,6 +1731,7 @@ export async function updateUserProfile(
       if (session.user?.id === userId) {
         session.user = { ...session.user, ...updates };
         await AsyncStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+  emitSession(session);
       }
     } catch {
       // sessão local corrompida: ignora a sincronização de cache, o perfil já foi salvo.
@@ -1972,6 +1998,7 @@ export async function verifyPhoneCodeAndSignIn(
   const safeUser = sanitizeUser(user);
   const session = createSession(safeUser);
   await AsyncStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+  emitSession(session);
 
   await appendAudit("phone_login", `Login via telefone realizado com sucesso: ${digits}.`, user.id);
   return session;
@@ -2008,6 +2035,7 @@ export async function signInWithGoogle(
       if (user && user.status === "ACTIVE") {
         const session = createSession(user);
         await AsyncStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+  emitSession(session);
         await appendAudit("google_login", `Login com Google realizado: ${emailLower}.`, user.id);
         return { session };
       }
@@ -2078,6 +2106,7 @@ export async function signInWithGoogle(
   const safeUser = sanitizeUser(newAccount);
   const session = createSession(safeUser);
   await AsyncStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+  emitSession(session);
   return { session };
 }
 
@@ -2111,6 +2140,7 @@ export async function signInWithApple(
       if (user && user.status === "ACTIVE") {
         const session = createSession(user);
         await AsyncStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+  emitSession(session);
         await appendAudit("apple_login", `Login com Apple realizado: ${appleSub}.`, user.id);
         return { session };
       }
@@ -2186,6 +2216,7 @@ export async function signInWithApple(
   const safeUser = sanitizeUser(newAccount);
   const session = createSession(safeUser);
   await AsyncStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+  emitSession(session);
   return { session };
 }
 
@@ -2227,6 +2258,7 @@ export async function linkOAuthAccount(
   await appendAudit("identity_linked", `Provedor ${provider} vinculado à conta.`, userId);
   const session = createSession(user);
   await AsyncStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+  emitSession(session);
   return session;
 }
 
@@ -2620,6 +2652,7 @@ export async function registerStudentAccount(input: RegisterStudentInput): Promi
   const safeUser = sanitizeUser(newAccount);
   const session = createSession(safeUser);
   await AsyncStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+  emitSession(session);
 
   await writeAuthState(state);
   await appendAudit("student_registered", `Aluno ${newAccount.name} cadastrado com sucesso.`, studentId);
@@ -2952,6 +2985,7 @@ export async function resetPasswordWithToken(
 
   // Invalida sessões antigas
   await AsyncStorage.multiRemove([SESSION_STORAGE_KEY, PROTECTED_SESSION_CACHE_KEY]);
+  emitSession(null);
   await resetRevenueCatIdentity().catch(() => undefined);
 
   return {
@@ -3058,6 +3092,7 @@ export async function verifyEmailWithToken(token: string): Promise<{
         session.user.isEmailVerified = true;
         session.user.emailVerifiedAt = user.emailVerifiedAt;
         await AsyncStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+  emitSession(session);
       }
     } catch {
       // Continue
@@ -3092,6 +3127,7 @@ export function getTrainerStudentFileSections() {
 export async function resetAuthStoreForTests() {
   await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(defaultState));
   await AsyncStorage.removeItem(SESSION_STORAGE_KEY);
+  emitSession(null);
   await AsyncStorage.removeItem(STORAGE_KEY_OTP_CODES);
   await AsyncStorage.removeItem(STORAGE_KEY_IDENTITIES);
   await AsyncStorage.removeItem(PASSWORD_RESET_STORAGE_KEY);
