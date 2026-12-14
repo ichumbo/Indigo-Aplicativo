@@ -61,7 +61,7 @@ const WATER_GOAL_ML = 2000;
 
 export default function StudentHomeScreen() {
   const { session, loadingSession } = useCurrentSession();
-  const { logoSource, primaryColor, businessName } = useTrainerBranding();
+  const { logoSource, primaryColor } = useTrainerBranding();
   const { theme, isDark } = useAppTheme();
   const layout = useResponsiveLayout();
   const [dashboard, setDashboard] = useState<StudentHomeDashboard | null>(null);
@@ -375,11 +375,7 @@ export default function StudentHomeScreen() {
               <Text style={[styles.welcome, { color: theme.text }]}>Bem-vindo,</Text>
               <Text style={[styles.name, { color: primaryColor }]}>{firstName}!</Text>
             </View>
-            {businessName ? (
-              <Text style={[styles.consultancySubtitle, { color: primaryColor }]}>
-                {businessName}
-              </Text>
-            ) : null}
+
             <View style={styles.quickLinks}>
               <TouchableOpacity
                 style={[styles.quickLink, { borderColor: theme.cardBorder, backgroundColor: theme.cardSecondary }]}
@@ -502,20 +498,74 @@ export default function StudentHomeScreen() {
 
         </HomeReveal>
 
-        {/* 3b. RESUMO DA SEMANA (domingo, segunda até 12h ou se treinou na semana anterior) */}
         <HomeReveal index={4}>
-          <WeeklySummaryCard
-            trainedKeys={trainedKeys}
-            trainingsGoal={progressGoal}
-            waterGoalMl={WATER_GOAL_ML}
-            trainerNote={/^plano migrado/i.test(dashboard.training.plan?.notes ?? "") ? undefined : dashboard.training.plan?.notes}
-            color={primaryColor || theme.primary}
-            onOpenActivity={() => router.push("/student-activity" as never)}
-          />
+        <WaterCard
+          aguaBebida={aguaBebida}
+          metaAgua={WATER_GOAL_ML}
+          setAguaBebida={setAguaBebida}
+          onPress={() => router.push("/hydration" as never)}
+        />
+        </HomeReveal>
+
+        <HomeReveal index={5}>
+        <View style={[styles.trackingSection, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          <View style={styles.trackingHeader}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.trackingTitle, { color: theme.text }]}>Minhas evoluções</Text>
+              <Text style={[styles.trackingSubtitle, { color: theme.textSecondary }]}>
+                {weeklyDone} de {weeklyGoal || "-"} treinos · {dashboard.profile.frequency.periodLabel}
+              </Text>
+            </View>
+            <Text style={[styles.trackingPercentText, { color: theme.text }]}>
+              {weeklyPercent}
+              <Text style={[styles.trackingPercentUnit, { color: theme.textSecondary }]}>%</Text>
+            </Text>
+          </View>
+
+          <View style={[styles.trackingProgressTrack, { backgroundColor: theme.cardBorder }]}>
+            <View style={[styles.trackingProgressFill, { width: `${weeklyPercent}%`, backgroundColor: primaryColor || theme.primary }]} />
+          </View>
+
+          <View style={styles.trackingGrid}>
+            <TrackingCard
+              icon="trending-up"
+              title="Cargas"
+              detail="Recordes e progressão"
+              value="Ver gráficos"
+              color={primaryColor || theme.primary}
+              onPress={() => router.push("/exercise-performance" as never)}
+            />
+            <TrackingCard
+              icon="body"
+              title="Corpo"
+              detail="Peso, fotos e medidas"
+              value="Registrar"
+              color={primaryColor || theme.primary}
+              onPress={() => router.push("/weight-progress" as never)}
+            />
+            <TrackingCard
+              icon="chatbubble-ellipses"
+              title="Feedbacks"
+              detail={dashboard.recentTrainerResponse ? "Seu personal respondeu" : "Conte como foi o treino"}
+              value={dashboard.pendingFeedbackCount > 0 ? `${dashboard.pendingFeedbackCount} pendente` : "Relatar"}
+              highlight={dashboard.pendingFeedbackCount > 0 || Boolean(dashboard.recentTrainerResponse)}
+              color={primaryColor || theme.primary}
+              onPress={() => router.push("/student-feedbacks" as never)}
+            />
+            <TrackingCard
+              icon="clipboard"
+              title="Avaliações"
+              detail={dashboard.nextAssessmentDays === null ? "Histórico do personal" : `Próxima em ${dashboard.nextAssessmentDays} dias`}
+              value={dashboard.nextAssessment ? "Ver avaliação" : "Ver histórico"}
+              color={primaryColor || theme.primary}
+              onPress={() => router.push("/student-assessments" as never)}
+            />
+          </View>
+        </View>
         </HomeReveal>
 
         {/* 4. EVOLUÇÃO RECENTE */}
-        <HomeReveal index={4}>
+        <HomeReveal index={6}>
         <TouchableOpacity
           style={styles.progressContainer}
           onPress={() => router.push("/weight-progress" as never)}
@@ -541,6 +591,7 @@ export default function StudentHomeScreen() {
 
         </HomeReveal>
 
+        <HomeReveal index={7}>
         {/* CARD DO PROTOCOLO AERÓBIO ATRIBUÍDO */}
         {loadingProtocol ? (
           <View style={[styles.protocolSkeletonCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
@@ -609,81 +660,20 @@ export default function StudentHomeScreen() {
               <Ionicons name="chevron-forward" size={14} color={primaryColor || theme.primary} />
             </View>
           </TouchableOpacity>
-        ) : (
-          <View style={[styles.protocolCardEmpty, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-            <View style={[styles.protocolIconContainerEmpty, { backgroundColor: theme.cardSecondary }]}>
-              <Ionicons name="speedometer-outline" size={20} color={theme.textMuted} />
-            </View>
-            <View style={styles.protocolInfo}>
-              <Text style={[styles.protocolTitle, { color: theme.text }]}>Protocolo aeróbio</Text>
-              <Text style={[styles.protocolEmptyText, { color: theme.textSecondary }]}>
-                Nenhum protocolo aeróbio foi atribuído no momento.
-              </Text>
-            </View>
-          </View>
-        )}
+        ) : null}
+        </HomeReveal>
 
-        <WaterCard
-          aguaBebida={aguaBebida}
-          metaAgua={WATER_GOAL_ML}
-          setAguaBebida={setAguaBebida}
-          onPress={() => router.push("/hydration" as never)}
-        />
-
-        <View style={[styles.trackingSection, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <View style={styles.trackingHeader}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.trackingTitle, { color: theme.text }]}>Minhas evoluções</Text>
-              <Text style={[styles.trackingSubtitle, { color: theme.textSecondary }]}>
-                {weeklyDone} de {weeklyGoal || "-"} treinos · {dashboard.profile.frequency.periodLabel}
-              </Text>
-            </View>
-            <Text style={[styles.trackingPercentText, { color: theme.text }]}>
-              {weeklyPercent}
-              <Text style={[styles.trackingPercentUnit, { color: theme.textSecondary }]}>%</Text>
-            </Text>
-          </View>
-
-          <View style={[styles.trackingProgressTrack, { backgroundColor: theme.cardBorder }]}>
-            <View style={[styles.trackingProgressFill, { width: `${weeklyPercent}%`, backgroundColor: primaryColor || theme.primary }]} />
-          </View>
-
-          <View style={styles.trackingGrid}>
-            <TrackingCard
-              icon="trending-up"
-              title="Cargas"
-              detail="Recordes e progressão"
-              value="Ver gráficos"
-              color={primaryColor || theme.primary}
-              onPress={() => router.push("/exercise-performance" as never)}
-            />
-            <TrackingCard
-              icon="body"
-              title="Corpo"
-              detail="Peso, fotos e medidas"
-              value="Registrar"
-              color={primaryColor || theme.primary}
-              onPress={() => router.push("/weight-progress" as never)}
-            />
-            <TrackingCard
-              icon="chatbubble-ellipses"
-              title="Feedbacks"
-              detail={dashboard.recentTrainerResponse ? "Seu personal respondeu" : "Conte como foi o treino"}
-              value={dashboard.pendingFeedbackCount > 0 ? `${dashboard.pendingFeedbackCount} pendente` : "Relatar"}
-              highlight={dashboard.pendingFeedbackCount > 0 || Boolean(dashboard.recentTrainerResponse)}
-              color={primaryColor || theme.primary}
-              onPress={() => router.push("/student-feedbacks" as never)}
-            />
-            <TrackingCard
-              icon="clipboard"
-              title="Avaliações"
-              detail={dashboard.nextAssessmentDays === null ? "Histórico do personal" : `Próxima em ${dashboard.nextAssessmentDays} dias`}
-              value={dashboard.nextAssessment ? "Ver avaliação" : "Ver histórico"}
-              color={primaryColor || theme.primary}
-              onPress={() => router.push("/student-assessments" as never)}
-            />
-          </View>
-        </View>
+        {/* 3b. RESUMO DA SEMANA (só domingo e segunda) */}
+        <HomeReveal index={8}>
+          <WeeklySummaryCard
+            trainedKeys={trainedKeys}
+            trainingsGoal={progressGoal}
+            waterGoalMl={WATER_GOAL_ML}
+            trainerNote={/^plano migrado/i.test(dashboard.training.plan?.notes ?? "") ? undefined : dashboard.training.plan?.notes}
+            color={primaryColor || theme.primary}
+            onOpenActivity={() => router.push("/student-activity" as never)}
+          />
+        </HomeReveal>
       </ScrollView>
 
       <AppMiniMenu

@@ -34,8 +34,29 @@ async function save(studentId: string, photos: WorkoutPhoto[]) {
   await AsyncStorage.setItem(workoutPhotosKey(studentId), JSON.stringify(photos));
 }
 
-/** Copia a imagem para o diretório do app. No web (ou em falha) mantém a uri original. */
+/** blob:/http(s): -> data URL, que sobrevive a recarregar a página (web). */
+async function toDataUrl(uri: string): Promise<string | null> {
+  try {
+    if (typeof FileReader === "undefined" || typeof fetch === "undefined") return null;
+    const blob = await (await fetch(uri)).blob();
+    return await new Promise<string | null>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(typeof reader.result === "string" ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Persiste a imagem: data: fica como está; blob:/http (web) vira data URL;
+ * file:// (nativo) é copiado para o diretório do app. Em falha mantém a uri original.
+ */
 async function persistImage(sourceUri: string, id: string): Promise<string> {
+  if (sourceUri.startsWith("data:")) return sourceUri;
+  if (/^(blob:|https?:)/.test(sourceUri)) return (await toDataUrl(sourceUri)) ?? sourceUri;
   try {
     const dir = new Directory(Paths.document, PHOTO_DIR);
     if (!dir.exists) dir.create({ intermediates: true });

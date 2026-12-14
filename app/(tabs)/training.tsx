@@ -116,6 +116,7 @@ export default function TrainingScreen() {
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split("T")[0]);
   const [currentMonth, setCurrentMonth] = useState(new Date().toISOString().slice(0, 7));
   const [showCalendar, setShowCalendar] = useState(false);
+  const [coachExpanded, setCoachExpanded] = useState(false);
   const [completedExercises, setCompletedExercises] = useState<Record<string, boolean>>({});
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -1356,53 +1357,6 @@ export default function TrainingScreen() {
           })}
         </ScrollView>
 
-        {selectedDate !== localDateKey(new Date()) ? (
-          (() => {
-            const done = executionsByDate[selectedDate]?.[0];
-            return (
-              <View style={[styles.dayRecap, { backgroundColor: theme.card, borderColor: done ? brandColor : theme.cardBorder }]}>
-                <View style={[styles.dayRecapIcon, { backgroundColor: done ? `${brandColor}1F` : theme.cardSecondary }]}>
-                  <Ionicons name={done ? "checkmark-done" : "calendar-clear-outline"} size={18} color={done ? brandColor : theme.textSecondary} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.dayRecapTitle, { color: theme.text }]} numberOfLines={1}>
-                    {done ? done.snapshot?.name || "Treino realizado" : "Nenhum treino registrado"}
-                  </Text>
-                  <Text style={[styles.dayRecapText, { color: theme.textSecondary }]} numberOfLines={1}>
-                    {done ? "Treino feito" : plannedSessionIdsForDate(selectedDate).length ? "Treino planejado" : "Dia livre"}
-                  </Text>
-                </View>
-                <TouchableOpacity onPress={() => selectDate(localDateKey(new Date()))} hitSlop={8} accessibilityLabel="Voltar para hoje">
-                  <Text style={[styles.dayRecapToday, { color: brandColor }]}>Hoje</Text>
-                </TouchableOpacity>
-              </View>
-            );
-          })()
-        ) : null}
-
-        <View style={[styles.progressCard, { backgroundColor: brandColor }]}>
-          <View style={styles.progressTop}>
-            <Text style={styles.progressEyebrow}>PROGRESSO DO TREINO</Text>
-            <Text style={styles.progressPercent}>
-              {progressPercent}
-              <Text style={styles.progressPercentUnit}>%</Text>
-            </Text>
-          </View>
-          <Text style={styles.progressTitle} numberOfLines={1}>
-            {selectedVersion?.name || selectedVersion?.identifier || "Treino do dia"}
-          </Text>
-          <View style={styles.progressBarContainer}>
-            <View style={[styles.progressBarFill, { width: `${progressPercent}%` }]} />
-          </View>
-          <Text style={styles.progressSubtitle}>
-            {exercises.length === 0
-              ? "Nenhum exercício cadastrado"
-              : completedCount === exercises.length
-              ? `${completedCount} de ${exercises.length} exercícios · treino completo`
-              : `${completedCount} de ${exercises.length} exercícios concluídos`}
-          </Text>
-        </View>
-
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -1438,6 +1392,30 @@ export default function TrainingScreen() {
             );
           })}
         </ScrollView>
+
+        {selectedDate !== localDateKey(new Date()) ? (
+          (() => {
+            const done = executionsByDate[selectedDate]?.[0];
+            return (
+              <View style={[styles.dayRecap, { backgroundColor: theme.card, borderColor: done ? brandColor : theme.cardBorder }]}>
+                <View style={[styles.dayRecapIcon, { backgroundColor: done ? `${brandColor}1F` : theme.cardSecondary }]}>
+                  <Ionicons name={done ? "checkmark-done" : "calendar-clear-outline"} size={18} color={done ? brandColor : theme.textSecondary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.dayRecapTitle, { color: theme.text }]} numberOfLines={1}>
+                    {done ? done.snapshot?.name || "Treino realizado" : "Nenhum treino registrado"}
+                  </Text>
+                  <Text style={[styles.dayRecapText, { color: theme.textSecondary }]} numberOfLines={1}>
+                    {done ? "Treino feito" : plannedSessionIdsForDate(selectedDate).length ? "Treino planejado" : "Dia livre"}
+                  </Text>
+                </View>
+                <TouchableOpacity onPress={() => selectDate(localDateKey(new Date()))} hitSlop={8} accessibilityLabel="Voltar para hoje">
+                  <Text style={[styles.dayRecapToday, { color: brandColor }]}>Hoje</Text>
+                </TouchableOpacity>
+              </View>
+            );
+          })()
+        ) : null}
 
         <View style={[styles.wkCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={styles.wkTop}>
@@ -1482,6 +1460,16 @@ export default function TrainingScreen() {
               </View>
             ))}
           </View>
+          <View style={[styles.wkProgressTrack, { backgroundColor: theme.cardSecondary }]}>
+            <View style={[styles.wkProgressFill, { width: `${progressPercent}%`, backgroundColor: brandColor }]} />
+          </View>
+          <Text style={[styles.wkProgressText, { color: theme.textSecondary }]}>
+            {exercises.length === 0
+              ? "Nenhum exercício cadastrado"
+              : completedCount === exercises.length
+              ? `${completedCount} de ${exercises.length} exercícios · treino completo`
+              : `${completedCount} de ${exercises.length} exercícios concluídos`}
+          </Text>
 
           <TouchableOpacity
             style={[styles.wkButton, { backgroundColor: brandColor }, !access.canStart && styles.sessionButtonDisabled]}
@@ -1494,51 +1482,6 @@ export default function TrainingScreen() {
           </TouchableOpacity>
 
           {!access.canStart && <Text style={[styles.unavailableText, { color: theme.textMuted }]}>{access.reason}</Text>}
-        </View>
-
-        <View style={[styles.coachBox, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <View style={styles.coachHead}>
-            <View style={[styles.coachIcon, { backgroundColor: `${brandColor}1F` }]}>
-              <Ionicons name="chatbox-ellipses" size={18} color={brandColor} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.coachTitle, { color: theme.text }]}>Orientações do personal</Text>
-              {selectedVersion.objective ? (
-                <Text style={[styles.coachSubtitle, { color: theme.textSecondary }]} numberOfLines={2}>
-                  {selectedVersion.objective}
-                </Text>
-              ) : null}
-            </View>
-          </View>
-
-          <Text style={[styles.coachText, { color: theme.text }]}>
-            {selectedVersion.instructions ?? dashboard.plan.notes ?? "Execute a sessão mantendo controle técnico."}
-          </Text>
-
-          <View
-            style={[
-              styles.coachValidity,
-              {
-                backgroundColor:
-                  daysToExpiration !== null && daysToExpiration <= 15 ? `${brandColor}1F` : theme.cardSecondary,
-              },
-            ]}
-          >
-            <Ionicons
-              name={daysToExpiration !== null && daysToExpiration <= 15 ? "alert-circle-outline" : "calendar-outline"}
-              size={15}
-              color={daysToExpiration !== null && daysToExpiration <= 15 ? brandColor : theme.textSecondary}
-            />
-            <Text
-              style={[
-                styles.coachValidityText,
-                { color: daysToExpiration !== null && daysToExpiration <= 15 ? brandColor : theme.textSecondary },
-              ]}
-            >
-              Válido até {formatTrainingDate(selectedVersion.validUntil)}
-              {daysToExpiration !== null && daysToExpiration <= 15 ? ` · vence em ${Math.max(daysToExpiration, 0)} dia(s)` : ""}
-            </Text>
-          </View>
         </View>
 
         {sessionAlerts.map((alert) => (
@@ -1681,6 +1624,59 @@ export default function TrainingScreen() {
             </View>
           );
         })()}
+
+        <View style={[styles.coachBox, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          <TouchableOpacity
+            style={styles.coachHead}
+            onPress={() => setCoachExpanded((value) => !value)}
+            activeOpacity={0.75}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: coachExpanded }}
+            accessibilityLabel="Orientações do personal"
+          >
+            <View style={[styles.coachIcon, { backgroundColor: `${brandColor}1F` }]}>
+              <Ionicons name="chatbox-ellipses" size={18} color={brandColor} />
+            </View>
+            <Text style={[styles.coachTitle, { color: theme.text, flex: 1 }]}>Orientações do personal</Text>
+            <Ionicons name={coachExpanded ? "chevron-up" : "chevron-down"} size={18} color={theme.textSecondary} />
+          </TouchableOpacity>
+
+          {coachExpanded ? (
+            <>
+              {selectedVersion.objective ? (
+                <Text style={[styles.coachSubtitle, { color: theme.textSecondary }]}>{selectedVersion.objective}</Text>
+              ) : null}
+          <Text style={[styles.coachText, { color: theme.text }]}>
+            {selectedVersion.instructions ?? dashboard.plan.notes ?? "Execute a sessão mantendo controle técnico."}
+          </Text>
+
+          <View
+            style={[
+              styles.coachValidity,
+              {
+                backgroundColor:
+                  daysToExpiration !== null && daysToExpiration <= 15 ? `${brandColor}1F` : theme.cardSecondary,
+              },
+            ]}
+          >
+            <Ionicons
+              name={daysToExpiration !== null && daysToExpiration <= 15 ? "alert-circle-outline" : "calendar-outline"}
+              size={15}
+              color={daysToExpiration !== null && daysToExpiration <= 15 ? brandColor : theme.textSecondary}
+            />
+            <Text
+              style={[
+                styles.coachValidityText,
+                { color: daysToExpiration !== null && daysToExpiration <= 15 ? brandColor : theme.textSecondary },
+              ]}
+            >
+              Válido até {formatTrainingDate(selectedVersion.validUntil)}
+              {daysToExpiration !== null && daysToExpiration <= 15 ? ` · vence em ${Math.max(daysToExpiration, 0)} dia(s)` : ""}
+            </Text>
+          </View>
+            </>
+          ) : null}
+        </View>
 
         {historyVisible && <HistoryPanel executions={dashboard.executions} />}
         {loadsVisible && <LoadsPanel summaries={loadSummaries} />}
@@ -2687,7 +2683,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  wkCard: { borderRadius: 22, borderWidth: 1, padding: 18, marginTop: 4 },
+  wkCard: { borderRadius: 22, borderWidth: 1, padding: 18, marginTop: 4, marginBottom: 16 },
   wkTop: { flexDirection: "row", alignItems: "center", gap: 10 },
   wkAvatar: { borderWidth: 1.5 },
   wkTrainer: { flex: 1, fontSize: 13, fontWeight: "600" },
@@ -2698,6 +2694,9 @@ const styles = StyleSheet.create({
   wkStatusText: { fontSize: 12, fontWeight: "800" },
   wkWhen: { flex: 1, fontSize: 12, fontWeight: "500" },
   wkStats: { flexDirection: "row", borderRadius: 16, paddingVertical: 14, marginTop: 16 },
+  wkProgressTrack: { height: 6, borderRadius: 999, marginTop: 14, overflow: "hidden" },
+  wkProgressFill: { height: 6, borderRadius: 999 },
+  wkProgressText: { fontSize: 12.5, fontWeight: "600", marginTop: 8 },
   wkStat: { flex: 1, alignItems: "center", gap: 2 },
   wkStatValue: { fontSize: 20, fontWeight: "800", letterSpacing: -0.4 },
   wkStatLabel: { fontSize: 12, fontWeight: "600" },

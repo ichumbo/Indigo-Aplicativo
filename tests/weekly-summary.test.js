@@ -20,11 +20,11 @@ test("domingo mostra sempre e resume a semana corrente", () => {
   assert.equal(S.toDayKey(r.end), "2026-12-13");
 });
 
-test("segunda até 12h mostra; depois só com treino na semana anterior", () => {
+test("segunda mostra o dia inteiro; demais dias nunca", () => {
   assert.equal(S.shouldShowWeeklySummary(new Date(2026, 11, 14, 9), []), true);
-  assert.equal(S.shouldShowWeeklySummary(new Date(2026, 11, 14, 15), []), false);
-  assert.equal(S.shouldShowWeeklySummary(new Date(2026, 11, 16, 15), ["2026-12-09"]), true);
-  assert.equal(S.shouldShowWeeklySummary(new Date(2026, 11, 16, 15), ["2026-12-15"]), false);
+  assert.equal(S.shouldShowWeeklySummary(new Date(2026, 11, 14, 23), []), true);
+  assert.equal(S.shouldShowWeeklySummary(new Date(2026, 11, 16, 15), ["2026-12-09"]), false);
+  assert.equal(S.shouldShowWeeklySummary(new Date(2026, 11, 19, 10), ["2026-12-09"]), false);
 });
 
 test("agrega treinos, água média e variação de peso da semana anterior", () => {

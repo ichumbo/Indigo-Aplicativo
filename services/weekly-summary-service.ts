@@ -60,13 +60,10 @@ export function countTrainingsInWeek(trainedKeys: string[], start: Date): number
   return new Set(trainedKeys.map((k) => k.split("T")[0]).filter((k) => days.has(k))).size;
 }
 
-export function shouldShowWeeklySummary(now: Date, trainedKeys: string[]): boolean {
+/** Exibe só no domingo e na segunda-feira (dia inteiro). */
+export function shouldShowWeeklySummary(now: Date, _trainedKeys: string[] = []): boolean {
   const dow = now.getDay();
-  if (dow === 0) return true;
-  if (dow === 1 && now.getHours() < 12) return true;
-  const thisMonday = mondayOf(now);
-  const prevMonday = new Date(thisMonday.getFullYear(), thisMonday.getMonth(), thisMonday.getDate() - 7);
-  return countTrainingsInWeek(trainedKeys, prevMonday) >= 1;
+  return dow === 0 || dow === 1;
 }
 
 /** Aceita "YYYY-MM-DD", ISO ou "DD/MM" (assume o ano de referência). */

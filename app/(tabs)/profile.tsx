@@ -102,6 +102,7 @@ import {
 import { TrainerStudentHubView } from "@/components/trainer-student-hub-view";
 import { HomeReveal } from "@/components/home-motion";
 import { AccountField, AccountGroup, AccountInfoRow } from "@/components/profile/account-form-parts";
+import { TrainerPlanCard, TrainerProfileHero, TrainerStatGrid } from "@/components/profile/trainer-profile-sections";
 import type { AnamnesisTone } from "@/components/profile/student-profile-sections";
 import {
   ProfileSectionHeader,
@@ -217,6 +218,20 @@ const TRAINER_PROFILE_SHORTCUTS: TrainerProfileShortcut[] = [
     route: "/admin-dashboard",
   },
 ];
+
+const TRAINER_SHORTCUT_GROUPS = ["Rotina", "Conteúdo", "Desempenho", "Administração"] as const;
+const TRAINER_SHORTCUT_GROUP_OF: Record<string, (typeof TRAINER_SHORTCUT_GROUPS)[number]> = {
+  agenda: "Rotina",
+  reassessments: "Rotina",
+  expirations: "Rotina",
+  feedback: "Rotina",
+  "workout-templates": "Conteúdo",
+  "my-exercises": "Conteúdo",
+  "registration-link": "Conteúdo",
+  contacts: "Conteúdo",
+  "frequency-ranking": "Desempenho",
+  "evolution-ranking": "Desempenho",
+};
 
 /** "1996-06-15" -> "15/06/1996"; outros formatos passam intactos. */
 function isoDateToBr(value?: string): string {
@@ -1890,110 +1905,114 @@ function TrainerAccountProfile({
           />
         }
       >
-        <View style={styles.trainerHomeHeader}>
-          <View style={styles.trainerHomeHeaderTop}>
-            <Image
-              source={logoSource}
-              style={styles.trainerHomeLogo}
-              resizeMode="contain"
-            />
-            <View style={styles.trainerHomeActions}>
-              <TouchableOpacity
-                style={styles.trainerHomeIconButton}
-                onPress={onLogout}
-              >
-                <Ionicons name="log-out-outline" size={20} color={brandColor} />
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.trainerHomeAvatarButton, { borderColor: brandColor }]}
-                onPress={() => router.push("/profile" as never)}
-              >
-                {trainerAvatar ? (
-                  <Image
-                    source={{ uri: trainerAvatar }}
-                    style={styles.trainerHomeAvatar}
-                  />
-                ) : (
-                  <Ionicons name="person" size={20} color={brandColor} />
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
+        <HomeReveal index={0}>
+          <TrainerProfileHero
+            color={brandColor}
+            avatar={trainerAvatar}
+            name={trainerDisplayName}
+            professionalId={trainerProfessionalId}
+            email={email}
+            pills={[
+              ...(subscription
+                ? [{ icon: "sparkles-outline" as const, label: subscription.plan === "PRO" ? "Plano Pro" : "Plano Free" }]
+                : []),
+              { icon: "briefcase-outline" as const, label: branding.businessName || "DragonCorp" },
+            ]}
+            onEditIdentity={() => setBrandingModalVisible(true)}
+            onLogout={onLogout}
+          />
+        </HomeReveal>
 
-          <View style={styles.trainerHomeWelcomeBlock}>
-            <Text style={styles.trainerHomeWelcome}>Perfil do</Text>
-            <Text style={[styles.trainerHomeName, { color: brandColor }]}>{trainerFirstName}</Text>
-          </View>
-        </View>
+        {dashboard ? (
+          <>
+            <HomeReveal index={1}>
+              <View style={styles.trainerBlock}>
+                <TrainerStatGrid
+                  color={brandColor}
+                  stats={[
+                    { icon: "people-outline", label: "Alunos ativos", value: dashboard.filterCounts.active ?? 0, onPress: () => setActiveFilter("active") },
+                    {
+                      icon: "chatbubble-ellipses-outline",
+                      label: "Feedbacks pendentes",
+                      value: dashboard.filterCounts["feedback-pending"] ?? 0,
+                      onPress: () => router.push("/trainer-feedback-hub" as never),
+                    },
+                    {
+                      icon: "calendar-number-outline",
+                      label: "Reavaliações",
+                      value: dashboard.filterCounts["reassessment-pending"] ?? 0,
+                      onPress: () => router.push("/trainer-reassessments" as never),
+                    },
+                    {
+                      icon: "timer-outline",
+                      label: "Treinos vencendo",
+                      value: dashboard.filterCounts["workout-expiring"] ?? 0,
+                      onPress: () => router.push("/trainer-expirations" as never),
+                    },
+                  ]}
+                />
+              </View>
+            </HomeReveal>
 
-        <View style={styles.trainerIdentityBlock}>
-          <TouchableOpacity
-            style={[styles.trainerIdentityAvatarFrame, { borderColor: brandColor }]}
-            onPress={() => setBrandingModalVisible(true)}
-            activeOpacity={0.84}
-          >
-            {trainerAvatar ? (
-              <Image
-                source={{ uri: trainerAvatar }}
-                style={styles.trainerIdentityAvatar}
-                resizeMode="cover"
-              />
-            ) : (
-              <Ionicons name="person" size={38} color={brandColor} />
-            )}
-            <View style={[styles.avatarEditBadge, { backgroundColor: brandColor }]}>
-              <Ionicons name="create-outline" size={12} color="#ffffff" />
-            </View>
-          </TouchableOpacity>
+            <HomeReveal index={2}>
+              <View style={styles.trainerBlock}>
+                <TrainerPlanCard
+                  color={brandColor}
+                  isPro={subscription?.plan === "PRO"}
+                  planLabel={subscription?.plan === "PRO" ? "Plano Pro" : "Plano Free"}
+                  detail={`${totalStudents} aluno(s) cadastrados${
+                    subscription?.expiresAt ? ` · renova em ${new Date(subscription.expiresAt).toLocaleDateString("pt-BR")}` : ""
+                  }`}
+                  actionLabel={subscription?.plan === "PRO" ? "Gerenciar" : "Fazer upgrade"}
+                  onPress={() => router.push("/subscription" as never)}
+                />
+              </View>
+            </HomeReveal>
 
-          <View style={styles.trainerIdentityTextBlock}>
-            <View style={styles.trainerIdentityTopRow}>
-              <Text style={styles.trainerIdentityName} numberOfLines={1}>
-                {trainerDisplayName}
-              </Text>
-              <TouchableOpacity
-                style={[styles.editBrandingButton, { borderColor: brandColor }]}
-                onPress={() => setBrandingModalVisible(true)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="color-palette-outline" size={12} color={brandColor} />
-                <Text style={[styles.editBrandingButtonText, { color: brandColor }]}>
-                  Editar
-                </Text>
-              </TouchableOpacity>
-            </View>
+            {TRAINER_SHORTCUT_GROUPS.map((group, gi) => {
+              const items = TRAINER_PROFILE_SHORTCUTS.filter((sc) => (TRAINER_SHORTCUT_GROUP_OF[sc.id] ?? "Administração") === group);
+              if (!items.length) return null;
+              return (
+                <HomeReveal key={group} index={3 + gi}>
+                  <View style={styles.trainerSection}>
+                    <ProfileSectionHeader title={group} />
+                    <StudentMenuGroup
+                      color={brandColor}
+                      items={items.map((sc) => ({
+                        key: sc.id,
+                        icon: sc.icon,
+                        label: sc.label,
+                        badge: sc.badge?.(dashboard) ?? 0,
+                        onPress: () => router.push(sc.route as never),
+                      }))}
+                    />
+                  </View>
+                </HomeReveal>
+              );
+            })}
 
-            <Text style={[styles.trainerIdentityCref, { color: brandColor }]}>
-              {trainerProfessionalId}
-            </Text>
+            <HomeReveal index={8}>
+              <View style={styles.trainerSection}>
+                <ProfileSectionHeader title="Minha consultoria" />
+                <StudentMenuGroup
+                  color={brandColor}
+                  items={[
+                    {
+                      key: "identity",
+                      icon: "color-palette-outline",
+                      label: "Identidade da consultoria",
+                      hint: `${branding.businessName || "DragonCorp"} · ${brandColor}`,
+                      onPress: () => setBrandingModalVisible(true),
+                    },
+                    { key: "account", icon: "person-circle-outline", label: "Meu perfil, foto e senha", onPress: () => router.push("/account-profile" as never) },
+                  ]}
+                />
+              </View>
+            </HomeReveal>
+          </>
+        ) : null}
 
-            <Text style={styles.trainerIdentityEmail} numberOfLines={1}>
-              {email}
-            </Text>
-
-          </View>
-        </View>
-
-        {/* IDENTIDADE DA MINHA CONSULTORIA */}
-        <View style={styles.brandingSummaryCard}>
-          <View style={styles.brandingSummaryLeft}>
-            <View style={[styles.brandingSummaryColorPip, { backgroundColor: brandColor }]} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.brandingSummaryTitle}>Identidade da minha consultoria</Text>
-              <Text style={styles.brandingSummarySubtitle} numberOfLines={1}>
-                {branding.businessName || "DragonCorp"} • {brandColor}
-              </Text>
-            </View>
-          </View>
-          <TouchableOpacity
-            style={[styles.brandingSummaryButton, { borderColor: brandColor }]}
-            onPress={() => setBrandingModalVisible(true)}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="color-palette-outline" size={14} color={brandColor} style={{ marginRight: 4 }} />
-            <Text style={[styles.brandingSummaryButtonText, { color: brandColor }]}>Personalizar</Text>
-          </TouchableOpacity>
-        </View>
+        <View style={styles.trainerSection} />
 
         {loading && !dashboard ? (
           <View style={styles.trainerProfileStateCard}>
@@ -2020,51 +2039,6 @@ function TrainerAccountProfile({
           </View>
         ) : dashboard ? (
           <>
-            <View style={[styles.trainerShortcutPanel, { backgroundColor: brandColor }]}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={styles.trainerShortcutScroller}
-                contentContainerStyle={styles.trainerShortcutRail}
-              >
-                {TRAINER_PROFILE_SHORTCUTS.map((shortcut) => {
-                  const badge = shortcut.badge?.(dashboard) ?? 0;
-                  return (
-                    <TouchableOpacity
-                      key={shortcut.id}
-                      style={styles.trainerShortcutItem}
-                      onPress={() => router.push(shortcut.route as never)}
-                      activeOpacity={0.84}
-                    >
-                      <View style={styles.trainerShortcutCircle}>
-                        <Ionicons
-                          name={shortcut.icon}
-                          size={25}
-                          color={brandColor}
-                        />
-                        {badge ? (
-                          <View style={styles.trainerShortcutBadge}>
-                            <Text style={[styles.trainerShortcutBadgeText, { color: brandColor }]}>
-                              {badge > 9 ? "9+" : badge}
-                            </Text>
-                          </View>
-                        ) : null}
-                      </View>
-                      <Text
-                        style={styles.trainerShortcutLabel}
-                        numberOfLines={2}
-                      >
-                        {shortcut.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-              <View style={styles.trainerShortcutHint}>
-                <Ionicons name="chevron-forward" size={18} color="#fff" />
-              </View>
-            </View>
-
             <View style={styles.trainerSearchBox}>
               <Ionicons name="search" size={19} color={brandColor} />
               <TextInput
@@ -4735,6 +4709,8 @@ function normalizeTrainerProfileSearch(value: string) {
 }
 
 const styles = createThemedStyleSheet(StyleSheet.create({
+  trainerBlock: { marginTop: 14 },
+  trainerSection: { marginTop: 24 },
   registrationEditButton: {
     flexDirection: "row",
     alignItems: "center",

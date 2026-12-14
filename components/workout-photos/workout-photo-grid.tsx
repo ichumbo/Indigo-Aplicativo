@@ -1,11 +1,47 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useState } from "react";
+import { type StyleProp, StyleSheet, Text, TouchableOpacity, View, type ViewStyle } from "react-native";
 
 import { useAppTheme } from "@/hooks/use-app-theme";
 import type { WorkoutPhoto } from "@/services/workout-photos-store";
 
 import { formatPhotoDate } from "./workout-photo-modals";
+
+/** Miniatura com fallback discreto quando a imagem não carrega (ex.: blob: antigo do web). */
+export function PhotoThumb({
+  uri,
+  style,
+  compact,
+}: {
+  uri: string;
+  style?: StyleProp<ViewStyle>;
+  compact?: boolean;
+}) {
+  const { theme } = useAppTheme();
+  const [failedUri, setFailedUri] = useState<string | null>(null);
+  const broken = failedUri === uri || /^blob:/.test(uri);
+  return (
+    <View style={[{ overflow: "hidden", backgroundColor: theme.cardSecondary }, style]}>
+      {broken ? (
+        <View style={styles.fallback} accessibilityLabel="Foto indisponível">
+          <Ionicons name="image-outline" size={compact ? 16 : 22} color={theme.textMuted} />
+          {compact ? null : <Text style={[styles.fallbackText, { color: theme.textMuted }]}>Foto indisponível</Text>}
+        </View>
+      ) : (
+        <Image
+          source={{ uri }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          transition={120}
+          onError={() => setFailedUri(uri)}
+        />
+      )}
+    </View>
+  );
+}
+
+const GAP = 6;
 
 export function WorkoutPhotoGrid({
   photos,
@@ -21,12 +57,17 @@ export function WorkoutPhotoGrid({
   onAdd: () => void;
 }) {
   const { theme } = useAppTheme();
+  const [width, setWidth] = useState(0);
+  const cell = width ? Math.floor((width - GAP * 2) / 3) : 0;
 
   return (
     <View style={styles.wrap}>
       <View style={styles.head}>
         <Text style={[styles.title, { color: theme.text }]}>Fotos dos treinos</Text>
-        <Text style={[styles.month, { color: theme.textSecondary }]}>{monthLabel}</Text>
+        <Text style={[styles.month, { color: theme.textSecondary }]}>
+          {photos.length > 0 ? `${photos.length} ${photos.length === 1 ? "foto" : "fotos"} · ` : ""}
+          {monthLabel}
+        </Text>
       </View>
 
       {photos.length === 0 ? (
@@ -46,7 +87,7 @@ export function WorkoutPhotoGrid({
           <Ionicons name="add-circle" size={26} color={color} />
         </TouchableOpacity>
       ) : (
-        <View style={styles.grid}>
+        <View style={styles.grid} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
           {photos.map((p) => {
             const { date, time } = formatPhotoDate(p.takenAt);
             return (
@@ -54,11 +95,11 @@ export function WorkoutPhotoGrid({
                 key={p.id}
                 activeOpacity={0.75}
                 onPress={() => onOpen(p)}
-                style={[styles.cell, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+                style={[styles.cell, { width: cell || "31%", height: cell || undefined, borderColor: theme.cardBorder }]}
                 accessibilityRole="imagebutton"
                 accessibilityLabel={`Foto de ${date} às ${time}${p.caption ? `: ${p.caption}` : ""}`}
               >
-                <Image source={{ uri: p.uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={120} />
+                <PhotoThumb uri={p.uri} style={StyleSheet.absoluteFill} />
                 <View style={styles.cellMeta}>
                   <Text style={styles.cellText}>{`${date} · ${time}`}</Text>
                 </View>
@@ -76,9 +117,11 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: 6, marginBottom: 12 },
   title: { fontSize: 18, fontWeight: "800" },
   month: { fontSize: 13, fontWeight: "600" },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  cell: { width: "32.4%", aspectRatio: 1, borderRadius: 14, borderWidth: 1, overflow: "hidden", justifyContent: "flex-end" },
-  cellMeta: { backgroundColor: "rgba(0,0,0,0.55)", paddingHorizontal: 6, paddingVertical: 3 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: GAP, justifyContent: "flex-start" },
+  cell: { aspectRatio: 1, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden", justifyContent: "flex-end" },
+  cellMeta: { backgroundColor: "rgba(0,0,0,0.5)", paddingHorizontal: 7, paddingVertical: 4 },
+  fallback: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4, padding: 6 },
+  fallbackText: { fontSize: 10.5, fontWeight: "600", textAlign: "center" },
   cellText: { color: "#FFFFFF", fontSize: 10.5, fontWeight: "600", fontVariant: ["tabular-nums"] },
   empty: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderRadius: 18, padding: 14 },
   emptyIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },

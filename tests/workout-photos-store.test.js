@@ -81,11 +81,31 @@ test("legenda limitada a 120 caracteres e vazia vira undefined", async () => {
   assert.equal(empty.caption, undefined);
 });
 
-test("falha na cópia (web) mantém a uri original", async () => {
+test("falha na cópia mantém a uri original", async () => {
   copyShouldFail = true;
-  const p = await store.addWorkoutPhoto("s3", { sourceUri: "blob:http://localhost/abc" });
+  const p = await store.addWorkoutPhoto("s3", { sourceUri: "file:///tmp/c.jpg" });
   copyShouldFail = false;
-  assert.equal(p.uri, "blob:http://localhost/abc");
+  assert.equal(p.uri, "file:///tmp/c.jpg");
+});
+
+test("web: blob: vira data URL persistente e data: fica intacta", async () => {
+  const png = Buffer.from("iVBORw0KGgo=", "base64");
+  const realFetch = global.fetch;
+  global.fetch = async () => ({ blob: async () => new Blob([png], { type: "image/png" }) });
+  global.FileReader = class {
+    readAsDataURL(blob) {
+      blob.arrayBuffer().then((buf) => {
+        this.result = `data:${blob.type};base64,${Buffer.from(buf).toString("base64")}`;
+        this.onloadend();
+      });
+    }
+  };
+  const fromBlob = await store.addWorkoutPhoto("s4", { sourceUri: "blob:http://localhost/xyz" });
+  assert.equal(fromBlob.uri, "data:image/png;base64,iVBORw0KGgo=");
+  const data = await store.addWorkoutPhoto("s4", { sourceUri: "data:image/png;base64,AAAA" });
+  assert.equal(data.uri, "data:image/png;base64,AAAA");
+  global.fetch = realFetch;
+  delete global.FileReader;
 });
 
 test("remove apaga metadado e arquivo próprio, sem tocar em uri externa", async () => {

@@ -26,9 +26,8 @@ import {
   photosInMonth,
   removeWorkoutPhoto,
 } from "@/services/workout-photos-store";
-import { WorkoutPhotoGrid } from "@/components/workout-photos/workout-photo-grid";
+import { PhotoThumb, WorkoutPhotoGrid } from "@/components/workout-photos/workout-photo-grid";
 import { PhotoConfirmModal, PhotoSourceSheet, PhotoViewer, formatPhotoDate } from "@/components/workout-photos/workout-photo-modals";
-import { Image } from "expo-image";
 
 const historyKey = (studentId: string) => `@dragoncorp/student_checkin_history:${studentId}`;
 
@@ -248,21 +247,21 @@ export default function StudentActivityScreen() {
           <Pressable
             onPress={registerToday}
             disabled={trainedToday}
-            style={({ pressed }) => [styles.registerBtn, !trainedToday && { backgroundColor: "#FFFFFF" }, pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] }]}
+            style={({ pressed }) => [styles.registerBtn, styles.registerPrimary, pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] }]}
             accessibilityRole="button"
             accessibilityLabel="Registrar atividade de hoje"
           >
-            <Ionicons name={trainedToday ? "checkmark" : "add"} size={20} color={trainedToday ? "#FFFFFF" : color} />
-            <Text style={[styles.registerText, !trainedToday && { color }]}>{trainedToday ? "Hoje registrado" : "Registrar Atividade"}</Text>
+            <Ionicons name={trainedToday ? "checkmark-circle" : "add"} size={19} color={color} />
+            <Text style={[styles.registerText, { color }]} numberOfLines={1}>{trainedToday ? "Registrado" : "Registrar"}</Text>
           </Pressable>
           <Pressable
             onPress={() => setSourceOpen(true)}
-            style={({ pressed }) => [styles.registerBtn, styles.photoBtn, pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] }]}
+            style={({ pressed }) => [styles.registerBtn, pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] }]}
             accessibilityRole="button"
             accessibilityLabel="Registrar treino com foto"
           >
             <Ionicons name="camera-outline" size={19} color="#FFFFFF" />
-            <Text style={styles.registerText}>Com foto</Text>
+            <Text style={styles.registerText} numberOfLines={1}>Com foto</Text>
           </Pressable>
           </View>
         </View>
@@ -347,20 +346,47 @@ export default function StudentActivityScreen() {
                   <View style={[styles.historyIcon, { backgroundColor: `${color}26` }]}>
                     <Ionicons name={dayPhotos.length ? "camera" : "checkmark"} size={16} color={color} />
                   </View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={[styles.historyText, { color: theme.text }]}>{longDate(key)}</Text>
+                  <View style={styles.historyBody}>
+                    <Text style={[styles.historyText, { color: theme.text }]} numberOfLines={2}>
+                      {longDate(key)}
+                    </Text>
                     {dayPhotos.length ? (
-                      <Text style={[styles.historyMeta, { color: theme.textSecondary }]} numberOfLines={1}>
-                        {dayPhotos.map((p) => formatPhotoDate(p.takenAt).time).join(" · ")}
-                        {dayPhotos[0].caption ? `  ${dayPhotos[0].caption}` : ""}
+                      <View style={styles.historyTimeRow}>
+                        <Ionicons name="time-outline" size={12} color={theme.textMuted} />
+                        <Text style={[styles.historyMeta, { color: theme.textSecondary }]} numberOfLines={1}>
+                          {dayPhotos
+                            .map((p) => formatPhotoDate(p.takenAt).time)
+                            .sort()
+                            .join(", ")}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {dayPhotos.find((p) => p.caption) ? (
+                      <Text style={[styles.historyCaption, { color: theme.textSecondary }]} numberOfLines={2}>
+                        {dayPhotos.find((p) => p.caption)?.caption}
                       </Text>
                     ) : null}
                   </View>
-                  {dayPhotos.slice(0, 2).map((p) => (
-                    <TouchableOpacity key={p.id} onPress={() => setViewing(p)} activeOpacity={0.75} accessibilityLabel="Abrir foto">
-                      <Image source={{ uri: p.uri }} style={styles.historyThumb} contentFit="cover" />
-                    </TouchableOpacity>
-                  ))}
+                  {dayPhotos.length ? (
+                    <View style={styles.historyThumbs}>
+                      {dayPhotos.slice(0, 2).map((p, i) => (
+                        <TouchableOpacity
+                          key={p.id}
+                          onPress={() => setViewing(p)}
+                          activeOpacity={0.75}
+                          accessibilityLabel="Abrir foto"
+                          style={i > 0 && styles.historyThumbOverlap}
+                        >
+                          <PhotoThumb uri={p.uri} compact style={[styles.historyThumb, { borderColor: theme.card }]} />
+                        </TouchableOpacity>
+                      ))}
+                      {dayPhotos.length > 2 ? (
+                        <View style={[styles.historyThumb, styles.historyThumbOverlap, styles.historyMore, { borderColor: theme.card, backgroundColor: theme.cardSecondary }]}>
+                          <Text style={[styles.historyMoreText, { color: theme.text }]}>+{dayPhotos.length - 2}</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  ) : null}
                 </View>
               );
             })
@@ -385,18 +411,19 @@ const styles = StyleSheet.create({
   streakNumber: { color: "#FFFFFF", fontSize: 64, fontWeight: "800", letterSpacing: -2, lineHeight: 70 },
   streakLabel: { color: "#FFFFFF", fontSize: 17, marginTop: 4, marginBottom: 18 },
   registerBtn: {
+    flex: 1,
+    height: 48,
     flexDirection: "row",
     alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 8,
+    justifyContent: "center",
+    gap: 7,
     borderWidth: 1.5,
     borderColor: "#FFFFFF",
     borderRadius: 999,
-    paddingVertical: 12,
-    paddingHorizontal: 26,
+    paddingHorizontal: 12,
   },
-  heroActions: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  photoBtn: { paddingHorizontal: 18 },
+  registerPrimary: { backgroundColor: "#FFFFFF" },
+  heroActions: { flexDirection: "row", gap: 10 },
   photoBadge: {
     position: "absolute",
     top: -3,
@@ -410,9 +437,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     zIndex: 1,
   },
-  historyMeta: { fontSize: 12.5, marginTop: 2, fontVariant: ["tabular-nums"] },
-  historyThumb: { width: 40, height: 40, borderRadius: 10 },
-  registerText: { color: "#FFFFFF", fontSize: 16, fontWeight: "500" },
+  historyBody: { flex: 1, minWidth: 0, gap: 3 },
+  historyTimeRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  historyMeta: { fontSize: 12.5, fontVariant: ["tabular-nums"] },
+  historyCaption: { fontSize: 13, lineHeight: 18 },
+  historyThumbs: { flexDirection: "row", alignItems: "center" },
+  historyThumb: { width: 44, height: 44, borderRadius: 22, borderWidth: 2 },
+  historyThumbOverlap: { marginLeft: -12 },
+  historyMore: { alignItems: "center", justifyContent: "center" },
+  historyMoreText: { fontSize: 12, fontWeight: "800" },
+  registerText: { color: "#FFFFFF", fontSize: 14.5, fontWeight: "700", flexShrink: 1 },
   monthNav: {
     flexDirection: "row",
     alignItems: "center",

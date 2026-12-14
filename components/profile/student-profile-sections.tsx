@@ -429,7 +429,7 @@ export function StudentAlertList<T extends ProfileAlertItem>({
 
 /* ---------- Lista agrupada (estilo iOS) ---------- */
 
-export type ProfileMenuItem = { key: string; icon: IconName; label: string; hint?: string; onPress: () => void };
+export type ProfileMenuItem = { key: string; icon: IconName; label: string; hint?: string; badge?: number; onPress: () => void };
 
 export function StudentMenuGroup({ color, items }: { color: string; items: ProfileMenuItem[] }) {
   const { theme } = useAppTheme();
@@ -462,6 +462,11 @@ export function StudentMenuGroup({ color, items }: { color: string; items: Profi
                 </Text>
               ) : null}
             </View>
+            {item.badge ? (
+              <View style={[s.menuBadge, { backgroundColor: color }]}>
+                <Text style={s.menuBadgeText}>{item.badge > 99 ? "99+" : item.badge}</Text>
+              </View>
+            ) : null}
             <Ionicons name="chevron-forward" size={16} color={theme.textMuted} />
           </View>
         </TouchableOpacity>
@@ -634,6 +639,8 @@ const s = StyleSheet.create({
   menuRow: { flexDirection: "row", alignItems: "center", paddingLeft: 14, gap: 12 },
   menuBody: { flex: 1, flexDirection: "row", alignItems: "center", paddingVertical: 14, paddingRight: 14, gap: 8, minHeight: 56 },
   menuTextCol: { flex: 1, minWidth: 0 },
+  menuBadge: { minWidth: 22, height: 22, borderRadius: 999, paddingHorizontal: 7, alignItems: "center", justifyContent: "center" },
+  menuBadgeText: { color: "#fff", fontSize: 12, fontWeight: "800" },
   menuLabel: { fontSize: 15, fontWeight: "700" },
   menuHint: { fontSize: 12, marginTop: 1 },
 
