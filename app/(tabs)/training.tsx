@@ -354,6 +354,7 @@ export default function TrainingScreen() {
             reps: set.reps,
             load: set.load,
             restSeconds: set.restSeconds,
+            rpe: set.rpe,
             notes: set.notes ?? "",
           }))
         : Array.from({ length: ex.plannedSets || 3 }, (_, sIdx) => ({
@@ -402,6 +403,7 @@ export default function TrainingScreen() {
           reps: set.reps || "10 a 12",
           load: set.load || "Livre",
           restSeconds: set.restSeconds ?? 60,
+          rpe: set.rpe || undefined,
           notes: set.notes || undefined,
         })),
         plannedReps: parseInt(item.sets[0]?.reps || "10", 10) || 10,

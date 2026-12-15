@@ -1,4 +1,5 @@
 import { comboLabel, newDay, newExercise, newSet, uid, type EditorDay, type EditorExercise, type EditorSet, type SessionStatus } from './model';
+import { createHistoryReducer, type HistoryAction } from './history';
 
 export type EditorAction =
   | { type: 'replace'; days: EditorDay[] }
@@ -156,3 +157,20 @@ export function comboInfo(exs: EditorExercise[]) {
   }
   return out;
 }
+
+/** Chave de agrupamento do histórico: digitação contínua no mesmo campo vira um só passo. */
+export function historyGroup(a: EditorAction): string | null {
+  switch (a.type) {
+    case 'updateSet':
+      return `set:${a.set}:${a.field}`;
+    case 'updateExercise':
+      return `ex:${a.ex}:${Object.keys(a.patch).join(',')}`;
+    case 'renameDay':
+      return `day:${a.day}:name`;
+    default:
+      return null;
+  }
+}
+
+export const editorHistoryReducer = createHistoryReducer<EditorDay[], EditorAction>(editorReducer);
+export type EditorHistoryAction = HistoryAction<EditorDay[], EditorAction>;

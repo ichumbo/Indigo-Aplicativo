@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\AgendaController;
 use App\Http\Controllers\Api\V1\AssessmentController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BillingController;
+use App\Http\Controllers\Api\V1\BillingReminderController;
 use App\Http\Controllers\Api\V1\BrandingController;
 use App\Http\Controllers\Api\V1\CheckinController;
 use App\Http\Controllers\Api\V1\DashboardController;
@@ -172,6 +173,10 @@ Route::prefix('v1')->group(function () {
         Route::post('/billing/charges/{id}/cancel', [BillingController::class, 'cancel']);
         Route::post('/billing/charges/{id}/restore', [BillingController::class, 'restore']);
         Route::get('/billing/summary', [BillingController::class, 'summary']);
+        Route::get('/billing/settings', [BillingReminderController::class, 'showSettings']);
+        Route::put('/billing/settings', [BillingReminderController::class, 'updateSettings']);
+        Route::get('/billing/reminders', [BillingReminderController::class, 'reminders']);
+        Route::post('/billing/charges/{id}/reminded', [BillingReminderController::class, 'markReminded']);
 
         // Check-ins semanais (aluno envia; personal lê dos vinculados)
         Route::get('/checkins', [CheckinController::class, 'index']);

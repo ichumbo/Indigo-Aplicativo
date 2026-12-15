@@ -1,5 +1,5 @@
 import { memo, useState } from 'react';
-import { exerciseImage, groupInitial, type MediaSource } from '../../workouts/exerciseMedia';
+import { exerciseImage, groupImageFor, groupInitial, type MediaSource } from '../../workouts/exerciseMedia';
 
 interface Props extends MediaSource {
   group?: string | null;
@@ -10,11 +10,15 @@ interface Props extends MediaSource {
 
 /** Foto do exercício com tamanho fixo (sem salto de layout) e fallback neutro com a inicial do grupo. */
 export const ExerciseThumb = memo(function ExerciseThumb({ name, thumbnail_url, is_system, group, size, className }: Props) {
-  const src = exerciseImage({ name, thumbnail_url, is_system });
-  const [failed, setFailed] = useState<string | null>(null);
+  const own = exerciseImage({ name, thumbnail_url, is_system });
+  const generic = groupImageFor(group);
+  // cadeia: foto do exercício > foto genérica do grupo > inicial
+  const [failed, setFailed] = useState<string[]>([]);
+  const src = [own, generic].find((u): u is string => !!u && !failed.includes(u)) ?? null;
+  const isGeneric = !!src && src === generic && src !== own;
   const style = size ? { width: size, height: size } : undefined;
-  const cls = ['dc-exthumb', size ? 'dc-exthumb--fixed' : '', className].filter(Boolean).join(' ');
-  if (!src || failed === src) {
+  const cls = ['dc-exthumb', size ? 'dc-exthumb--fixed' : '', isGeneric ? 'dc-exthumb--generic' : '', className].filter(Boolean).join(' ');
+  if (!src) {
     return (
       <span className={`${cls} dc-exthumb--empty`} style={style} role="img" aria-label={`${name} (sem foto)`}>
         {groupInitial(group)}
@@ -23,7 +27,7 @@ export const ExerciseThumb = memo(function ExerciseThumb({ name, thumbnail_url, 
   }
   return (
     <span className={cls} style={style}>
-      <img src={src} alt={name} loading="lazy" decoding="async" onError={() => setFailed(src)} />
+      <img key={src} src={src} alt={isGeneric ? `${name} (foto ilustrativa do grupo)` : name} loading="lazy" decoding="async" draggable={false} onError={() => setFailed((f) => [...f, src])} />
     </span>
   );
 });

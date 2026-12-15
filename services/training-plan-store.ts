@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { normalizePlannedSetDetails } from "./planned-set-utils";
 
 import {
   PerformancePeriodPreset,
@@ -83,6 +84,8 @@ export type TrainingExercisePlannedSet = {
   reps: string;
   load: string;
   restSeconds: number;
+  /** Meta de esforço da série (0-10), vinda do portal web. */
+  rpe?: string;
   notes?: string;
 };
 
@@ -2646,7 +2649,7 @@ export async function syncTrainingPlansWithBackend(options?: {
                 combinationId: be.combination_id || undefined,
                 combinationLabel: be.combination_label || undefined,
                 plannedSets: be.planned_sets || 3,
-                plannedSetDetails: be.planned_set_details || undefined,
+                plannedSetDetails: normalizePlannedSetDetails(be.planned_set_details, `set-${be.id || idx}`),
                 plannedReps: be.planned_reps || 10,
                 plannedLoad: be.planned_load !== null && be.planned_load !== undefined ? Number(be.planned_load) : undefined,
                 loadUnit: (be.load_unit as TrainingLoadUnit) || "kg",

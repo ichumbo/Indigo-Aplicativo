@@ -56,6 +56,7 @@ export type WorkoutSetDetail = {
   reps: string;
   load: string;
   restSeconds: number;
+  rpe?: string;
   notes?: string;
 };
 

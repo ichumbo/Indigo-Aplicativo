@@ -1,4 +1,5 @@
-import { memo, type Dispatch, type DragEvent } from 'react';
+import { memo, type Dispatch, type DragEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import type { DragMode, DragPayload } from './useTouchDrag';
 import { Copy, GripVertical, Link2, Plus, Trash2, Unlink, X, CopyCheck } from 'lucide-react';
 import type { EditorExercise, EditorSet } from './model';
 import { uid } from './model';
@@ -20,6 +21,7 @@ interface Props {
   onFocusEx: (key: string) => void;
   onDragOverCard: (key: string, pos: 'before' | 'after') => void;
   onDropCard: (e: DragEvent, key: string) => void;
+  onTouchDrag: (e: ReactPointerEvent<HTMLElement>, p: DragPayload, mode: DragMode) => void;
 }
 
 const FIELDS: { field: keyof Omit<EditorSet, 'key'>; label: string; mode: 'numeric' | 'decimal' | 'text'; placeholder: string }[] = [
@@ -29,7 +31,7 @@ const FIELDS: { field: keyof Omit<EditorSet, 'key'>; label: string; mode: 'numer
   { field: 'rpe', label: 'RPE', mode: 'decimal', placeholder: '—' },
 ];
 
-export const ExerciseCard = memo(function ExerciseCard({ day, ex, index, combo, linkedToNext, hasNext, dropPos, dispatch, requestFocus, onFocusEx, onDragOverCard, onDropCard }: Props) {
+export const ExerciseCard = memo(function ExerciseCard({ day, ex, index, combo, linkedToNext, hasNext, dropPos, dispatch, requestFocus, onFocusEx, onDragOverCard, onDropCard, onTouchDrag }: Props) {
   const addSetAfter = (after: number) => {
     const key = uid('s');
     dispatch({ type: 'addSet', day, ex: ex.key, after, key });
@@ -59,7 +61,8 @@ export const ExerciseCard = memo(function ExerciseCard({ day, ex, index, combo, 
           type="button"
           className="we-ex__grip"
           draggable
-          title="Arraste para reordenar (Alt + ↑/↓ pelo teclado)"
+          title="Arraste para reordenar (no celular: segure e arraste; Alt + ↑/↓ pelo teclado)"
+          onPointerDown={(e) => onTouchDrag(e, { kind: 'ex', key: ex.key }, 'handle')}
           aria-label={`Mover ${ex.name}. Use Alt + seta para cima ou para baixo`}
           onKeyDown={(e) => {
             if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {

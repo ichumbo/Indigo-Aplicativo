@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CheckCheck, MessageSquareText, Send, Star } from 'lucide-react';
+import { CheckCheck, Send } from 'lucide-react';
 import { apiClient } from '../api/client';
 import { useWorkspace } from '../workspace/WorkspaceContext';
-import { Card, CardHead } from '../components/ui/Card';
+import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { buttonClass } from '../components/ui/buttonClass';
 import { FilterPill, Pill } from '../components/ui/Pill';
 import { Avatar } from '../components/ui/Avatar';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useToast } from '../components/ui/Toast';
-import { Loader } from '../components/common/Loader';
+import { SkeletonCard } from '../components/ui/Skeleton';
 import '../styles/workouts.css';
 
 interface FeedbackResponse {
@@ -122,7 +122,14 @@ export function FeedbacksPage() {
     }
   };
 
-  if (loading) return <Loader text="Carregando feedbacks…" />;
+  if (loading) {
+    return (
+      <div className="sc-page">
+        <SkeletonCard lines={2} />
+        <SkeletonCard lines={5} />
+      </div>
+    );
+  }
 
   return (
     <>
@@ -175,8 +182,8 @@ export function FeedbacksPage() {
                     <p className="fb-item__text">{f.comment || f.workout_name}</p>
                     <div className="fb-item__tags">
                       {f.has_pain ? <Pill tone="danger" dot>Dor{f.pain_region ? ` · ${f.pain_region}` : ''}</Pill> : null}
-                      {f.status === 'novo' ? <Pill tone="brand">Novo</Pill> : <Pill tone="success">Respondido</Pill>}
-                      {f.rating ? <Pill>{f.rating}/5</Pill> : null}
+                      {f.status === 'novo' ? <Pill tone="warning" dot>Pendente</Pill> : <Pill tone="success" dot>Respondido</Pill>}
+                      {f.rating ? <span className="fb-item__rating dc-num">{f.rating}/5</span> : null}
                     </div>
                   </div>
                 </button>
@@ -185,58 +192,46 @@ export function FeedbacksPage() {
           </Card>
 
           {selected ? (
-            <div className="fb-detail">
-              <Card>
-                <CardHead
-                  title={
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <Avatar src={selected.student?.avatar} name={selected.student?.full_name ?? '?'} />
-                      <span>
-                        {selected.student?.full_name ?? 'Aluno'}
-                        <small className="dc-faint" style={{ display: 'block', fontSize: 12, fontWeight: 600 }}>
-                          {selected.workout_name} · {when(selected.created_at)}
-                        </small>
-                      </span>
-                    </span>
-                  }
-                  action={
-                    <Link to={`/alunos/${selected.student_id}?aba=feedbacks`} className={buttonClass('ghost', 'sm')}>
-                      Abrir ficha
-                    </Link>
-                  }
-                />
-                <div className="fb-facts">
-                  <div className="dc-inner">
-                    <span>Nota</span>
-                    <b>
-                      {selected.rating ?? '—'}
-                      <Star size={14} style={{ marginLeft: 4, verticalAlign: '-1px' }} color="var(--dc-warning)" />
-                    </b>
-                  </div>
-                  <div className="dc-inner">
-                    <span>Intensidade</span>
-                    <b style={{ fontSize: 15 }}>{selected.intensity ?? '—'}</b>
-                  </div>
-                  <div className="dc-inner">
-                    <span>Dor</span>
-                    <b style={{ fontSize: 15, color: selected.has_pain ? 'var(--dc-danger)' : undefined }}>{selected.has_pain ? `${selected.pain_level ?? '?'}/10` : 'Não'}</b>
-                  </div>
-                </div>
-                {selected.has_pain && selected.pain_region ? (
-                  <p style={{ marginTop: 10, fontSize: 13 }}>
-                    <Pill tone="danger" dot>
-                      Região: {selected.pain_region}
-                    </Pill>
+            <Card className="fb-detail">
+              <header className="fb-head">
+                <Avatar src={selected.student?.avatar} name={selected.student?.full_name ?? '?'} />
+                <div className="fb-head__who">
+                  <p className="sc-card__title">{selected.student?.full_name ?? 'Aluno'}</p>
+                  <p className="sc-card__meta">
+                    {selected.workout_name} · {when(selected.created_at)}
                   </p>
-                ) : null}
-                <p className="fb-quote" style={{ marginTop: 14 }}>
-                  {selected.comment || <span className="dc-faint">Sem comentário escrito.</span>}
-                </p>
-              </Card>
+                </div>
+                <Link to={`/alunos/${selected.student_id}?aba=feedbacks`} className={buttonClass('ghost', 'sm')}>
+                  Abrir ficha
+                </Link>
+              </header>
+
+              <dl className="sc-kv fb-kv">
+                <div>
+                  <dt>Nota</dt>
+                  <dd className="dc-num">
+                    {selected.rating ?? '—'}
+                    {selected.rating ? <small>/5</small> : null}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Intensidade</dt>
+                  <dd>{selected.intensity ?? '—'}</dd>
+                </div>
+                <div>
+                  <dt>Dor</dt>
+                  <dd className="dc-num" data-alert={selected.has_pain || undefined}>
+                    {selected.has_pain ? `${selected.pain_level ?? '?'}/10` : 'Não'}
+                    {selected.has_pain && selected.pain_region ? <small> · {selected.pain_region}</small> : null}
+                  </dd>
+                </div>
+              </dl>
+
+              <p className="fb-quote">{selected.comment || <span className="dc-faint">Sem comentário escrito.</span>}</p>
 
               {selected.responses?.length ? (
-                <Card>
-                  <CardHead title="Respostas" icon={<MessageSquareText size={16} />} />
+                <section className="fb-sec" aria-label="Respostas">
+                  <h3 className="fb-sec__title">Respostas</h3>
                   <div className="fb-thread">
                     {selected.responses.map((r) => (
                       <div key={r.id} className="fb-msg">
@@ -247,50 +242,48 @@ export function FeedbacksPage() {
                       </div>
                     ))}
                   </div>
-                </Card>
+                </section>
               ) : null}
 
-              <Card>
-                <div className="fb-reply">
-                  <label htmlFor="fb-reply" className="wk-apply__label" style={{ margin: 0 }}>
-                    Resposta rápida
-                  </label>
-                  <div className="fb-quick">
-                    {(selected.has_pain ? [...PAIN_QUICK, ...QUICK] : QUICK).map((q) => (
-                      <FilterPill key={q} active={false} onClick={() => setReply(q)}>
-                        {q}
-                      </FilterPill>
-                    ))}
-                  </div>
-                  <textarea
-                    id="fb-reply"
-                    className="dc-input"
-                    value={reply}
-                    onChange={(e) => setReply(e.target.value)}
-                    placeholder="Escreva sua orientação…"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                        e.preventDefault();
-                        void send();
-                      }
-                    }}
-                  />
-                  <div className="fb-reply__foot">
-                    <span className="dc-faint" style={{ fontSize: 12 }}>
-                      <kbd className="dc-kbd">⌘ Enter</kbd> envia
-                    </span>
-                    <div style={{ display: 'flex', gap: 8 }}>
-                      <Button size="sm" disabled={sending || reply.trim().length < 3} onClick={() => void send('resolvido')}>
-                        Enviar e resolver
-                      </Button>
-                      <Button size="sm" variant="primary" icon={<Send size={14} />} disabled={sending || reply.trim().length < 3} onClick={() => void send()}>
-                        {sending ? 'Enviando…' : 'Responder'}
-                      </Button>
-                    </div>
+              <section className="fb-sec fb-reply" aria-label="Responder">
+                <label htmlFor="fb-reply" className="fb-sec__title">
+                  Responder
+                </label>
+                <div className="fb-quick">
+                  {(selected.has_pain ? [...PAIN_QUICK, ...QUICK] : QUICK).map((q) => (
+                    <FilterPill key={q} active={false} onClick={() => setReply(q)}>
+                      {q}
+                    </FilterPill>
+                  ))}
+                </div>
+                <textarea
+                  id="fb-reply"
+                  className="dc-input"
+                  value={reply}
+                  onChange={(e) => setReply(e.target.value)}
+                  placeholder="Escreva sua orientação…"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                      e.preventDefault();
+                      void send();
+                    }
+                  }}
+                />
+                <div className="fb-reply__foot">
+                  <span className="dc-faint fb-hint">
+                    <kbd className="dc-kbd">⌘ Enter</kbd> envia
+                  </span>
+                  <div className="sc-actions">
+                    <Button size="sm" disabled={sending || reply.trim().length < 3} onClick={() => void send('resolvido')}>
+                      Enviar e resolver
+                    </Button>
+                    <Button size="sm" variant="primary" icon={<Send size={14} />} disabled={sending || reply.trim().length < 3} onClick={() => void send()}>
+                      {sending ? 'Enviando…' : 'Responder'}
+                    </Button>
                   </div>
                 </div>
-              </Card>
-            </div>
+              </section>
+            </Card>
           ) : null}
         </div>
       )}

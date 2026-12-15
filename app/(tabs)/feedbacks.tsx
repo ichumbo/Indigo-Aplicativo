@@ -497,7 +497,7 @@ export default function FeedbacksScreen() {
             />
             <FeedbackStat
               icon="chatbubble"
-              label="Sem resposta"
+              label="Pendentes"
               value={unansweredCount}
               active={unansweredOnly}
               onPress={() => setUnansweredOnly((curr) => !curr)}

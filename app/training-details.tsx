@@ -40,6 +40,12 @@ import {
   startTrainingExecution,
   finishTrainingExecution,
 } from "@/services/training-plan-store";
+import {
+  formatPlannedSetTarget,
+  getPlannedSetCount,
+  getPlannedSetTarget,
+  type PlannedSetTarget,
+} from "@/services/planned-set-utils";
 import { useResponsiveLayout } from "@/constants/responsive";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
@@ -368,17 +374,13 @@ export default function ExerciseDetailScreen() {
   const nextPendingSet = useMemo(() => {
     for (let exIndex = currentExerciseIndex; exIndex < exercises.length; exIndex += 1) {
       const exercise = exercises[exIndex];
-      const total = exercise.plannedSetDetails?.length || exercise.plannedSets;
+      const total = getPlannedSetCount(exercise);
       for (let setIndex = 1; setIndex <= total; setIndex += 1) {
         if (getSetDraft(drafts, exercise.id, setIndex).completed) continue;
-        const planned = exercise.plannedSetDetails?.[setIndex - 1];
-        const load = planned?.load || (exercise.plannedLoad !== undefined ? String(exercise.plannedLoad) : "");
-        const reps = planned?.reps || (exercise.plannedRepsMin && exercise.plannedRepsMax
-          ? `${exercise.plannedRepsMin}-${exercise.plannedRepsMax}`
-          : exercise.plannedReps !== undefined ? String(exercise.plannedReps) : "");
-        const detail = [load ? `${load} ${formatLoadUnitLabel(exercise.loadUnit).toLowerCase()}` : "", reps ? `${reps} reps` : ""]
-          .filter(Boolean)
-          .join(" × ");
+        const detail = formatPlannedSetTarget(
+          getPlannedSetTarget(exercise, setIndex),
+          formatLoadUnitLabel(exercise.loadUnit).toLowerCase(),
+        );
         return { title: exercise.name, detail: [`Série ${setIndex}`, detail].filter(Boolean).join(" · ") };
       }
     }
@@ -398,8 +400,7 @@ export default function ExerciseDetailScreen() {
   const toggleSetCompleted = (exercise: TrainingExercisePrescription, setIndex: number, wasCompleted: boolean) => {
     updateSetDraft(exercise.id, setIndex, { completed: !wasCompleted });
     if (wasCompleted) return;
-    const planned = exercise.plannedSetDetails?.[setIndex - 1];
-    restTimer.start(resolveRestSeconds(planned?.restSeconds, exercise.restSeconds));
+    restTimer.start(resolveRestSeconds(getPlannedSetTarget(exercise, setIndex).restSeconds, exercise.restSeconds));
   };
 
   const currentExerciseCompletion = currentExercise ? getExerciseCompletion(drafts, currentExercise) : { completed: 0, total: 0 };
@@ -612,12 +613,13 @@ export default function ExerciseDetailScreen() {
 
         <View style={styles.setList}>
           {Array.from(
-            { length: currentExercise.plannedSetDetails?.length || currentExercise.plannedSets },
+            { length: getPlannedSetCount(currentExercise) },
             (_, index) => {
             const setIndex = index + 1;
             const draft = getSetDraft(drafts, currentExercise.id, setIndex);
-            const plannedSet = currentExercise.plannedSetDetails?.[index];
-            const primaryField = getPrimarySetField(currentExercise, draft, plannedSet);
+            const target = getPlannedSetTarget(currentExercise, setIndex);
+            const targetLabel = formatPlannedSetTarget(target, formatLoadUnitLabel(currentExercise.loadUnit).toLowerCase());
+            const primaryField = getPrimarySetField(currentExercise, draft, target);
             const showLoad = shouldShowLoadInput(currentExercise);
 
             return (
@@ -646,7 +648,9 @@ export default function ExerciseDetailScreen() {
                     </TouchableOpacity>
                     <View>
                       <Text style={[styles.setCardTitle, { color: theme.text }]}>Serie {setIndex}</Text>
-                      <Text style={[styles.setCardStatus, { color: theme.textSecondary }]}>{draft.completed ? "Concluida" : "Pendente"}</Text>
+                      <Text style={[styles.setCardStatus, { color: theme.textSecondary }]} numberOfLines={1}>
+                        {[draft.completed ? "Concluida" : "Pendente", targetLabel ? `Alvo ${targetLabel}` : ""].filter(Boolean).join(" · ")}
+                      </Text>
                     </View>
                   </View>
                   <TouchableOpacity
@@ -678,20 +682,14 @@ export default function ExerciseDetailScreen() {
                     <SetField
                       label={formatLoadUnitLabel(currentExercise.loadUnit)}
                       value={draft.load}
-                      placeholder={
-                        plannedSet?.load
-                          ? plannedSet.load
-                          : currentExercise.plannedLoad !== undefined
-                          ? String(currentExercise.plannedLoad)
-                          : "-"
-                      }
+                      placeholder={target.load || "-"}
                       onChangeText={(load) => updateSetDraft(currentExercise.id, setIndex, { load })}
                     />
                   ) : null}
                   <SetField
                     label="RPE"
                     value={draft.effort}
-                    placeholder="0-10"
+                    placeholder={target.rpe || "0-10"}
                     onChangeText={(effort) => updateSetDraft(currentExercise.id, setIndex, { effort })}
                   />
                 </View>
@@ -1215,7 +1213,7 @@ function getExerciseCompletion(drafts: DraftByExercise, exercise: TrainingExerci
   const completed = Object.values(bySet).filter((draft) => draft.completed).length;
   return {
     completed,
-    total: exercise.plannedSets,
+    total: getPlannedSetCount(exercise),
   };
 }
 
@@ -1244,7 +1242,7 @@ function getYoutubeThumbnailUrl(videoUrl?: string) {
 function getPrimarySetField(
   exercise: TrainingExercisePrescription,
   draft: SetDraft,
-  plannedSet?: NonNullable<TrainingExercisePrescription["plannedSetDetails"]>[number]
+  target?: PlannedSetTarget
 ) {
   if (!hasPlannedReps(exercise) && exercise.durationSeconds) {
     return {
@@ -1267,7 +1265,7 @@ function getPrimarySetField(
   return {
     label: "Reps",
     value: draft.reps,
-    placeholder: plannedSet?.reps || getRepsPlaceholder(exercise),
+    placeholder: target?.reps || getRepsPlaceholder(exercise),
     patch: (reps: string): Partial<SetDraft> => ({ reps }),
   };
 }

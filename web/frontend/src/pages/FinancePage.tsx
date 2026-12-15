@@ -11,21 +11,28 @@ import { FilterPill, Pill } from '../components/ui/Pill';
 import { Avatar } from '../components/ui/Avatar';
 import { StatTile } from '../components/ui/StatTile';
 import { SkeletonCard } from '../components/ui/Skeleton';
-import { Modal } from '../components/ui/Overlay';
+import { Tabs } from '../components/ui/Tabs';
 import { useToast } from '../components/ui/Toast';
 import { ChargeActions, ChargeStatusPill, PayModal, PlanDrawer } from '../finance/components';
+import { BillingPreferences, RemindersPanel } from '../finance/reminders';
 import {
   apiError,
+  DEFAULT_BILLING_SETTINGS,
   formatBRL,
   formatDateBR,
+  hasLocalFinanceSettings,
   loadFinanceSettings,
   monthLabel,
   PERIODICITY_LABEL,
   saveFinanceSettings,
+  settingsPayload,
   shiftMonth,
+  shouldMigrateLocalSettings,
   todayKey,
   type BillingCharge,
   type BillingPlan,
+  type BillingReminder,
+  type BillingSettings,
 } from '../finance/logic';
 import '../styles/workouts.css';
 import '../styles/phase3.css';
@@ -60,6 +67,7 @@ export function FinancePage() {
   const { students } = useWorkspace();
   const [params, setParams] = useSearchParams();
   const month = params.get('mes') ?? todayKey().slice(0, 7);
+  const tab = params.get('aba') === 'preferencias' ? 'preferencias' : 'cobrancas';
   const filter = (FILTERS.some((f) => f.id === params.get('filtro')) ? params.get('filtro') : 'all') as Filter;
 
   const [charges, setCharges] = useState<BillingCharge[]>([]);
@@ -69,8 +77,45 @@ export function FinancePage() {
   const [loading, setLoading] = useState(true);
   const [planDrawer, setPlanDrawer] = useState<{ open: boolean; plan: BillingPlan | null }>({ open: false, plan: null });
   const [paying, setPaying] = useState<BillingCharge | null>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settings, setSettings] = useState(loadFinanceSettings);
+  const [reminders, setReminders] = useState<BillingReminder[]>([]);
+  const [billingSettings, setBillingSettings] = useState<BillingSettings>(DEFAULT_BILLING_SETTINGS);
+
+  /** Mantém o cache local usado pelo botão "Cobrar" das cobranças em sincronia com o servidor. */
+  const applySettings = useCallback((s: BillingSettings) => {
+    setBillingSettings(s);
+    saveFinanceSettings({ pixKey: s.pixKey, template: s.messageTemplate });
+  }, []);
+
+  const loadReminders = useCallback(async () => {
+    try {
+      const r = await apiClient.get('/billing/reminders');
+      setReminders(r.data?.reminders ?? []);
+    } catch (e) {
+      toast.show(apiError(e, 'Não foi possível carregar os lembretes.'), 'error');
+    }
+  }, [toast]);
+
+  // Preferências no servidor; na primeira vez migra Pix/mensagem que estavam só neste navegador.
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const r = await apiClient.get('/billing/settings');
+        let s: BillingSettings = r.data?.settings ?? DEFAULT_BILLING_SETTINGS;
+        const local = loadFinanceSettings();
+        if (shouldMigrateLocalSettings(s, hasLocalFinanceSettings(), local)) {
+          const migrated = await apiClient.put('/billing/settings', settingsPayload({ ...s, pixKey: local.pixKey, messageTemplate: local.template }));
+          s = migrated.data.settings;
+          toast.show('Chave Pix e mensagem deste navegador agora estão salvas na sua conta.');
+          void loadReminders();
+        }
+        if (alive) applySettings(s);
+      } catch (e) {
+        toast.show(apiError(e, 'Não foi possível carregar as preferências de cobrança.'), 'error');
+      }
+    })();
+    return () => { alive = false; };
+  }, [applySettings, loadReminders, toast]);
 
   const load = useCallback(async () => {
     try {
@@ -83,12 +128,13 @@ export function FinancePage() {
       setSummary(s.data?.summary ?? null);
       setHistory(s.data?.history ?? []);
       setPlans(p.data?.plans ?? []);
+      void loadReminders();
     } catch (e) {
       toast.show(apiError(e, 'Não foi possível carregar o financeiro.'), 'error');
     } finally {
       setLoading(false);
     }
-  }, [month, toast]);
+  }, [month, toast, loadReminders]);
 
   useEffect(() => {
     void load();
@@ -134,11 +180,25 @@ export function FinancePage() {
           <p className="dc-page-sub">Mensalidades por aluno, vencimentos e cobrança pelo WhatsApp. Sem taxa de gateway.</p>
         </div>
         <div className="p3-row">
-          <Button size="sm" variant="ghost" icon={<Settings2 size={14} />} onClick={() => setSettingsOpen(true)}>Pix e mensagem</Button>
+          <Button size="sm" variant="ghost" icon={<Settings2 size={14} />} onClick={() => setParam('aba', 'preferencias')}>Pix e lembretes</Button>
           <Button variant="primary" icon={<Plus size={15} />} onClick={() => setPlanDrawer({ open: true, plan: null })}>Nova mensalidade</Button>
         </div>
       </div>
 
+      <Tabs
+        label="Seções do financeiro"
+        value={tab}
+        onChange={(id) => setParam('aba', id === 'cobrancas' ? null : id)}
+        items={[
+          { id: 'cobrancas', label: 'Cobranças', count: reminders.filter((r) => !r.remindedToday).length || undefined },
+          { id: 'preferencias', label: 'Preferências' },
+        ]}
+      />
+
+      {tab === 'preferencias' ? (
+        <BillingPreferences key={billingSettings.updatedAt ?? 'default'} settings={billingSettings} onSaved={(s) => { applySettings(s); void loadReminders(); }} />
+      ) : (
+      <>
       <div className="dc-toolbar">
         <div className="fi-month">
           <Button size="sm" variant="ghost" iconOnly aria-label="Mês anterior" icon={<ChevronLeft size={16} />} onClick={() => setParam('mes', shiftMonth(month, -1))} />
@@ -159,6 +219,8 @@ export function FinancePage() {
             <StatTile label="Em atraso (total)" value={<span className="p3-money">{formatBRL(summary?.overdueTotalCents ?? 0)}</span>} hint={`${summary?.overdueTotalCount ?? 0} em aberto`} icon={<Receipt size={16} />} tone="warning" />
           </div>
 
+          {reminders.length ? <RemindersPanel reminders={reminders} onChanged={() => void loadReminders()} /> : null}
+
           <div className="p3-two">
             <div className="p3-col">
               <div className="dc-filters" role="group" aria-label="Filtrar cobranças">
@@ -172,7 +234,7 @@ export function FinancePage() {
                     icon={<Receipt size={20} />}
                     title={charges.length ? 'Nada neste filtro' : 'Nenhuma cobrança neste mês'}
                     text={plans.length ? 'Troque o filtro ou o mês.' : 'Crie a mensalidade de um aluno e as cobranças são geradas automaticamente.'}
-                    action={plans.length ? undefined : <Button variant="primary" onClick={() => setPlanDrawer({ open: true, plan: null })}>Nova mensalidade</Button>}
+                    action={plans.length ? undefined : <Button onClick={() => setPlanDrawer({ open: true, plan: null })}>Nova mensalidade</Button>}
                   />
                 </Card>
               ) : (
@@ -236,32 +298,11 @@ export function FinancePage() {
           </div>
         </>
       )}
+      </>
+      )}
 
       <PlanDrawer open={planDrawer.open} plan={planDrawer.plan} students={students} onClose={() => setPlanDrawer({ open: false, plan: null })} onSaved={onChanged} />
       <PayModal charge={paying} onClose={() => setPaying(null)} onPaid={onChanged} />
-      <Modal
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        title="Pix e mensagem de cobrança"
-        footer={
-          <>
-            <Button onClick={() => setSettingsOpen(false)}>Cancelar</Button>
-            <Button variant="primary" onClick={() => { saveFinanceSettings(settings); setSettingsOpen(false); toast.show('Preferências salvas neste navegador.'); }}>Salvar</Button>
-          </>
-        }
-      >
-        <div className="p3-form">
-          <div className="dc-field" style={{ margin: 0 }}>
-            <label htmlFor="fi-pix">Chave Pix</label>
-            <input id="fi-pix" className="dc-input" value={settings.pixKey} placeholder="CPF, e-mail, telefone ou aleatória" onChange={(e) => setSettings({ ...settings, pixKey: e.target.value })} />
-          </div>
-          <div className="dc-field" style={{ margin: 0 }}>
-            <label htmlFor="fi-tpl">Mensagem</label>
-            <textarea id="fi-tpl" className="dc-input" rows={5} value={settings.template} onChange={(e) => setSettings({ ...settings, template: e.target.value })} />
-          </div>
-          <p className="p3-hint">Variáveis: {'{nome}'}, {'{valor}'}, {'{vencimento}'}, {'{pix}'}. O botão “Cobrar” abre o WhatsApp com o texto pronto.</p>
-        </div>
-      </Modal>
     </>
   );
 }

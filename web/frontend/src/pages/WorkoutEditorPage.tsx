@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Check, CloudOff, Copy, Dumbbell, Keyboard, Library, Loader2, Plus, Send, Trash2, Users } from 'lucide-react';
+import { ArrowLeft, Check, CloudOff, Copy, Dumbbell, Keyboard, Library, Loader2, Plus, Redo2, Send, Trash2, Undo2, Users } from 'lucide-react';
 import { apiClient } from '../api/client';
 import type { Exercise } from '../types';
 import { useWorkspace } from '../workspace/WorkspaceContext';
@@ -10,7 +10,9 @@ import { buttonClass } from '../components/ui/buttonClass';
 import { Drawer, Modal } from '../components/ui/Overlay';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Loader } from '../components/common/Loader';
-import { editorReducer, comboInfo, type EditorAction } from '../workouts/editorReducer';
+import { editorHistoryReducer, comboInfo, historyGroup, type EditorAction } from '../workouts/editorReducer';
+import { initHistory } from '../workouts/history';
+import { useTouchDrag, type DragPayload, type DropTarget } from '../workouts/useTouchDrag';
 import { ExerciseCatalog, CATALOG_MIME, type CatalogPick } from '../workouts/ExerciseCatalog';
 import { ExerciseCard, EX_MIME } from '../workouts/ExerciseCard';
 import {
@@ -27,6 +29,7 @@ import {
   type WorkoutTemplate,
 } from '../workouts/model';
 import '../styles/workouts.css';
+import '../styles/editor-touch.css';
 
 type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'local' | 'error';
 
@@ -76,7 +79,10 @@ export function WorkoutEditorPage() {
   const toast = useToast();
   const { students, refresh } = useWorkspace();
 
-  const [days, dispatchRaw] = useReducer(editorReducer, [] as EditorDay[]);
+  const [hist, dispatchHist] = useReducer(editorHistoryReducer, [] as EditorDay[], initHistory);
+  const days = hist.present;
+  const canUndo = hist.past.length > 0;
+  const canRedo = hist.future.length > 0;
   const [activeDay, setActiveDay] = useState<string | null>(null);
   const [meta, setMeta] = useState<Meta>(() => ({
     name: '',
@@ -108,7 +114,18 @@ export function WorkoutEditorPage() {
 
   const dispatch = useCallback((a: EditorAction) => {
     editVersion.current += 1;
-    dispatchRaw(a);
+    dispatchHist({ type: 'do', action: a, group: historyGroup(a), at: Date.now() });
+    setSaveState('dirty');
+  }, []);
+
+  const undo = useCallback(() => {
+    editVersion.current += 1;
+    dispatchHist({ type: 'undo' });
+    setSaveState('dirty');
+  }, []);
+  const redo = useCallback(() => {
+    editVersion.current += 1;
+    dispatchHist({ type: 'redo' });
     setSaveState('dirty');
   }, []);
 
@@ -141,7 +158,7 @@ export function WorkoutEditorPage() {
     let cancelled = false;
     const finish = (d: EditorDay[], m?: Partial<Meta>) => {
       if (cancelled) return;
-      dispatchRaw({ type: 'replace', days: d });
+      dispatchHist({ type: 'reset', present: d });
       setActiveDay(d[0]?.key ?? null);
       if (m) setMeta((cur) => ({ ...cur, ...m }));
       editVersion.current = 0;
@@ -239,7 +256,15 @@ export function WorkoutEditorPage() {
           const plan = res.data.workout as RawPlan;
           const fresh = daysFromPlan(plan);
           // sincroniza ids/status das sessões criadas no servidor sem perder o que foi digitado durante o envio
-          dispatchRaw({ type: 'replace', days: days.map((d, i) => ({ ...d, id: fresh[i]?.id ?? d.id, status: fresh[i]?.status ?? d.status })) });
+          // aplica também ao histórico, para desfazer não "perder" ids e duplicar sessões no próximo salvamento
+          const byKey = new Map(days.map((d, i) => [d.key, { id: fresh[i]?.id ?? d.id, status: fresh[i]?.status ?? d.status }]));
+          dispatchHist({
+            type: 'mapAll',
+            fn: (snap) => snap.map((d) => {
+              const f = byKey.get(d.key);
+              return f && (f.id !== d.id || f.status !== d.status) ? { ...d, id: f.id, status: f.status } : d;
+            }),
+          });
           setMeta((m) => ({ ...m, status: plan.status }));
           if (!entityId) newId = plan.id;
         }
@@ -307,14 +332,26 @@ export function WorkoutEditorPage() {
   const dayKey = day?.key;
 
   const saveRef = useRef(save);
+  const undoRef = useRef(undo);
+  const redoRef = useRef(redo);
   useEffect(() => {
     saveRef.current = save;
-  }, [save]);
+    undoRef.current = undo;
+    redoRef.current = redo;
+  }, [save, undo, redo]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
-      if (mod && key === 's') {
+      const native = e.target instanceof Element && !!e.target.closest('[data-native-undo]');
+      if (mod && key === 'z' && !native && !e.altKey) {
+        e.preventDefault();
+        if (e.shiftKey) redoRef.current();
+        else undoRef.current();
+      } else if (mod && key === 'y' && !e.shiftKey && !native && !isMac) {
+        e.preventDefault();
+        redoRef.current();
+      } else if (mod && key === 's') {
         e.preventDefault();
         void saveRef.current();
       } else if (mod && key === 'd') {
@@ -377,6 +414,19 @@ export function WorkoutEditorPage() {
   );
 
   const exercisesOfDay = day?.exercises;
+  const touchDrag = useTouchDrag({
+    onOver: (t: DropTarget) => setDragOver(t),
+    onDrop: (t: DropTarget, p: DragPayload) => {
+      setDragOver(null);
+      if (!t || !dayKey || !exercisesOfDay) return;
+      const idx = t.key === '__end' ? exercisesOfDay.length : exercisesOfDay.findIndex((x) => x.key === t.key) + (t.pos === 'after' ? 1 : 0);
+      if (p.kind === 'ex') dispatch({ type: 'moveExercise', day: dayKey, ex: p.key, to: idx });
+      else {
+        dispatch({ type: 'addExercise', day: dayKey, ...p.pick, index: idx });
+        setCatalogOpen(false);
+      }
+    },
+  });
   const onDropCard = useCallback(
     (e: DragEvent, key: string) => {
       const idx = exercisesOfDay?.findIndex((x) => x.key === key) ?? -1;
@@ -413,7 +463,7 @@ export function WorkoutEditorPage() {
     );
   }
 
-  const catalogEl = <ExerciseCatalog exercises={catalog} onPick={onPick} target={day?.name || 'o dia'} />;
+  const catalogEl = <ExerciseCatalog exercises={catalog} onPick={onPick} target={day?.name || 'o dia'} onTouchDrag={touchDrag} />;
   const published = meta.status === 'ativo' && !!entityId;
 
   return (
@@ -427,6 +477,7 @@ export function WorkoutEditorPage() {
             <span className="dc-eyebrow">{isTemplate ? 'Modelo de treino' : entityId ? `Treino${studentName ? ` · ${studentName}` : ''}` : 'Novo treino'}</span>
             <input
               className="we-title"
+              data-native-undo=""
               value={meta.name}
               placeholder={isTemplate ? 'Nome do modelo' : 'Nome do treino (ex.: Hipertrofia ABC)'}
               aria-label="Nome do treino"
@@ -436,6 +487,10 @@ export function WorkoutEditorPage() {
         </div>
         <div className="we-top__right">
           <SaveIndicator state={saveState} at={savedAt} live={live} />
+          <div className="we-history" role="group" aria-label="Histórico de edição">
+            <Button variant="ghost" size="sm" iconOnly icon={<Undo2 size={16} />} aria-label="Desfazer" title={`Desfazer (${MOD} Z)`} disabled={!canUndo} onClick={undo} />
+            <Button variant="ghost" size="sm" iconOnly icon={<Redo2 size={16} />} aria-label="Refazer" title={`Refazer (${isMac ? '⇧⌘ Z' : 'Ctrl Y'})`} disabled={!canRedo} onClick={redo} />
+          </div>
           <Button variant="ghost" size="sm" iconOnly icon={<Keyboard size={16} />} aria-label="Atalhos de teclado" title="Atalhos" onClick={() => setHelpOpen(true)} />
           {isTemplate ? (
             <>
@@ -495,7 +550,7 @@ export function WorkoutEditorPage() {
         )}
         <label className="we-meta__f">
           <span>Objetivo</span>
-          <input className="dc-input" value={meta.objective} onChange={(e) => patchMeta({ objective: e.target.value })} placeholder="Hipertrofia" />
+          <input className="dc-input" data-native-undo="" value={meta.objective} onChange={(e) => patchMeta({ objective: e.target.value })} placeholder="Hipertrofia" />
         </label>
         <div className="we-meta__stats" aria-label="Resumo do treino">
           <span>
@@ -604,6 +659,7 @@ export function WorkoutEditorPage() {
                   onFocusEx={onFocusEx}
                   onDragOverCard={onDragOverCard}
                   onDropCard={onDropCard}
+                  onTouchDrag={touchDrag}
                 />
               ))}
               <li
@@ -621,12 +677,12 @@ export function WorkoutEditorPage() {
 
           <label className="we-notes">
             <span>Orientações gerais para o aluno</span>
-            <textarea className="dc-input" value={meta.notes} onChange={(e) => patchMeta({ notes: e.target.value })} placeholder="Aquecimento, progressão de carga, cuidados…" />
+            <textarea className="dc-input" data-native-undo="" value={meta.notes} onChange={(e) => patchMeta({ notes: e.target.value })} placeholder="Aquecimento, progressão de carga, cuidados…" />
           </label>
         </section>
       </div>
 
-      <Drawer open={catalogOpen} onClose={() => setCatalogOpen(false)} title="Adicionar exercício">
+      <Drawer open={catalogOpen} onClose={() => setCatalogOpen(false)} title="Adicionar exercício" className="we-cat-drawer">
         {catalogOpen ? catalogEl : null}
       </Drawer>
 
@@ -636,6 +692,10 @@ export function WorkoutEditorPage() {
           <dd>Nova série (com o cursor numa série)</dd>
           <dt><kbd className="dc-kbd">{MOD} D</kbd></dt>
           <dd>Duplicar o exercício em foco</dd>
+          <dt><kbd className="dc-kbd">{MOD} Z</kbd></dt>
+          <dd>Desfazer</dd>
+          <dt><kbd className="dc-kbd">{isMac ? '⇧⌘ Z' : 'Ctrl Y'}</kbd></dt>
+          <dd>Refazer</dd>
           <dt><kbd className="dc-kbd">{MOD} S</kbd></dt>
           <dd>Salvar agora</dd>
           <dt><kbd className="dc-kbd">/</kbd></dt>

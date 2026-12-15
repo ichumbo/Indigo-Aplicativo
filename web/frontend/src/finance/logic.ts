@@ -119,6 +119,7 @@ export const STATUS_TONE: Record<ChargeKind, 'danger' | 'warning' | 'success' | 
 };
 
 const SETTINGS_KEY = 'dc_finance_settings_v1';
+/** Cache local das preferências (a fonte da verdade é GET/PUT /billing/settings). */
 export interface FinanceSettings {
   pixKey: string;
   template: string;
@@ -133,6 +134,65 @@ export function loadFinanceSettings(): FinanceSettings {
 }
 export function saveFinanceSettings(s: FinanceSettings) {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+}
+export function hasLocalFinanceSettings() {
+  try {
+    return localStorage.getItem(SETTINGS_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** Preferências de cobrança persistidas no servidor. */
+export interface BillingSettings {
+  pixKey: string;
+  messageTemplate: string;
+  daysBefore: number;
+  remindDueToday: boolean;
+  remindOverdue: boolean;
+  isDefault?: boolean;
+  updatedAt?: string | null;
+}
+
+export const DEFAULT_BILLING_SETTINGS: BillingSettings = {
+  pixKey: '',
+  messageTemplate: DEFAULT_MESSAGE_TEMPLATE,
+  daysBefore: 3,
+  remindDueToday: true,
+  remindOverdue: true,
+};
+
+/** Primeira vez: servidor ainda sem preferências + navegador com Pix/mensagem salvos → migrar. */
+export function shouldMigrateLocalSettings(server: Pick<BillingSettings, 'isDefault'>, hasLocal: boolean, local: FinanceSettings) {
+  return Boolean(server.isDefault) && hasLocal && (local.pixKey.trim() !== '' || local.template.trim() !== DEFAULT_MESSAGE_TEMPLATE);
+}
+
+/** Corpo do PUT /billing/settings. */
+export function settingsPayload(s: BillingSettings) {
+  return {
+    pixKey: s.pixKey.trim() || null,
+    messageTemplate: s.messageTemplate.trim() || null,
+    daysBefore: Math.min(15, Math.max(0, Math.round(Number(s.daysBefore) || 0))),
+    remindDueToday: Boolean(s.remindDueToday),
+    remindOverdue: Boolean(s.remindOverdue),
+  };
+}
+
+export interface BillingReminder {
+  chargeId: string;
+  studentId: string;
+  studentName: string;
+  studentAvatar?: string | null;
+  phone: string | null;
+  amountCents: number;
+  dueDate: string;
+  kind: 'overdue' | 'due_today' | 'upcoming';
+  days: number;
+  label: string;
+  message: string;
+  whatsappUrl: string;
+  remindedAt: string | null;
+  remindedToday: boolean;
 }
 
 export function chargeMessage(c: Pick<BillingCharge, 'studentName' | 'amountCents' | 'dueDate'>, settings = loadFinanceSettings()) {

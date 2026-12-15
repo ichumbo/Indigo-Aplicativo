@@ -1,4 +1,5 @@
-import { memo, useDeferredValue, useMemo, useState } from 'react';
+import { memo, useDeferredValue, useMemo, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import type { DragMode, DragPayload } from './useTouchDrag';
 import { Plus } from 'lucide-react';
 import type { Exercise } from '../types';
 import { SearchInput } from '../components/ui/SearchInput';
@@ -20,11 +21,13 @@ interface Props {
   onPick: (p: CatalogPick) => void;
   /** Rótulo do dia ativo, para o texto de ajuda. */
   target: string;
+  /** Arrastar por toque (segurar e arrastar) para o treino. */
+  onTouchDrag?: (e: ReactPointerEvent<HTMLElement>, p: DragPayload, mode: DragMode) => void;
 }
 
 const groupOf = (e: Exercise) => e.category || e.muscle_groups?.[0] || 'Geral';
 
-export const ExerciseCatalog = memo(function ExerciseCatalog({ exercises, onPick, target }: Props) {
+export const ExerciseCatalog = memo(function ExerciseCatalog({ exercises, onPick, target, onTouchDrag }: Props) {
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('Todos');
   const deferred = useDeferredValue(query);
@@ -71,7 +74,7 @@ export const ExerciseCatalog = memo(function ExerciseCatalog({ exercises, onPick
         ))}
       </div>
       <p className="we-cat__hint">
-        {list.length} {list.length === 1 ? 'exercício' : 'exercícios'} · clique ou arraste para <b>{target}</b>
+        {list.length} {list.length === 1 ? 'exercício' : 'exercícios'} · toque/clique ou arraste para <b>{target}</b>
       </p>
       <ul className="we-cat__list we-cat__grid">
         {list.map((e) => (
@@ -84,6 +87,7 @@ export const ExerciseCatalog = memo(function ExerciseCatalog({ exercises, onPick
                 ev.dataTransfer.setData(CATALOG_MIME, JSON.stringify({ name: e.name, muscleGroup: groupOf(e), catalogId: e.id }));
                 ev.dataTransfer.effectAllowed = 'copy';
               }}
+              onPointerDown={onTouchDrag ? (ev) => onTouchDrag(ev, { kind: 'catalog', pick: { name: e.name, muscleGroup: groupOf(e), catalogId: e.id } }, 'longpress') : undefined}
               onClick={() => pick(e)}
               title={`Adicionar ${e.name}`}
             >

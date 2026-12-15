@@ -209,7 +209,7 @@ export default function TrainerRankingEvolutionScreen() {
           avatar: item.avatar,
           value: item.evolutionCount,
           display: String(item.evolutionCount),
-          unit: item.evolutionCount === 1 ? "exercício em alta" : "exercícios em alta",
+          unit: "em alta",
           subtitle: item.currentWorkoutName || `+${item.gainPercent}% ganho de carga`,
         };
       }),

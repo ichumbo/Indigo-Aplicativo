@@ -8,6 +8,7 @@ use App\Models\BillingCharge;
 use App\Models\BillingPlan;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Services\BillingChargeSync;
 use App\Services\BillingLogic;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -285,46 +286,14 @@ class BillingController extends Controller
         $plan->start_date ??= $this->today();
     }
 
-    /** Gera cobranças faltantes de um plano (nunca altera as existentes). */
     private function syncPlan(BillingPlan $plan, ?string $until = null): int
     {
-        if ($plan->status !== 'active') {
-            return 0;
-        }
-        $until ??= BillingLogic::endOfMonth($this->today());
-        $dates = BillingLogic::planDueDates([
-            'dueDay' => (int) $plan->due_day,
-            'periodicity' => $plan->periodicity,
-            'startDate' => $plan->start_date->toDateString(),
-        ], $until);
-        $have = BillingCharge::where('plan_id', $plan->id)->pluck('id')->flip();
-        $created = 0;
-        foreach ($dates as $due) {
-            $cid = BillingLogic::chargeId($plan->id, $due);
-            if (isset($have[$cid])) {
-                continue;
-            }
-            BillingCharge::create([
-                'id' => $cid, 'trainer_id' => $plan->trainer_id, 'plan_id' => $plan->id,
-                'student_id' => $plan->student_id, 'amount_cents' => $plan->amount_cents, 'due_date' => $due,
-            ]);
-            $created++;
-        }
-
-        return $created;
+        return app(BillingChargeSync::class)->syncPlan($plan, $until);
     }
 
     private function syncAll(User $trainer, ?string $until = null): int
     {
-        $linked = array_flip($this->linkedStudentIds($trainer));
-        $n = 0;
-        foreach (BillingPlan::where('trainer_id', $trainer->id)->where('status', 'active')->get() as $plan) {
-            if (isset($linked[$plan->student_id])) {
-                $n += $this->syncPlan($plan, $until);
-            }
-        }
-
-        return $n;
+        return app(BillingChargeSync::class)->syncAll($trainer, $until);
     }
 
     private function chargesOf(User $trainer, array $f): array
