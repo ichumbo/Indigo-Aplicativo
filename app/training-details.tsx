@@ -40,11 +40,22 @@ import {
   startTrainingExecution,
   finishTrainingExecution,
 } from "@/services/training-plan-store";
+import {
+  formatPlannedSetTarget,
+  getPlannedSetCount,
+  getPlannedSetTarget,
+  type PlannedSetTarget,
+} from "@/services/planned-set-utils";
 import { useResponsiveLayout } from "@/constants/responsive";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
-import { createThemedStyleSheet } from "@/services/theme-store";
+import { createThemedStyleSheet, brandRgba } from "@/services/theme-store";
+import { getLastExerciseSets, suggestLoad } from "@/services/load-suggestion-service";
+import { resolveRestSeconds } from "@/services/rest-timer-service";
+import { useRestTimer } from "@/components/workout-session/use-rest-timer";
+import { RestTimerBar } from "@/components/workout-session/rest-timer-bar";
+import { LoadSuggestionRow } from "@/components/workout-session/load-suggestion-row";
 
 type SetDraft = {
   reps: string;
@@ -360,6 +371,38 @@ export default function ExerciseDetailScreen() {
     confirmFinish();
   };
 
+  const nextPendingSet = useMemo(() => {
+    for (let exIndex = currentExerciseIndex; exIndex < exercises.length; exIndex += 1) {
+      const exercise = exercises[exIndex];
+      const total = getPlannedSetCount(exercise);
+      for (let setIndex = 1; setIndex <= total; setIndex += 1) {
+        if (getSetDraft(drafts, exercise.id, setIndex).completed) continue;
+        const detail = formatPlannedSetTarget(
+          getPlannedSetTarget(exercise, setIndex),
+          formatLoadUnitLabel(exercise.loadUnit).toLowerCase(),
+        );
+        return { title: exercise.name, detail: [`Série ${setIndex}`, detail].filter(Boolean).join(" · ") };
+      }
+    }
+    return undefined;
+  }, [drafts, exercises, currentExerciseIndex]);
+
+  const restTimer = useRestTimer(nextPendingSet?.title);
+
+  const loadSuggestions = useMemo(() => {
+    const map: Record<string, ReturnType<typeof suggestLoad>> = {};
+    exercises.forEach((exercise) => {
+      map[exercise.id] = suggestLoad(exercise, getLastExerciseSets(previousExecutions, exercise.id));
+    });
+    return map;
+  }, [exercises, previousExecutions]);
+
+  const toggleSetCompleted = (exercise: TrainingExercisePrescription, setIndex: number, wasCompleted: boolean) => {
+    updateSetDraft(exercise.id, setIndex, { completed: !wasCompleted });
+    if (wasCompleted) return;
+    restTimer.start(resolveRestSeconds(getPlannedSetTarget(exercise, setIndex).restSeconds, exercise.restSeconds));
+  };
+
   const currentExerciseCompletion = currentExercise ? getExerciseCompletion(drafts, currentExercise) : { completed: 0, total: 0 };
   const footerBottomPadding = Math.max(18, layout.insets.bottom + 14);
   const footerReservedHeight = 14 + 48 + footerBottomPadding + 18;
@@ -415,7 +458,7 @@ export default function ExerciseDetailScreen() {
             {
               paddingTop: 8,
               paddingHorizontal: layout.horizontalPadding,
-              paddingBottom: footerReservedHeight,
+              paddingBottom: footerReservedHeight + (restTimer.timer ? 190 : 0),
               maxWidth: layout.contentMaxWidth,
             },
           ]}
@@ -570,12 +613,13 @@ export default function ExerciseDetailScreen() {
 
         <View style={styles.setList}>
           {Array.from(
-            { length: currentExercise.plannedSetDetails?.length || currentExercise.plannedSets },
+            { length: getPlannedSetCount(currentExercise) },
             (_, index) => {
             const setIndex = index + 1;
             const draft = getSetDraft(drafts, currentExercise.id, setIndex);
-            const plannedSet = currentExercise.plannedSetDetails?.[index];
-            const primaryField = getPrimarySetField(currentExercise, draft, plannedSet);
+            const target = getPlannedSetTarget(currentExercise, setIndex);
+            const targetLabel = formatPlannedSetTarget(target, formatLoadUnitLabel(currentExercise.loadUnit).toLowerCase());
+            const primaryField = getPrimarySetField(currentExercise, draft, target);
             const showLoad = shouldShowLoadInput(currentExercise);
 
             return (
@@ -595,13 +639,18 @@ export default function ExerciseDetailScreen() {
                         { borderColor: draft.completed ? brandColor : theme.cardBorder, backgroundColor: draft.completed ? brandColor : theme.cardSecondary },
                         draft.completed && styles.checkBoxActive,
                       ]}
-                      onPress={() => updateSetDraft(currentExercise.id, setIndex, { completed: !draft.completed })}
+                      onPress={() => toggleSetCompleted(currentExercise, setIndex, draft.completed)}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: draft.completed }}
+                      accessibilityLabel={`Marcar serie ${setIndex} como feita`}
                     >
                       {draft.completed && <Ionicons name="checkmark" size={16} color="#fff" />}
                     </TouchableOpacity>
                     <View>
                       <Text style={[styles.setCardTitle, { color: theme.text }]}>Serie {setIndex}</Text>
-                      <Text style={[styles.setCardStatus, { color: theme.textSecondary }]}>{draft.completed ? "Concluida" : "Pendente"}</Text>
+                      <Text style={[styles.setCardStatus, { color: theme.textSecondary }]} numberOfLines={1}>
+                        {[draft.completed ? "Concluida" : "Pendente", targetLabel ? `Alvo ${targetLabel}` : ""].filter(Boolean).join(" · ")}
+                      </Text>
                     </View>
                   </View>
                   <TouchableOpacity
@@ -611,6 +660,16 @@ export default function ExerciseDetailScreen() {
                     <Ionicons name="repeat-outline" size={17} color={brandColor} />
                   </TouchableOpacity>
                 </View>
+
+                {showLoad && loadSuggestions[currentExercise.id] ? (
+                  <LoadSuggestionRow
+                    suggestion={loadSuggestions[currentExercise.id]!}
+                    brandColor={brandColor}
+                    textColor={theme.text}
+                    mutedColor={theme.textSecondary}
+                    onApply={(load) => updateSetDraft(currentExercise.id, setIndex, { load })}
+                  />
+                ) : null}
 
                 <View style={styles.setFields}>
                   <SetField
@@ -623,20 +682,14 @@ export default function ExerciseDetailScreen() {
                     <SetField
                       label={formatLoadUnitLabel(currentExercise.loadUnit)}
                       value={draft.load}
-                      placeholder={
-                        plannedSet?.load
-                          ? plannedSet.load
-                          : currentExercise.plannedLoad !== undefined
-                          ? String(currentExercise.plannedLoad)
-                          : "-"
-                      }
+                      placeholder={target.load || "-"}
                       onChangeText={(load) => updateSetDraft(currentExercise.id, setIndex, { load })}
                     />
                   ) : null}
                   <SetField
                     label="RPE"
                     value={draft.effort}
-                    placeholder="0-10"
+                    placeholder={target.rpe || "0-10"}
                     onChangeText={(effort) => updateSetDraft(currentExercise.id, setIndex, { effort })}
                   />
                 </View>
@@ -657,6 +710,21 @@ export default function ExerciseDetailScreen() {
           {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveProgressText}>Salvar progresso</Text>}
         </TouchableOpacity>
       </ScrollView>
+
+      {restTimer.timer ? (
+        <RestTimerBar
+          timer={restTimer.timer}
+          remainingMs={restTimer.remainingMs}
+          now={restTimer.now}
+          brandColor={brandColor}
+          nextTitle={nextPendingSet?.title}
+          nextDetail={nextPendingSet?.detail}
+          bottomOffset={14 + 48 + footerBottomPadding + 10}
+          horizontalPadding={layout.horizontalPadding}
+          onAdjust={restTimer.adjust}
+          onSkip={restTimer.stop}
+        />
+      ) : null}
 
       <View
         style={[
@@ -843,7 +911,7 @@ function StatBox({
   const { theme, isDark } = useAppTheme();
   return (
     <View style={[styles.statBox, { backgroundColor: theme.card, borderColor: theme.cardBorder }, danger && styles.statBoxDanger]}>
-      <View style={[styles.statIconBox, { backgroundColor: isDark ? "rgba(217, 0, 0, 0.12)" : "rgba(217, 0, 0, 0.08)" }, danger && styles.statIconBoxDanger]}>
+      <View style={[styles.statIconBox, { backgroundColor: isDark ? brandRgba(0.12) : brandRgba(0.08) }, danger && styles.statIconBoxDanger]}>
         <Ionicons name={icon} size={17} color={danger ? "#ff4444" : theme.brand.primary} />
       </View>
       <Text style={[styles.statValue, { color: theme.text }]} numberOfLines={1}>{value}</Text>
@@ -1145,7 +1213,7 @@ function getExerciseCompletion(drafts: DraftByExercise, exercise: TrainingExerci
   const completed = Object.values(bySet).filter((draft) => draft.completed).length;
   return {
     completed,
-    total: exercise.plannedSets,
+    total: getPlannedSetCount(exercise),
   };
 }
 
@@ -1174,7 +1242,7 @@ function getYoutubeThumbnailUrl(videoUrl?: string) {
 function getPrimarySetField(
   exercise: TrainingExercisePrescription,
   draft: SetDraft,
-  plannedSet?: NonNullable<TrainingExercisePrescription["plannedSetDetails"]>[number]
+  target?: PlannedSetTarget
 ) {
   if (!hasPlannedReps(exercise) && exercise.durationSeconds) {
     return {
@@ -1197,7 +1265,7 @@ function getPrimarySetField(
   return {
     label: "Reps",
     value: draft.reps,
-    placeholder: plannedSet?.reps || getRepsPlaceholder(exercise),
+    placeholder: target?.reps || getRepsPlaceholder(exercise),
     patch: (reps: string): Partial<SetDraft> => ({ reps }),
   };
 }
@@ -1763,7 +1831,7 @@ const styles = createThemedStyleSheet(StyleSheet.create({
     backgroundColor: "rgba(0, 0, 0, 0.54)",
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.13)",
-    paddingHorizontal: 10,
+    paddingHorizontal: 6,
     paddingVertical: 7,
   },
   exerciseMiniLabel: {

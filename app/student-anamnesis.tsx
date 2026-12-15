@@ -22,6 +22,7 @@ import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { createThemedStyleSheet } from "@/services/theme-store";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
 import { shareAnamnesisAsPdf } from "@/services/student-anamnesis-pdf-service";
+import { HomeReveal } from "@/components/home-motion";
 
 interface AnamnesisData {
   medicalConditions: string[];
@@ -171,6 +172,24 @@ export default function StudentAnamnesisScreen() {
     );
   };
 
+  const completionChecks = [
+    data.medicalConditions.length > 0,
+    data.injuriesOrPain.length > 0,
+    Boolean(data.medications),
+    Boolean(data.cardiacRisk),
+    Boolean(data.surgeryHistory),
+    Boolean(data.trainingExperienceYears),
+    data.weeklyAvailabilityDays > 0,
+    data.sleepHoursPerNight > 0,
+    Boolean(data.stressLevel),
+    Boolean(data.smokingOrAlcohol),
+    Boolean(data.dietaryRestrictions),
+    Boolean(data.notes),
+  ];
+  const totalFields = completionChecks.length;
+  const filledCount = completionChecks.filter(Boolean).length;
+  const completion = Math.round((filledCount / totalFields) * 100);
+
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
@@ -200,177 +219,233 @@ export default function StudentAnamnesisScreen() {
         ]}
       />
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* STATUS BANNER */}
-        <View
-          style={[
-            styles.statusBanner,
-            data.medicalClearance
-              ? { backgroundColor: theme.badgeSuccess, borderColor: "transparent" }
-              : { backgroundColor: theme.badgeWarning, borderColor: "transparent" },
-          ]}
-        >
-          <Ionicons
-            name={data.medicalClearance ? "shield-checkmark" : "warning"}
-            size={22}
-            color={data.medicalClearance ? theme.badgeSuccessText : theme.badgeWarningText}
-          />
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.statusBannerTitle, { color: data.medicalClearance ? theme.badgeSuccessText : theme.badgeWarningText }]}>
-              {data.medicalClearance ? "Aluno Liberado para Treinos" : "Atenção: Triagem Pendente"}
+      <ScrollView
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: 110 + insets.bottom }]}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* HERO */}
+        <HomeReveal index={0}>
+          <View style={[styles.hero, { backgroundColor: brandColor }]}>
+            <Text style={styles.heroEyebrow}>FICHA DE SAÚDE</Text>
+            <Text style={styles.heroTitle} numberOfLines={2}>
+              {data.medicalClearance ? "Liberado para treinar" : "Triagem pendente"}
             </Text>
-            <Text style={[styles.statusBannerSub, { color: data.medicalClearance ? theme.badgeSuccessText : theme.badgeWarningText }]}>
-              Risco Cardiovascular: <Text style={{ fontWeight: "900" }}>{data.cardiacRisk}</Text> • Revisado em {data.reviewedAt}
+            <Text style={styles.heroSub} numberOfLines={2}>
+              Revisado em {data.reviewedAt} · Risco cardiovascular {data.cardiacRisk.toLowerCase()}
             </Text>
+            <View style={styles.heroProgressRow}>
+              <View style={styles.heroBar}>
+                <View style={[styles.heroBarFill, { width: `${completion}%` }]} />
+              </View>
+              <Text style={styles.heroPct} numberOfLines={1}>{completion}%</Text>
+            </View>
+            <Text style={styles.heroCaption}>{filledCount} de {totalFields} itens preenchidos</Text>
           </View>
-        </View>
+        </HomeReveal>
 
-        {/* SECTION 1: SAÚDE & HISTÓRICO MÉDICO */}
-        <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <View style={[styles.cardHeader, { borderBottomColor: theme.divider }]}>
-            <Ionicons name="heart-circle-outline" size={20} color={brandColor} />
-            <Text style={[styles.cardTitle, { color: theme.text }]}>Saúde & Condições Médicas</Text>
-          </View>
+        {/* SAÚDE */}
+        <HomeReveal index={1}>
+          <AnamSection icon="heart-outline" title="Saúde e condições médicas" color={brandColor}>
+            <AnamQuestion label="Patologias e condições clínicas">
+              <View style={styles.pillList}>
+                {data.medicalConditions.map((cond, idx) => (
+                  <View key={idx} style={[styles.choicePill, { backgroundColor: `${brandColor}1F` }]}>
+                    <Text style={[styles.choicePillText, { color: theme.text }]}>{cond}</Text>
+                  </View>
+                ))}
+              </View>
+            </AnamQuestion>
+            <AnamQuestion label="Risco cardiovascular">
+              <ChoicePills options={["Baixo", "Moderado", "Alto"]} value={data.cardiacRisk} color={brandColor} />
+            </AnamQuestion>
+            <AnamQuestion label="Lesões, dores ou restrições articulares">
+              {isEditing ? (
+                <TextInput
+                  style={[styles.inputBox, { backgroundColor: theme.inputBackground, borderColor: theme.inputBorder, color: theme.text }]}
+                  value={injuriesInput}
+                  onChangeText={setInjuriesInput}
+                  placeholder="Ex: Joelho esquerdo, Ombro"
+                  placeholderTextColor={theme.placeholder}
+                />
+              ) : (
+                <Text style={[styles.answer, { color: theme.text }]}>
+                  {data.injuriesOrPain.length > 0 ? data.injuriesOrPain.join(" · ") : "Nenhuma lesão relatada"}
+                </Text>
+              )}
+            </AnamQuestion>
+            <AnamQuestion label="Medicamentos de uso contínuo">
+              {isEditing ? (
+                <TextInput
+                  style={[styles.inputBox, { backgroundColor: theme.inputBackground, borderColor: theme.inputBorder, color: theme.text }]}
+                  value={medsInput}
+                  onChangeText={setMedsInput}
+                  placeholder="Ex: Nenhum"
+                  placeholderTextColor={theme.placeholder}
+                />
+              ) : (
+                <Text style={[styles.answer, { color: theme.text }]}>{data.medications || "Nenhum"}</Text>
+              )}
+            </AnamQuestion>
+            <AnamQuestion label="Histórico de cirurgias" last>
+              <Text style={[styles.answer, { color: theme.text }]}>{data.surgeryHistory}</Text>
+            </AnamQuestion>
+          </AnamSection>
+        </HomeReveal>
 
-          <View style={styles.fieldItem}>
-            <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Patologias & Condições Clínicas</Text>
-            <View style={styles.pillList}>
-              {data.medicalConditions.map((cond, idx) => (
-                <View key={idx} style={[styles.pillBadge, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-                  <Ionicons name="medkit" size={12} color={brandColor} />
-                  <Text style={[styles.pillBadgeText, { color: theme.text }]}>{cond}</Text>
+        {/* HÁBITOS */}
+        <HomeReveal index={2}>
+          <AnamSection icon="barbell-outline" title="Hábitos e rotina de treino" color={brandColor}>
+            <View style={styles.statsRow}>
+              {[
+                { value: `${data.weeklyAvailabilityDays}`, unit: "x/sem", label: "Frequência" },
+                { value: `${data.sleepHoursPerNight}`, unit: "h", label: "Sono por noite" },
+              ].map((s) => (
+                <View key={s.label} style={[styles.statBox, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
+                  <Text style={[styles.statLabel, { color: theme.textSecondary }]} numberOfLines={1}>{s.label}</Text>
+                  <Text numberOfLines={1}>
+                    <Text style={[styles.statNumber, { color: theme.text }]}>{s.value}</Text>
+                    <Text style={[styles.statUnit, { color: theme.textMuted }]}> {s.unit}</Text>
+                  </Text>
                 </View>
               ))}
             </View>
-          </View>
+            <AnamQuestion label="Nível de estresse">
+              <ChoicePills options={["Baixo", "Médio", "Alto"]} value={data.stressLevel} color={brandColor} />
+            </AnamQuestion>
+            <AnamQuestion label="Experiência prévia com musculação">
+              <Text style={[styles.answer, { color: theme.text }]}>{data.trainingExperienceYears}</Text>
+            </AnamQuestion>
+            <AnamQuestion label="Tabagismo e bebidas alcoólicas">
+              <Text style={[styles.answer, { color: theme.text }]}>{data.smokingOrAlcohol}</Text>
+            </AnamQuestion>
+            <AnamQuestion label="Restrições alimentares" last>
+              <Text style={[styles.answer, { color: theme.text }]}>{data.dietaryRestrictions}</Text>
+            </AnamQuestion>
+          </AnamSection>
+        </HomeReveal>
 
-          <View style={styles.fieldItem}>
-            <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Lesões, Dores ou Restrições Articulares</Text>
+        {/* PARECER */}
+        <HomeReveal index={3}>
+          <AnamSection icon="clipboard-outline" title="Parecer do personal" color={brandColor}>
+            <AnamQuestion label="Recomendações" last={!isEditing}>
+              {isEditing ? (
+                <TextInput
+                  style={[
+                    styles.inputBox,
+                    styles.textarea,
+                    { backgroundColor: theme.inputBackground, borderColor: theme.inputBorder, color: theme.text },
+                  ]}
+                  value={notesInput}
+                  onChangeText={setNotesInput}
+                  placeholder="Instruções para o treino..."
+                  placeholderTextColor={theme.placeholder}
+                  multiline
+                  numberOfLines={4}
+                />
+              ) : (
+                <Text style={[styles.answer, { color: theme.text }]}>{data.notes}</Text>
+              )}
+            </AnamQuestion>
             {isEditing ? (
-              <TextInput
-                style={[styles.inputBox, { backgroundColor: theme.inputBackground, borderColor: theme.inputBorder, color: theme.text }]}
-                value={injuriesInput}
-                onChangeText={setInjuriesInput}
-                placeholder="Ex: Joelho esquerdo, Ombro"
-                placeholderTextColor={theme.placeholder}
-              />
-            ) : (
-              <Text style={[styles.fieldValue, { color: theme.text }]}>
-                {data.injuriesOrPain.length > 0 ? data.injuriesOrPain.join(" • ") : "Nenhuma lesão relatada"}
-              </Text>
-            )}
-          </View>
-
-          <View style={styles.fieldItem}>
-            <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Medicamentos de Uso Contínuo</Text>
-            {isEditing ? (
-              <TextInput
-                style={[styles.inputBox, { backgroundColor: theme.inputBackground, borderColor: theme.inputBorder, color: theme.text }]}
-                value={medsInput}
-                onChangeText={setMedsInput}
-                placeholder="Ex: Nenhum"
-                placeholderTextColor={theme.placeholder}
-              />
-            ) : (
-              <Text style={[styles.fieldValue, { color: theme.text }]}>{data.medications || "Nenhum"}</Text>
-            )}
-          </View>
-
-          <View style={styles.fieldItem}>
-            <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Histórico de Cirurgias</Text>
-            <Text style={[styles.fieldValue, { color: theme.text }]}>{data.surgeryHistory}</Text>
-          </View>
-        </View>
-
-        {/* SECTION 2: HÁBITOS & ROTINA DE TREINO */}
-        <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <View style={[styles.cardHeader, { borderBottomColor: theme.divider }]}>
-            <Ionicons name="barbell-outline" size={20} color={brandColor} />
-            <Text style={[styles.cardTitle, { color: theme.text }]}>Hábitos & Rotina de Treino</Text>
-          </View>
-
-          <View style={styles.statsRow}>
-            <View style={[styles.statBox, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-              <Text style={[styles.statNumber, { color: theme.text }]}>{data.weeklyAvailabilityDays}x</Text>
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Frequência Semanal</Text>
-            </View>
-
-            <View style={[styles.statBox, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-              <Text style={[styles.statNumber, { color: theme.text }]}>{data.sleepHoursPerNight}h</Text>
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Sono / Noite</Text>
-            </View>
-
-            <View style={[styles.statBox, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-              <Text style={[styles.statNumber, { color: theme.text }]}>{data.stressLevel}</Text>
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Nível de Estresse</Text>
-            </View>
-          </View>
-
-          <View style={styles.fieldItem}>
-            <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Experiência Prévia com Musculação</Text>
-            <Text style={[styles.fieldValue, { color: theme.text }]}>{data.trainingExperienceYears}</Text>
-          </View>
-
-          <View style={styles.fieldItem}>
-            <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Tabagismo & Bebidas Alcoólicas</Text>
-            <Text style={[styles.fieldValue, { color: theme.text }]}>{data.smokingOrAlcohol}</Text>
-          </View>
-
-          <View style={styles.fieldItem}>
-            <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Restrições Alimentares</Text>
-            <Text style={[styles.fieldValue, { color: theme.text }]}>{data.dietaryRestrictions}</Text>
-          </View>
-        </View>
-
-        {/* SECTION 3: PARECER E RECOMENDAÇÕES */}
-        <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <View style={[styles.cardHeader, { borderBottomColor: theme.divider }]}>
-            <Ionicons name="clipboard-outline" size={20} color={brandColor} />
-            <Text style={[styles.cardTitle, { color: theme.text }]}>Parecer do Personal Trainer</Text>
-          </View>
-
-          {isEditing ? (
-            <TextInput
-              style={[
-                styles.inputBox,
-                styles.textarea,
-                { backgroundColor: theme.inputBackground, borderColor: theme.inputBorder, color: theme.text },
-              ]}
-              value={notesInput}
-              onChangeText={setNotesInput}
-              placeholder="Instruções para o treino..."
-              placeholderTextColor={theme.placeholder}
-              multiline
-              numberOfLines={4}
-            />
-          ) : (
-            <Text style={[styles.notesText, { color: theme.text }]}>{data.notes}</Text>
-          )}
-
-          {isEditing && (
-            <View style={[styles.clearanceRow, { borderTopColor: theme.divider }]}>
-              <Text style={[styles.clearanceLabel, { color: theme.text }]}>Liberação para Treino:</Text>
-              <Switch
-                value={medicalClearance}
-                onValueChange={setMedicalClearance}
-                trackColor={{ false: theme.cardSecondary, true: "#22C55E" }}
-                thumbColor="#FFFFFF"
-              />
-            </View>
-          )}
-        </View>
-
-        {/* CTA BUTTON */}
-        <TouchableOpacity style={styles.shareReportBtn} onPress={handleShareReport} activeOpacity={0.85}>
-          <Ionicons name="logo-whatsapp" size={20} color="#FFFFFF" />
-          <Text style={styles.shareReportBtnText}>Compartilhar Laudo via WhatsApp</Text>
-        </TouchableOpacity>
+              <View style={styles.clearanceRow}>
+                <Text style={[styles.clearanceLabel, { color: theme.text }]}>Liberação para treino</Text>
+                <Switch
+                  value={medicalClearance}
+                  onValueChange={setMedicalClearance}
+                  trackColor={{ false: theme.cardSecondary, true: "#22C55E" }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+            ) : null}
+          </AnamSection>
+        </HomeReveal>
       </ScrollView>
+
+      {/* BOTÃO FIXO */}
+      <View style={[styles.bottomBar, { backgroundColor: theme.background, borderTopColor: theme.cardBorder, paddingBottom: Math.max(12, insets.bottom) }]}>
+        <TouchableOpacity
+          style={[styles.bottomBtn, { backgroundColor: brandColor }]}
+          onPress={isTrainer && isEditing ? handleSave : handleShareReport}
+          activeOpacity={0.75}
+        >
+          <Ionicons name={isTrainer && isEditing ? "checkmark-sharp" : "share-social-outline"} size={18} color="#FFFFFF" />
+          <Text style={styles.bottomBtnText}>{isTrainer && isEditing ? "Salvar anamnese" : "Compartilhar laudo"}</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+function AnamSection({ icon, title, color, children }: { icon: keyof typeof Ionicons.glyphMap; title: string; color: string; children: React.ReactNode }) {
+  const { theme } = useAppTheme();
+  return (
+    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+      <View style={styles.cardHeader}>
+        <View style={[styles.iconSquare, { backgroundColor: `${color}1F` }]}>
+          <Ionicons name={icon} size={17} color={color} />
+        </View>
+        <Text style={[styles.cardTitle, { color: theme.text }]} numberOfLines={1}>{title}</Text>
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function AnamQuestion({ label, last, children }: { label: string; last?: boolean; children: React.ReactNode }) {
+  const { theme } = useAppTheme();
+  return (
+    <View style={[styles.question, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.cardBorder }]}>
+      <Text style={[styles.questionLabel, { color: theme.textSecondary }]}>{label}</Text>
+      {children}
+    </View>
+  );
+}
+
+function ChoicePills({ options, value, color }: { options: string[]; value: string; color: string }) {
+  const { theme } = useAppTheme();
+  return (
+    <View style={styles.pillList}>
+      {options.map((opt) => {
+        const active = opt === value;
+        return (
+          <View
+            key={opt}
+            accessibilityState={{ selected: active }}
+            style={[
+              styles.choicePill,
+              active ? { backgroundColor: color } : { backgroundColor: theme.cardSecondary, borderWidth: 1, borderColor: theme.cardBorder },
+            ]}
+          >
+            {active ? <Ionicons name="checkmark" size={13} color="#FFFFFF" /> : null}
+            <Text style={[styles.choicePillText, { color: active ? "#FFFFFF" : theme.textSecondary }]}>{opt}</Text>
+          </View>
+        );
+      })}
     </View>
   );
 }
 
 const styles = createThemedStyleSheet(StyleSheet.create({
+  hero: { borderRadius: 22, padding: 20, marginBottom: 16 },
+  heroEyebrow: { color: "rgba(255,255,255,0.75)", fontSize: 11, fontWeight: "700", letterSpacing: 0.8 },
+  heroTitle: { color: "#FFFFFF", fontSize: 24, fontWeight: "800", marginTop: 6 },
+  heroSub: { color: "rgba(255,255,255,0.75)", fontSize: 13, fontWeight: "600", marginTop: 4 },
+  heroProgressRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 18 },
+  heroBar: { flex: 1, height: 6, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.25)", overflow: "hidden" },
+  heroBarFill: { height: 6, borderRadius: 999, backgroundColor: "#FFFFFF" },
+  heroPct: { color: "#FFFFFF", fontSize: 16, fontWeight: "800", minWidth: 52, textAlign: "right" },
+  heroCaption: { color: "rgba(255,255,255,0.75)", fontSize: 12, fontWeight: "600", marginTop: 6 },
+  iconSquare: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+  question: { paddingVertical: 14, gap: 8 },
+  questionLabel: { fontSize: 12, fontWeight: "600" },
+  answer: { fontSize: 15, fontWeight: "600", lineHeight: 21 },
+  choicePill: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  choicePillText: { fontSize: 13, fontWeight: "700" },
+  statUnit: { fontSize: 12, fontWeight: "600" },
+  bottomBar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
+  bottomBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 16, paddingVertical: 15 },
+  bottomBtnText: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
   container: {
     flex: 1,
     backgroundColor: "#121212",
@@ -463,27 +538,9 @@ const styles = createThemedStyleSheet(StyleSheet.create({
   },
 
   /* Card */
-  card: {
-    backgroundColor: "#181818",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#262626",
-    padding: 16,
-    gap: 14,
-  },
-  cardHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingBottom: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: "#222222",
-  },
-  cardTitle: {
-    color: "#FFFFFF",
-    fontSize: 14.5,
-    fontWeight: "900",
-  },
+  card: { borderRadius: 20, borderWidth: 1, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 2 },
+  cardHeader: { flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 6 },
+  cardTitle: { fontSize: 17, fontWeight: "800", flexShrink: 1 },
   fieldItem: {
     gap: 4,
   },
@@ -537,31 +594,10 @@ const styles = createThemedStyleSheet(StyleSheet.create({
   },
 
   /* Stats Row */
-  statsRow: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  statBox: {
-    flex: 1,
-    backgroundColor: "#121212",
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#262626",
-    padding: 10,
-    alignItems: "center",
-    gap: 2,
-  },
-  statNumber: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "900",
-  },
-  statLabel: {
-    color: "#888888",
-    fontSize: 10,
-    fontWeight: "700",
-    textAlign: "center",
-  },
+  statsRow: { flexDirection: "row", gap: 10, marginTop: 8, marginBottom: 4 },
+  statBox: { flex: 1, borderRadius: 16, borderWidth: 1, padding: 12, gap: 4 },
+  statNumber: { fontSize: 24, fontWeight: "800" },
+  statLabel: { fontSize: 12, fontWeight: "600" },
 
   /* Notes */
   notesText: {
@@ -570,14 +606,7 @@ const styles = createThemedStyleSheet(StyleSheet.create({
     lineHeight: 19,
     fontStyle: "italic",
   },
-  clearanceRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: "#222222",
-  },
+  clearanceRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 14 },
   clearanceLabel: {
     color: "#FFFFFF",
     fontSize: 13,

@@ -19,6 +19,7 @@ import {
   resetPasswordWithToken,
   validatePasswordResetToken,
 } from "@/services/auth-store";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 export default function ResetPasswordScreen() {
   const layout = useResponsiveLayout();
@@ -123,7 +124,7 @@ export default function ResetPasswordScreen() {
 
           <View style={styles.header}>
             <View style={styles.iconBadge}>
-              <Ionicons name="lock-closed" size={32} color="#D90000" />
+              <Ionicons name="lock-closed" size={32} color={getActiveBrandColor()} />
             </View>
             <Text style={styles.title}>Redefinir Senha</Text>
             <Text style={styles.subtitle}>
@@ -162,7 +163,7 @@ export default function ResetPasswordScreen() {
                     autoCorrect={false}
                   />
                   {checkingToken && (
-                    <ActivityIndicator size="small" color="#D90000" style={{ marginRight: 12 }} />
+                    <ActivityIndicator size="small" color={getActiveBrandColor()} style={{ marginRight: 12 }} />
                   )}
                 </View>
               </View>
@@ -273,7 +274,7 @@ export default function ResetPasswordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   safeArea: {
     flex: 1,
     backgroundColor: "#0A0A0C",

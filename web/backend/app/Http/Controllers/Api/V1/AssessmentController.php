@@ -148,4 +148,74 @@ class AssessmentController extends Controller
             ],
         ]);
     }
+
+    public function update(Request $request, string $id): JsonResponse
+    {
+        $trainer = $request->user();
+        $assessment = PhysicalAssessment::where('id', $id)->where('trainer_id', $trainer->id)->first();
+
+        if (! $assessment) {
+            return response()->json(['message' => 'Avaliação não encontrada.'], 404);
+        }
+
+        $validated = $request->validate([
+            'assessmentDate' => 'sometimes|date',
+            'type' => 'nullable|string',
+            'status' => 'nullable|in:agendada,concluida,cancelada',
+            'generalInfo' => 'nullable|array',
+            'anamnesis' => 'nullable|array',
+            'bodyComposition' => 'sometimes|array',
+            'perimeters' => 'nullable|array',
+            'skinfolds' => 'nullable|array',
+            'cardio' => 'nullable|array',
+            'functional' => 'nullable|array',
+            'postural' => 'nullable|array',
+            'conclusion' => 'nullable|string',
+        ]);
+
+        $map = [
+            'assessmentDate' => 'assessment_date', 'type' => 'type', 'status' => 'status',
+            'generalInfo' => 'general_info', 'anamnesis' => 'anamnesis', 'perimeters' => 'perimeters',
+            'skinfolds' => 'skinfolds', 'cardio' => 'cardio', 'functional' => 'functional',
+            'postural' => 'postural', 'conclusion' => 'conclusion',
+        ];
+        foreach ($map as $in => $col) {
+            if (array_key_exists($in, $validated)) {
+                $assessment->{$col} = $validated[$in];
+            }
+        }
+
+        if (isset($validated['bodyComposition'])) {
+            $comp = $validated['bodyComposition'];
+            $weight = isset($comp['weightKg']) ? floatval($comp['weightKg']) : null;
+            $height = isset($comp['heightCm']) ? floatval($comp['heightCm']) : null;
+            if ($weight && $height) {
+                $comp['bmi'] = round($weight / (($height / 100) ** 2), 1);
+            }
+            if ($weight && isset($comp['bodyFatPercent'])) {
+                $fat = round($weight * (floatval($comp['bodyFatPercent']) / 100), 1);
+                $comp['fatMassKg'] = $fat;
+                $comp['leanMassKg'] = round($weight - $fat, 1);
+            }
+            $assessment->body_composition = $comp;
+        }
+
+        $assessment->save();
+
+        return response()->json(['message' => 'Avaliação atualizada.', 'assessment' => $assessment->load('student')]);
+    }
+
+    public function destroy(Request $request, string $id): JsonResponse
+    {
+        $trainer = $request->user();
+        $assessment = PhysicalAssessment::where('id', $id)->where('trainer_id', $trainer->id)->first();
+
+        if (! $assessment) {
+            return response()->json(['message' => 'Avaliação não encontrada.'], 404);
+        }
+
+        $assessment->delete();
+
+        return response()->json(['message' => 'Avaliação excluída.']);
+    }
 }

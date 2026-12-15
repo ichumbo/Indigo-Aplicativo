@@ -22,6 +22,7 @@ import {
   getHomeRouteForRole,
   signInWithCredentials,
 } from "@/services/auth-store";
+import { createThemedStyleSheet } from "@/services/theme-store";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
@@ -324,7 +325,7 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   rootContainer: {
     flex: 1,
     backgroundColor: "#0D0D0E",

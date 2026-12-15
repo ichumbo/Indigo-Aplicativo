@@ -46,6 +46,7 @@ import { MigrationReviewTabs } from "@/components/migration/MigrationReviewTabs"
 import { MigrationConfirmModal } from "@/components/migration/MigrationConfirmModal";
 import { MigrationSuccessView } from "@/components/migration/MigrationSuccessView";
 import { MigrationBottomBar } from "@/components/migration/MigrationBottomBar";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 export default function ImportWorkoutScreen() {
   const params = useLocalSearchParams<{ studentId?: string }>();
@@ -54,7 +55,7 @@ export default function ImportWorkoutScreen() {
   const { primaryColor } = useTrainerBranding();
 
   const trainerId = authSession?.user.id || "trainer-main";
-  const activeColor = primaryColor || theme.primary || "#D90000";
+  const activeColor = primaryColor || theme.primary || getActiveBrandColor();
 
   // Estado da tela: "home" (visão limpa inicial) ou "wizard" (assistente guiado)
   const [currentView, setCurrentView] = useState<"home" | "wizard">("home");
@@ -554,7 +555,7 @@ export default function ImportWorkoutScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
   },

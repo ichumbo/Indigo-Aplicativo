@@ -6,10 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\AppNotification;
 use App\Models\AuditLog;
 use App\Models\TrainerStudent;
-use App\Models\TrainingExercisePrescription;
 use App\Models\TrainingPlan;
 use App\Models\TrainingSession;
-use App\Models\TrainingSessionVersion;
+use App\Services\WorkoutBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -111,31 +110,7 @@ class WorkoutController extends Controller
             'notes' => 'nullable|string',
             'validUntil' => 'nullable|date',
             'frequencyPerWeek' => 'nullable|integer|min:1|max:7',
-            'sessions' => 'required|array|min:1',
-            'sessions.*.name' => 'required|string',
-            'sessions.*.identifier' => 'nullable|string',
-            'sessions.*.objective' => 'nullable|string',
-            'sessions.*.muscleGroups' => 'nullable|array',
-            'sessions.*.level' => 'nullable|string',
-            'sessions.*.estimatedDurationMinutes' => 'nullable|integer',
-            'sessions.*.instructions' => 'nullable|string',
-            'sessions.*.exercises' => 'required|array|min:1',
-            'sessions.*.exercises.*.name' => 'required|string',
-            'sessions.*.exercises.*.exerciseCatalogId' => 'nullable|string',
-            'sessions.*.exercises.*.type' => 'nullable|string',
-            'sessions.*.exercises.*.muscleGroup' => 'required|string',
-            'sessions.*.exercises.*.combinationId' => 'nullable|string',
-            'sessions.*.exercises.*.combinationLabel' => 'nullable|string',
-            'sessions.*.exercises.*.plannedSets' => 'required|integer|min:1',
-            'sessions.*.exercises.*.plannedSetDetails' => 'nullable|array',
-            'sessions.*.exercises.*.plannedReps' => 'nullable|integer',
-            'sessions.*.exercises.*.plannedLoad' => 'nullable|numeric',
-            'sessions.*.exercises.*.loadUnit' => 'nullable|string',
-            'sessions.*.exercises.*.restSeconds' => 'nullable|integer',
-            'sessions.*.exercises.*.observation' => 'nullable|string',
-            'sessions.*.exercises.*.videoUrl' => 'nullable|string',
-            'sessions.*.exercises.*.unilateral' => 'nullable|boolean',
-        ]);
+        ] + WorkoutBuilder::sessionRules());
 
         // Validar vínculo do treinador com o aluno (Proteção IDOR)
         $hasStudent = TrainerStudent::where('trainer_id', $trainer->id)
@@ -168,61 +143,7 @@ class WorkoutController extends Controller
                 'notes' => $validated['notes'] ?? null,
             ]);
 
-            $sessionIds = [];
-
-            foreach ($validated['sessions'] as $sIndex => $sData) {
-                $sessionId = 'session-' . Str::random(10);
-                $versionId = 'version-' . Str::random(10);
-                $sessionIds[] = $sessionId;
-
-                $session = TrainingSession::create([
-                    'id' => $sessionId,
-                    'plan_id' => $plan->id,
-                    'student_id' => $plan->student_id,
-                    'trainer_id' => $trainer->id,
-                    'status' => $planStatus === 'rascunho' ? 'rascunho' : 'liberado',
-                    'active_version_id' => $versionId,
-                ]);
-
-                $version = TrainingSessionVersion::create([
-                    'id' => $versionId,
-                    'session_id' => $session->id,
-                    'version' => 1,
-                    'status' => $planStatus === 'rascunho' ? 'draft' : 'published',
-                    'name' => $sData['name'],
-                    'identifier' => $sData['identifier'] ?? ('Treino ' . chr(65 + $sIndex)),
-                    'objective' => $sData['objective'] ?? $plan->objective,
-                    'muscle_groups' => $sData['muscleGroups'] ?? [],
-                    'level' => $sData['level'] ?? 'intermediario',
-                    'estimated_duration_minutes' => $sData['estimatedDurationMinutes'] ?? 60,
-                    'order' => $sIndex + 1,
-                    'instructions' => $sData['instructions'] ?? null,
-                    'show_when_locked' => true,
-                ]);
-
-                foreach ($sData['exercises'] as $eIndex => $eData) {
-                    TrainingExercisePrescription::create([
-                        'id' => 'presc-' . Str::random(10),
-                        'version_id' => $version->id,
-                        'exercise_catalog_id' => $eData['exerciseCatalogId'] ?? null,
-                        'name' => $eData['name'],
-                        'type' => $eData['type'] ?? 'main',
-                        'muscle_group' => $eData['muscleGroup'],
-                        'order' => $eIndex + 1,
-                        'combination_id' => $eData['combinationId'] ?? null,
-                        'combination_label' => $eData['combinationLabel'] ?? null,
-                        'planned_sets' => $eData['plannedSets'],
-                        'planned_set_details' => $eData['plannedSetDetails'] ?? null,
-                        'planned_reps' => $eData['plannedReps'] ?? 10,
-                        'planned_load' => $eData['plannedLoad'] ?? null,
-                        'load_unit' => $eData['loadUnit'] ?? 'kg',
-                        'rest_seconds' => $eData['restSeconds'] ?? 60,
-                        'observation' => $eData['observation'] ?? null,
-                        'video_url' => $eData['videoUrl'] ?? null,
-                        'unilateral' => $eData['unilateral'] ?? false,
-                    ]);
-                }
-            }
+            $sessionIds = WorkoutBuilder::createSessions($plan, $validated['sessions'], $planStatus);
 
             $plan->session_ids = $sessionIds;
             $plan->save();
@@ -315,8 +236,7 @@ class WorkoutController extends Controller
             'status' => 'sometimes|string',
             'notes' => 'nullable|string',
             'validUntil' => 'nullable|date',
-            'sessions' => 'sometimes|array|min:1',
-        ]);
+        ] + WorkoutBuilder::sessionRules('sessions', false));
 
         DB::beginTransaction();
 
@@ -343,40 +263,12 @@ class WorkoutController extends Controller
                 ]);
             }
 
-            // Se novas sessões e exercícios forem fornecidos, atualiza a versão ativa
-            if (!empty($validated['sessions'])) {
-                foreach ($validated['sessions'] as $sIndex => $sData) {
-                    $session = TrainingSession::where('plan_id', $plan->id)->first();
-                    if ($session && isset($sData['exercises'])) {
-                        // Limpa prescrições antigas da versão ativa e insere novas
-                        $version = TrainingSessionVersion::find($session->active_version_id);
-                        if ($version) {
-                            TrainingExercisePrescription::where('version_id', $version->id)->delete();
-                            foreach ($sData['exercises'] as $eIndex => $eData) {
-                                TrainingExercisePrescription::create([
-                                    'id' => 'presc-' . Str::random(10),
-                                    'version_id' => $version->id,
-                                    'exercise_catalog_id' => $eData['exerciseCatalogId'] ?? null,
-                                    'name' => $eData['name'],
-                                    'type' => $eData['type'] ?? 'main',
-                                    'muscle_group' => $eData['muscleGroup'],
-                                    'order' => $eIndex + 1,
-                                    'combination_id' => $eData['combinationId'] ?? null,
-                                    'combination_label' => $eData['combinationLabel'] ?? null,
-                                    'planned_sets' => $eData['plannedSets'],
-                                    'planned_set_details' => $eData['plannedSetDetails'] ?? null,
-                                    'planned_reps' => $eData['plannedReps'] ?? 10,
-                                    'planned_load' => $eData['plannedLoad'] ?? null,
-                                    'load_unit' => $eData['loadUnit'] ?? 'kg',
-                                    'rest_seconds' => $eData['restSeconds'] ?? 60,
-                                    'observation' => $eData['observation'] ?? null,
-                                    'video_url' => $eData['videoUrl'] ?? null,
-                                    'unilateral' => $eData['unilateral'] ?? false,
-                                ]);
-                            }
-                        }
-                    }
-                }
+            if (! empty($validated['sessions'])) {
+                $plan->session_ids = WorkoutBuilder::syncSessions($plan, $validated['sessions']);
+                $plan->save();
+            }
+            if ($plan->status === 'ativo') {
+                TrainingSession::where('plan_id', $plan->id)->where('status', 'rascunho')->update(['status' => 'liberado']);
             }
 
             DB::commit();
@@ -475,5 +367,135 @@ class WorkoutController extends Controller
         $plan->save();
 
         return response()->json(['message' => 'Treino arquivado com sucesso.']);
+    }
+
+    /**
+     * Aplica (copia) um treino existente a vários alunos do personal.
+     * Corpo: { studentIds: string[], mode?: 'draft'|'release', validUntil?: date }
+     */
+    public function apply(Request $request, string $id): JsonResponse
+    {
+        $trainer = $request->user();
+        $plan = TrainingPlan::with('sessions.activeVersion.exercises')->find($id);
+
+        if (! $plan || $plan->trainer_id !== $trainer->id) {
+            return response()->json(['message' => 'Treino não encontrado.'], 404);
+        }
+
+        $validated = $request->validate([
+            'studentIds' => 'required|array|min:1|max:200',
+            'studentIds.*' => 'required|string|distinct',
+            'mode' => 'nullable|in:draft,release',
+            'validUntil' => 'nullable|date|after_or_equal:today',
+        ]);
+
+        $unlinked = WorkoutBuilder::unlinkedStudents($trainer->id, $validated['studentIds']);
+        if ($unlinked) {
+            return response()->json([
+                'message' => 'Não autorizado: há alunos que não pertencem à sua consultoria.',
+                'studentIds' => $unlinked,
+            ], 403);
+        }
+
+        $structure = WorkoutBuilder::toStructure($plan);
+        if (! $structure) {
+            return response()->json(['message' => 'Este treino não tem sessões para aplicar.'], 422);
+        }
+
+        $status = ($validated['mode'] ?? 'draft') === 'release' ? 'ativo' : 'rascunho';
+
+        $created = DB::transaction(function () use ($trainer, $plan, $validated, $structure, $status) {
+            $out = [];
+            foreach ($validated['studentIds'] as $studentId) {
+                $out[] = WorkoutBuilder::createPlan($trainer->id, $studentId, [
+                    'name' => $plan->name,
+                    'objective' => $plan->objective,
+                    'notes' => $plan->notes,
+                    'frequencyPerWeek' => $plan->frequency_per_week,
+                    'validUntil' => $validated['validUntil'] ?? null,
+                ], $structure, $status);
+            }
+
+            return $out;
+        });
+
+        AuditLog::create([
+            'id' => 'audit-'.Str::random(12),
+            'action' => 'workout.applied',
+            'actor_id' => $trainer->id,
+            'actor_role' => 'trainer',
+            'target_id' => $plan->id,
+            'details' => "Treino '{$plan->name}' aplicado a ".count($created)." aluno(s) (status: {$status}).",
+        ]);
+
+        return response()->json([
+            'message' => count($created).' treino(s) criado(s).',
+            'workouts' => collect($created)->map->only(['id', 'student_id', 'name', 'status', 'valid_until'])->values(),
+        ], 201);
+    }
+
+    /** Renova a validade. Corpo: { validUntil?: date } ou { days?: int } (padrão 30 dias a partir de hoje ou do vencimento futuro). */
+    public function renew(Request $request, string $id): JsonResponse
+    {
+        $trainer = $request->user();
+        $plan = TrainingPlan::find($id);
+
+        if (! $plan || $plan->trainer_id !== $trainer->id) {
+            return response()->json(['message' => 'Treino não encontrado.'], 404);
+        }
+
+        $validated = $request->validate([
+            'validUntil' => 'nullable|date|after_or_equal:today',
+            'days' => 'nullable|integer|min:1|max:365',
+        ]);
+
+        if (! empty($validated['validUntil'])) {
+            $plan->valid_until = $validated['validUntil'];
+        } else {
+            $base = $plan->valid_until && $plan->valid_until->isFuture() ? $plan->valid_until->copy() : now();
+            $plan->valid_until = $base->addDays($validated['days'] ?? 30)->toDateString();
+        }
+        if ($plan->status === 'vencido') {
+            $plan->status = 'ativo';
+        }
+        $plan->save();
+
+        return response()->json([
+            'message' => 'Validade renovada.',
+            'workout' => $plan->fresh(['sessions.versions.exercises']),
+        ]);
+    }
+
+    /** Libera / bloqueia uma sessão (dia) do plano. Corpo: { status: liberado|bloqueado|rascunho } */
+    public function sessionStatus(Request $request, string $id, string $sessionId): JsonResponse
+    {
+        $trainer = $request->user();
+        $plan = TrainingPlan::find($id);
+
+        if (! $plan || $plan->trainer_id !== $trainer->id) {
+            return response()->json(['message' => 'Treino não encontrado.'], 404);
+        }
+
+        $session = TrainingSession::where('plan_id', $plan->id)->where('id', $sessionId)->first();
+        if (! $session) {
+            return response()->json(['message' => 'Sessão não encontrada.'], 404);
+        }
+
+        $validated = $request->validate(['status' => 'required|in:'.implode(',', WorkoutBuilder::SESSION_STATUSES)]);
+
+        $session->status = $validated['status'];
+        $session->save();
+
+        if ($validated['status'] === 'liberado' && $plan->status === 'rascunho') {
+            $plan->status = 'ativo';
+            $plan->save();
+            WorkoutBuilder::notifyReleased($plan);
+        }
+
+        return response()->json([
+            'message' => $validated['status'] === 'liberado' ? 'Sessão liberada.' : ($validated['status'] === 'bloqueado' ? 'Sessão bloqueada.' : 'Sessão em rascunho.'),
+            'session' => $session,
+            'planStatus' => $plan->status,
+        ]);
     }
 }

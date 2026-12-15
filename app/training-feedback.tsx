@@ -31,6 +31,7 @@ import { useResponsiveLayout } from "@/constants/responsive";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
 import { getTrainingExecutionFeedbackContext } from "@/services/training-plan-store";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 const intensities: FeedbackIntensity[] = [
   "Muito leve",
@@ -254,12 +255,12 @@ export default function TrainingFeedbackScreen() {
       >
         {loadingSession || checkingDuplicate ? (
           <View style={styles.loadingCard}>
-            <ActivityIndicator color="#D90000" />
+            <ActivityIndicator color={getActiveBrandColor()} />
             <Text style={styles.loadingText}>Verificando sessão...</Text>
           </View>
         ) : alreadySent ? (
           <View style={styles.confirmationCard}>
-            <Ionicons name="checkmark-circle" size={52} color="#D90000" />
+            <Ionicons name="checkmark-circle" size={52} color={getActiveBrandColor()} />
             <Text style={styles.confirmationTitle}>Treino Já Finalizado</Text>
             <Text style={styles.confirmationText}>
               Esta execução de treino já possui foto e avaliação registradas.
@@ -312,7 +313,7 @@ export default function TrainingFeedbackScreen() {
                   onPress={() => handlePickPhoto(true)}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="camera" size={16} color="#D90000" />
+                  <Ionicons name="camera" size={16} color={getActiveBrandColor()} />
                   <Text style={styles.photoActionBtnText}>Tirar Foto</Text>
                 </TouchableOpacity>
 
@@ -321,7 +322,7 @@ export default function TrainingFeedbackScreen() {
                   onPress={() => handlePickPhoto(false)}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="image-outline" size={16} color="#D90000" />
+                  <Ionicons name="image-outline" size={16} color={getActiveBrandColor()} />
                   <Text style={styles.photoActionBtnText}>Escolher Foto</Text>
                 </TouchableOpacity>
 
@@ -338,7 +339,7 @@ export default function TrainingFeedbackScreen() {
             {/* 2. CARD DE AVALIAÇÃO COM ESTRELAS (⭐ 1 A 5) */}
             <View style={styles.card}>
               <View style={styles.cardHeader}>
-                <Ionicons name="star" size={18} color="#D90000" />
+                <Ionicons name="star" size={18} color={getActiveBrandColor()} />
                 <Text style={styles.cardTitle}>Avalie o Treino de Hoje</Text>
                 <View style={styles.cardTimePillBox}>
                   <Ionicons name="time-outline" size={12} color="#AAAAAA" />
@@ -373,7 +374,7 @@ export default function TrainingFeedbackScreen() {
             {/* 3. INTENSIDADE PERCEBIDA (PSE / RPE) */}
             <View style={styles.card}>
               <View style={styles.cardHeader}>
-                <Ionicons name="speedometer-outline" size={18} color="#D90000" />
+                <Ionicons name="speedometer-outline" size={18} color={getActiveBrandColor()} />
                 <Text style={styles.cardTitle}>Intensidade Percebida</Text>
               </View>
 
@@ -396,7 +397,7 @@ export default function TrainingFeedbackScreen() {
             {/* 4. COMENTÁRIO PARA O PERSONAL */}
             <View style={styles.card}>
               <View style={styles.cardHeader}>
-                <Ionicons name="chatbubble-ellipses-outline" size={18} color="#D90000" />
+                <Ionicons name="chatbubble-ellipses-outline" size={18} color={getActiveBrandColor()} />
                 <Text style={styles.cardTitle}>Comentário para o Treinador</Text>
               </View>
 
@@ -430,7 +431,7 @@ export default function TrainingFeedbackScreen() {
                 <Ionicons
                   name={hasPain ? "checkbox" : "square-outline"}
                   size={22}
-                  color={hasPain ? "#D90000" : "#666"}
+                  color={hasPain ? getActiveBrandColor() : "#666"}
                 />
                 <View style={styles.painTextBlock}>
                   <Text style={styles.cardTitle}>Senti dor ou desconforto</Text>
@@ -523,7 +524,7 @@ export default function TrainingFeedbackScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#121212",

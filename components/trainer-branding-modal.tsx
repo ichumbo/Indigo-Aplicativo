@@ -29,6 +29,7 @@ import {
   isValidHex,
   normalizeHex,
 } from "@/services/color-contrast-utils";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 const AVATAR_PRESETS = [
   "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=80",
@@ -62,8 +63,8 @@ export function TrainerBrandingModal({
 
   // Branding form
   const [businessName, setBusinessName] = useState(initialBranding.businessName || "DragonCorp");
-  const [primaryColor, setPrimaryColor] = useState(initialBranding.primaryColor || "#D90000");
-  const [customHex, setCustomHex] = useState(initialBranding.primaryColor || "#D90000");
+  const [primaryColor, setPrimaryColor] = useState(initialBranding.primaryColor || getActiveBrandColor());
+  const [customHex, setCustomHex] = useState(initialBranding.primaryColor || getActiveBrandColor());
   const [logoPresetId, setLogoPresetId] = useState(initialBranding.logoPresetId || "default");
   const [customLogoUrl, setCustomLogoUrl] = useState(initialBranding.customLogoUrl || "");
   const [tagline, setTagline] = useState(initialBranding.tagline || "");
@@ -84,8 +85,8 @@ export function TrainerBrandingModal({
       setPhone(initialBranding.phone || "");
       setAvatarUrl(initialBranding.avatarUrl || "");
       setBusinessName(initialBranding.businessName || "DragonCorp");
-      setPrimaryColor(initialBranding.primaryColor || "#D90000");
-      setCustomHex(initialBranding.primaryColor || "#D90000");
+      setPrimaryColor(initialBranding.primaryColor || getActiveBrandColor());
+      setCustomHex(initialBranding.primaryColor || getActiveBrandColor());
       setLogoPresetId(initialBranding.logoPresetId || "default");
       setCustomLogoUrl(initialBranding.customLogoUrl || "");
       setTagline(initialBranding.tagline || "");
@@ -158,7 +159,7 @@ export function TrainerBrandingModal({
         phone: phone.trim(),
         avatarUrl: avatarUrl.trim() || undefined,
         businessName: businessName.trim() || "DragonCorp",
-        primaryColor: primaryColor.trim() || "#D90000",
+        primaryColor: primaryColor.trim() || getActiveBrandColor(),
         logoPresetId,
         customLogoUrl: customLogoUrl.trim() || null,
         tagline: tagline.trim(),
@@ -501,7 +502,7 @@ export function TrainerBrandingModal({
                         style={styles.customHexInput}
                         value={customHex}
                         onChangeText={handleCustomHexChange}
-                        placeholder="#D90000"
+                        placeholder={getActiveBrandColor()}
                         placeholderTextColor="#52525B"
                         autoCapitalize="characters"
                         maxLength={7}
@@ -789,7 +790,7 @@ export function TrainerBrandingModal({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   overlay: {
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.72)",

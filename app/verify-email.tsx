@@ -18,6 +18,7 @@ import {
   verifyEmailWithToken,
   AuthUser,
 } from "@/services/auth-store";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 export default function VerifyEmailScreen() {
   const layout = useResponsiveLayout();
@@ -107,7 +108,7 @@ export default function VerifyEmailScreen() {
 
         {status === "verifying" && (
           <View style={styles.card}>
-            <ActivityIndicator size="large" color="#D90000" style={{ marginBottom: 20 }} />
+            <ActivityIndicator size="large" color={getActiveBrandColor()} style={{ marginBottom: 20 }} />
             <Text style={styles.title}>Confirmando seu e-mail...</Text>
             <Text style={styles.subtitle}>
               Estamos validando seu link de confirmação no servidor.
@@ -174,7 +175,7 @@ export default function VerifyEmailScreen() {
         {status === "idle" && (
           <View style={styles.card}>
             <View style={styles.iconBadge}>
-              <Ionicons name="mail" size={42} color="#D90000" />
+              <Ionicons name="mail" size={42} color={getActiveBrandColor()} />
             </View>
             <Text style={styles.title}>Confirme seu E-mail</Text>
             <Text style={styles.subtitle}>
@@ -214,7 +215,7 @@ export default function VerifyEmailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   safeArea: {
     flex: 1,
     backgroundColor: "#0A0A0C",

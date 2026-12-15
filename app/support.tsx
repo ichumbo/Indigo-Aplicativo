@@ -27,6 +27,7 @@ import {
   createSupportTicket,
   getUserSupportTickets,
 } from "@/services/support-service";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 const CATEGORIES: { id: SupportCategory; label: string }[] = [
   { id: "acesso", label: "Acesso e Login" },
@@ -181,7 +182,7 @@ export default function SupportScreen() {
               })}
 
               <View style={styles.directSupportBox}>
-                <Ionicons name="mail-outline" size={20} color="#D90000" style={{ marginRight: 8 }} />
+                <Ionicons name="mail-outline" size={20} color={getActiveBrandColor()} style={{ marginRight: 8 }} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.directSupportTitle}>Precisa de suporte personalizado?</Text>
                   <Text style={styles.directSupportSub}>Escreva para suporte@dragoncorp.app</Text>
@@ -295,7 +296,7 @@ export default function SupportScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   safeArea: {
     flex: 1,
     backgroundColor: "#000000",

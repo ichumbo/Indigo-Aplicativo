@@ -37,13 +37,19 @@ import {
   correctTrainingExecutionSet,
   getExercisePerformanceSummary,
 } from "@/services/training-plan-store";
+import { useTrainerBranding } from "@/hooks/use-trainer-branding";
+import { HomeReveal } from "@/components/home-motion";
+import { ExerciseDetailHero } from "@/components/evolution/ExerciseDetailHero";
+import { ExerciseLoadChart } from "@/components/evolution/ExerciseLoadChart";
+import { ExecutionTimeline } from "@/components/evolution/ExecutionTimeline";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 // Design Tokens - DragonCorp Crimson Red Visual Identity
 const BG_DARK = "#0f0f0f";
 const CARD_BG = "#161616";
 const CARD_SOFT = "#1c1c1c";
 const BORDER_COLOR = "#262626";
-const ACCENT_RED = "#D90000";
+const ACCENT_RED = getActiveBrandColor();
 const ACCENT_ORANGE = "#ff5500";
 const TEXT_WHITE = "#ffffff";
 const TEXT_MUTED = "#8e8e8e";
@@ -66,6 +72,15 @@ type CorrectionDraft = {
   invalid: boolean;
   invalidReason: string;
 };
+
+const DETAIL_PERIODS: { id: PerformancePeriodPreset; label: string }[] = [
+  { id: "4w", label: "4 sem" },
+  { id: "3m", label: "3 meses" },
+  { id: "6m", label: "6 meses" },
+  { id: "all", label: "Tudo" },
+];
+
+const CHART_METRIC_ORDER: PerformanceMetric[] = ["bestSet", "load", "volume", "estimated1rm"];
 
 const DEFAULT_DRAFT: CorrectionDraft = {
   reason: "",
@@ -312,13 +327,15 @@ export default function ExercisePerformanceDetailScreen() {
 
   const exerciseKey = params.exerciseKey ? decodeURIComponent(params.exerciseKey) : "";
   const period = params.period ?? "3m";
-  const studentName = params.studentName || "Charles Nóbrega";
+  const { session, loadingSession } = useCurrentSession();
+  const studentName = params.studentName || (session?.user.role === "STUDENT" ? session.user.name : "") || "Aluno";
   const studentAvatar =
     params.studentAvatar ||
+    session?.user.avatar ||
     "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150";
-
-  const { session, loadingSession } = useCurrentSession();
   const { theme, isDark } = useAppTheme();
+  const { primaryColor } = useTrainerBranding();
+  const accent = primaryColor || theme.primary;
 
   const [summary, setSummary] = useState<ExercisePerformanceSummary | null>(null);
   const [feedbacks, setFeedbacks] = useState<TrainingFeedback[]>([]);
@@ -476,9 +493,9 @@ export default function ExercisePerformanceDetailScreen() {
 
   if (loadingSession || loading) {
     return (
-      <View style={styles.centerState}>
-        <ActivityIndicator color={ACCENT_RED} size="large" />
-        <Text style={styles.centerText}>Carregando diagnóstico de performance...</Text>
+      <View style={[styles.centerState, { backgroundColor: theme.background }]}>
+        <ActivityIndicator color={accent} size="large" />
+        <Text style={[styles.centerText, { color: theme.textSecondary }]}>Carregando diagnóstico de performance...</Text>
       </View>
     );
   }
@@ -487,14 +504,15 @@ export default function ExercisePerformanceDetailScreen() {
   const isEvolving = activeSummary.status === "evolving";
   const isDeclining = activeSummary.status === "declining";
 
-  // Calcular valores iniciais e atuais para o cabeçalho (ex: "20 kg → 22,5 kg")
-  const startLoadVal = activeSummary.previousMetricValue ?? activeSummary.primaryMetricValue ?? 20;
-  const currentLoadVal = activeSummary.primaryMetricValue ?? 22.5;
   const isBodyweight = activeSummary.loadUnit === "none";
-
-  const progressionHeader = isBodyweight
-    ? "Exercício com Peso Corporal"
-    : `${startLoadVal.toString().replace(".", ",")} kg → ${currentLoadVal.toString().replace(".", ",")} kg`;
+  const statusColor = isEvolving ? theme.success : isDeclining ? theme.error : theme.textSecondary;
+  const loadUnitLabel = isBodyweight ? "reps" : activeSummary.loadUnit || "kg";
+  const compatible = getCompatibleMetrics(activeSummary);
+  const chartMetrics = CHART_METRIC_ORDER.filter((m) => compatible.includes(m)).map((m) => ({
+    id: m,
+    label: m === "bestSet" ? "Melhor série" : m === "load" ? "Carga" : PERFORMANCE_METRIC_LABELS[m],
+    unit: m === "volume" || m === "bestSet" || m === "load" || m === "estimated1rm" ? loadUnitLabel : "",
+  }));
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
@@ -519,108 +537,49 @@ export default function ExercisePerformanceDetailScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* HERO TITLE & PROGRESSION (ESTILO REFERÊNCIA IMAGEM 3) */}
-        <View style={styles.heroSection}>
-          <Text style={[styles.exerciseMainTitle, { color: theme.text }]}>{activeSummary.exerciseName}</Text>
-          <Text style={[styles.exerciseSubTitle, { color: theme.textSecondary }]}>Últimas execuções do aluno</Text>
+        <HomeReveal index={0}>
+          <ExerciseDetailHero accent={accent} summary={activeSummary} />
+        </HomeReveal>
 
-          <View style={styles.progressionRow}>
-            <Text style={[styles.progressionHeadline, { color: theme.text }]}>{progressionHeader}</Text>
-            <View
-              style={[
-                styles.badgeStatus,
-                { backgroundColor: theme.badgeNeutral, borderColor: theme.badgeNeutralBorder, borderWidth: 1 },
-                isEvolving && { backgroundColor: theme.badgeSuccess, borderColor: "transparent" },
-                isDeclining && { backgroundColor: theme.badgeError, borderColor: "transparent" },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.badgeStatusText,
-                  { color: theme.badgeNeutralText },
-                  isEvolving && { color: theme.badgeSuccessText, fontWeight: "800" },
-                  isDeclining && { color: theme.badgeErrorText, fontWeight: "800" },
-                ]}
-              >
-                {activeSummary.variationLabel}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* GRÁFICO DE EVOLUÇÃO (LINHA SVG VERMELHA/LARANJA - IMAGEM 3) */}
-        <View style={[styles.chartCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <PerformanceLineChart
-            summary={activeSummary}
-            selectedPointId={selectedPoint?.id}
+        <HomeReveal index={1}>
+          <ExerciseLoadChart
+            accent={accent}
+            points={activeSummary.points}
+            periods={DETAIL_PERIODS}
+            period={period}
+            onPeriod={(next) => router.setParams({ period: next, customStart: "", customEnd: "" })}
+            metrics={chartMetrics}
+            metric={metric}
+            onMetric={setMetric}
+            selectedId={selectedPoint?.id}
             onSelect={(point) => setSelectedPointId(point.id)}
           />
-        </View>
+        </HomeReveal>
 
-        {/* TABELA DE ÚLTIMAS EXECUÇÕES (ESTILO REFERÊNCIA IMAGEM 3) */}
-        <View style={[styles.tableCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <Text style={[styles.tableCardTitle, { color: theme.text }]}>Histórico de Execuções</Text>
-          <View style={styles.tableContainer}>
-            {[...activeSummary.points].reverse().map((point, index) => {
-              const formattedDate = formatTableDate(point.date);
-              const isSelected = point.id === selectedPoint?.id;
-
-              return (
-                <TouchableOpacity
-                  key={point.id || index}
-                  style={[styles.tableRow, { borderBottomColor: theme.divider }, isSelected && [styles.tableRowActive, { backgroundColor: theme.cardSecondary }]]}
-                  onPress={() => setSelectedPointId(point.id)}
-                  activeOpacity={0.7}
-                >
-                  <View style={styles.tableDateCol}>
-                    <Text style={[styles.tableDateText, { color: theme.textSecondary }, isSelected && { color: theme.text, fontWeight: "700" }]}>
-                      {formattedDate}
-                    </Text>
-                  </View>
-                  <View style={styles.tableDetailCol}>
-                    <Text style={[styles.tableDetailText, { color: theme.text }, isSelected && { color: "#D90000", fontWeight: "700" }]}>
-                      {point.bestSetLabel}
-                    </Text>
-                  </View>
-                  <Ionicons
-                    name="chevron-forward"
-                    size={14}
-                    color={isSelected ? ACCENT_RED : theme.textMuted}
-                  />
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </View>
+        <HomeReveal index={2}>
+          <ExecutionTimeline
+            accent={accent}
+            points={activeSummary.points}
+            unit={isBodyweight ? "none" : activeSummary.loadUnit}
+            selectedId={selectedPoint?.id}
+            onSelect={(point) => setSelectedPointId(point.id)}
+          />
+        </HomeReveal>
 
         {/* DIAGNÓSTICO DE PERFORMANCE */}
+        <HomeReveal index={3}>
         <View style={[styles.diagnosticCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={styles.diagnosticHeader}>
-            <View style={styles.diagnosticIconBubble}>
-              <Ionicons name="analytics" size={18} color="#fff" />
+            <View style={[styles.diagnosticIconBubble, { backgroundColor: `${accent}1F` }]}>
+              <Ionicons name="analytics" size={17} color={accent} />
             </View>
             <View style={styles.diagnosticHeaderTitleBlock}>
-              <Text style={[styles.diagnosticTitle, { color: theme.text }]}>Diagnóstico de Performance</Text>
-              <Text style={[styles.diagnosticSubtitle, { color: theme.textSecondary }]}>{activeSummary.statusLabel}</Text>
-            </View>
-            <View
-              style={[
-                styles.diagnosticStatusBadge,
-                { backgroundColor: theme.badgeNeutral, borderColor: theme.badgeNeutralBorder, borderWidth: 1 },
-                isEvolving && { backgroundColor: theme.badgeSuccess, borderColor: "transparent" },
-                isDeclining && { backgroundColor: theme.badgeError, borderColor: "transparent" },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.diagnosticStatusBadgeText,
-                  { color: theme.badgeNeutralText },
-                  isEvolving && { color: theme.badgeSuccessText, fontWeight: "800" },
-                  isDeclining && { color: theme.badgeErrorText, fontWeight: "800" },
-                ]}
-              >
-                {activeSummary.statusLabel}
-              </Text>
+              <Text style={[styles.diagnosticTitle, { color: theme.text }]} numberOfLines={2}>Diagnóstico de Performance</Text>
+              <View style={[styles.diagnosticStatusBadge, { backgroundColor: `${statusColor}1F` }]}>
+                <Text style={[styles.diagnosticStatusBadgeText, { color: statusColor }]} numberOfLines={1}>
+                  {activeSummary.statusLabel}
+                </Text>
+              </View>
             </View>
           </View>
 
@@ -629,19 +588,23 @@ export default function ExercisePerformanceDetailScreen() {
           <View style={styles.diagnosticPointsList}>
             {activeSummary.explanation.map((item, idx) => (
               <View key={idx} style={styles.diagnosticBulletRow}>
-                <Ionicons name="checkmark-circle" size={16} color={ACCENT_RED} />
+                <Ionicons name="checkmark-circle" size={16} color={accent} />
                 <Text style={[styles.diagnosticBulletText, { color: theme.text }]}>{item}</Text>
               </View>
             ))}
           </View>
         </View>
+        </HomeReveal>
 
         {/* DETALHAMENTO DA SESSÃO SELECIONADA */}
         {selectedPoint ? (
-          <View style={styles.detailSectionCard}>
+          <HomeReveal index={4}>
+          <View style={[styles.detailSectionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <View style={styles.detailSectionHeader}>
-              <Ionicons name="calendar-outline" size={16} color={ACCENT_RED} />
-              <Text style={styles.detailSectionTitle}>
+              <View style={[styles.diagnosticIconBubble, { backgroundColor: `${accent}1F` }]}>
+                <Ionicons name="calendar-outline" size={17} color={accent} />
+              </View>
+              <Text style={[styles.detailSectionTitle, { color: theme.text }]} numberOfLines={1}>
                 Série detalhada • {formatTableDate(selectedPoint.date)}
               </Text>
             </View>
@@ -652,30 +615,33 @@ export default function ExercisePerformanceDetailScreen() {
               onCorrection={(set) => openCorrection({ point: selectedPoint, set })}
             />
           </View>
+          </HomeReveal>
         ) : null}
 
         {/* FEEDBACKS DO ALUNO SE HOUVER */}
         {feedbacks.length > 0 && (
-          <View style={styles.feedbackCard}>
-            <Text style={styles.feedbackCardTitle}>Feedback do Aluno</Text>
+          <HomeReveal index={5}>
+          <View style={[styles.feedbackCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+            <Text style={[styles.feedbackCardTitle, { color: theme.text }]}>Feedback do Aluno</Text>
             {feedbacks.map((fb) => (
               <View key={fb.id} style={styles.feedbackItem}>
                 <Ionicons
                   name={fb.hasPain ? "alert-circle" : "chatbubble-ellipses"}
                   size={18}
-                  color={fb.hasPain ? "#ff4444" : ACCENT_RED}
+                  color={fb.hasPain ? theme.error : accent}
                 />
                 <View style={styles.feedbackTextCol}>
-                  <Text style={styles.feedbackRatingText}>
+                  <Text style={[styles.feedbackRatingText, { color: theme.text }]}>
                     Nota {fb.rating}/5 • {fb.intensity}
                   </Text>
-                  <Text style={styles.feedbackCommentText}>
+                  <Text style={[styles.feedbackCommentText, { color: theme.textSecondary }]}>
                     {fb.comment || "Sem comentários adicionais."}
                   </Text>
                 </View>
               </View>
             ))}
           </View>
+          </HomeReveal>
         )}
       </ScrollView>
 
@@ -995,7 +961,7 @@ function parseNumber(value: string) {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: BG_DARK,
@@ -1169,7 +1135,7 @@ const styles = StyleSheet.create({
   },
   diagnosticCard: {
     backgroundColor: CARD_BG,
-    borderRadius: 18,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: BORDER_COLOR,
     padding: 16,
@@ -1184,7 +1150,7 @@ const styles = StyleSheet.create({
   diagnosticIconBubble: {
     width: 34,
     height: 34,
-    borderRadius: 10,
+    borderRadius: 11,
     backgroundColor: ACCENT_RED,
     alignItems: "center",
     justifyContent: "center",
@@ -1194,8 +1160,8 @@ const styles = StyleSheet.create({
   },
   diagnosticTitle: {
     color: TEXT_WHITE,
-    fontSize: 15,
-    fontWeight: "900",
+    fontSize: 17,
+    fontWeight: "800",
   },
   diagnosticSubtitle: {
     color: TEXT_MUTED,
@@ -1203,9 +1169,11 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   diagnosticStatusBadge: {
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 7,
+    borderRadius: 999,
+    alignSelf: "flex-start",
+    marginTop: 4,
     backgroundColor: "#262626",
   },
   diagnosticStatusBadgeText: {
@@ -1237,7 +1205,7 @@ const styles = StyleSheet.create({
   },
   detailSectionCard: {
     backgroundColor: CARD_BG,
-    borderRadius: 18,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: BORDER_COLOR,
     padding: 16,
@@ -1246,12 +1214,13 @@ const styles = StyleSheet.create({
   detailSectionHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 10,
     marginBottom: 12,
   },
   detailSectionTitle: {
+    flex: 1,
     color: TEXT_WHITE,
-    fontSize: 14,
+    fontSize: 17,
     fontWeight: "800",
   },
   executionBox: {
@@ -1295,7 +1264,7 @@ const styles = StyleSheet.create({
   },
   feedbackCard: {
     backgroundColor: CARD_BG,
-    borderRadius: 18,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: BORDER_COLOR,
     padding: 16,

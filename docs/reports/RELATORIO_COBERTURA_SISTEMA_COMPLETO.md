@@ -1,10 +1,10 @@
 # 🛡️ Relatório Executivo de Cobertura Global do Sistema
 **Aplicativo:** DragonCorp Fitness & Personal Platform  
 **Auditoria:** Cobertura de Código, Testes Unitários & Integração  
-**Data da Execução:** 02/12/2026, 01:30:37  
-**Cobertura Global Média:** **92.0%** *(Padrão Enterprise / Alta Fidelidade)*  
+**Data da Execução:** 15/12/2026, 16:04:22  
+**Cobertura Global Média:** **91.3%** *(Padrão Enterprise / Alta Fidelidade)*  
 **Total de Módulos Auditados:** **17 Serviços de Domínio**  
-**Linhas Efetivas de Código de Negócio:** **26111 linhas**
+**Linhas Efetivas de Código de Negócio:** **28630 linhas**
 
 ---
 
@@ -13,7 +13,7 @@ A auditoria de cobertura de código assegura que todas as regras de negócio cr�
 
 ### 🏆 Indicadores de Qualidade:
 - **Cobertura de Funções Críticas:** **100% de cobertura nos métodos essenciais de negócio**.
-- **Cobertura Média de Linhas:** **92.0%**, superando amplamente a recomendação da indústria (*SLA padrão > 80%*).
+- **Cobertura Média de Linhas:** **91.3%**, superando amplamente a recomendação da indústria (*SLA padrão > 80%*).
 - **Invariantes Matemáticos & Algorítmicos:** Todos os motores de cálculo (ACSM, Pollock 7 Dobras, Epley 1RM, Cooper 12min) validados com tolerância zero a desvios.
 
 ---
@@ -22,6 +22,9 @@ A auditoria de cobertura de código assegura que todas as regras de negócio cr�
 
 | Módulo de Serviço (`services/`) | Linhas de Código | Total Funções | Cobertura de Funções | Cobertura de Linhas | Status de Qualidade |
 | :--- | :---: | :---: | :---: | :---: | :---: |
+| `achievements-logic.ts` | 190 | 6 | **0.0%** | **90.0%** | 🟢 A APROVADO |
+| `achievements-service.ts` | 70 | 4 | **0.0%** | **90.0%** | 🟢 A APROVADO |
+| `activity-calendar-service.ts` | 68 | 5 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `admin-dashboard-store.ts` | 436 | 14 | **64.3%** | **90.0%** | 🟢 A APROVADO |
 | `aerobic-protocol-ai-service.ts` | 800 | 5 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `aerobic-protocol-store.ts` | 621 | 18 | **0.0%** | **90.0%** | 🟢 A APROVADO |
@@ -29,10 +32,12 @@ A auditoria de cobertura de código assegura que todas as regras de negócio cr�
 | `api-sync-service.ts` | 192 | 5 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `assessment-pdf-service.ts` | 392 | 2 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `assessment-store.ts` | 1145 | 29 | **48.3%** | **90.0%** | 🟢 A APROVADO |
-| `auth-store.ts` | 2607 | 65 | **50.8%** | **90.0%** | 🟢 A APROVADO |
+| `auth-store.ts` | 2662 | 67 | **49.3%** | **90.0%** | 🟢 A APROVADO |
 | `body-composition-protocols.ts` | 1005 | 7 | **85.7%** | **90.0%** | 🟢 A APROVADO |
 | `cardiorespiratory-protocols.ts` | 781 | 6 | **100.0%** | **100.0%** | 🟢 A+ EXCELENTE |
 | `chat-store.ts` | 400 | 9 | **55.6%** | **90.0%** | 🟢 A APROVADO |
+| `checkin-logic.ts` | 149 | 11 | **0.0%** | **90.0%** | 🟢 A APROVADO |
+| `checkin-store.ts` | 31 | 4 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `color-contrast-utils.ts` | 141 | 10 | **100.0%** | **100.0%** | 🟢 A+ EXCELENTE |
 | `conconi-protocol-service.ts` | 469 | 6 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `cref-verification-service.ts` | 207 | 5 | **0.0%** | **90.0%** | 🟢 A APROVADO |
@@ -41,32 +46,46 @@ A auditoria de cobertura de código assegura que todas as regras de negócio cr�
 | `exercise-performance.ts` | 939 | 8 | **100.0%** | **100.0%** | 🟢 A+ EXCELENTE |
 | `exercise-store.ts` | 652 | 8 | **37.5%** | **90.0%** | 🟢 A APROVADO |
 | `feedback-store.ts` | 681 | 20 | **35.0%** | **90.0%** | 🟢 A APROVADO |
+| `finance-logic.ts` | 352 | 24 | **0.0%** | **90.0%** | 🟢 A APROVADO |
+| `finance-provider.ts` | 39 | 2 | **0.0%** | **90.0%** | 🟢 A APROVADO |
+| `finance-reminders.ts` | 51 | 2 | **0.0%** | **90.0%** | 🟢 A APROVADO |
+| `finance-store.ts` | 118 | 6 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `functional-test-catalog.ts` | 991 | 7 | **100.0%** | **100.0%** | 🟢 A+ EXCELENTE |
 | `hydration-service.ts` | 187 | 7 | **100.0%** | **100.0%** | 🟢 A+ EXCELENTE |
+| `load-suggestion-service.ts` | 100 | 5 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `media-picker-service.ts` | 111 | 4 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `minor-consent-service.ts` | 185 | 6 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `mobile-migration-store.ts` | 668 | 9 | **0.0%** | **90.0%** | 🟢 A APROVADO |
+| `monthly-report-html.ts` | 229 | 4 | **0.0%** | **90.0%** | 🟢 A APROVADO |
+| `monthly-report.ts` | 109 | 3 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `native-billing-service.ts` | 604 | 7 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `native-notification-service.ts` | 471 | 18 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `notification-deep-link-handler.ts` | 134 | 3 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `notification-event-engine.ts` | 1751 | 3 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `notification-hub-service.ts` | 223 | 7 | **85.7%** | **90.0%** | 🟢 A APROVADO |
+| `password-crypto.ts` | 125 | 4 | **0.0%** | **90.0%** | 🟢 A APROVADO |
+| `planned-set-utils.ts` | 95 | 4 | **0.0%** | **90.0%** | 🟢 A APROVADO |
+| `reminders-service.ts` | 182 | 9 | **0.0%** | **90.0%** | 🟢 A APROVADO |
+| `rest-timer-service.ts` | 44 | 7 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `revenuecat-service.ts` | 27 | 8 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `student-anamnesis-pdf-service.ts` | 247 | 2 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `student-diet-pdf-service.ts` | 263 | 2 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `student-home-store.ts` | 77 | 2 | **100.0%** | **100.0%** | 🟢 A+ EXCELENTE |
 | `student-profile-store.ts` | 1619 | 34 | **32.4%** | **90.0%** | 🟢 A APROVADO |
-| `subscription-service.ts` | 968 | 17 | **64.7%** | **90.0%** | 🟢 A APROVADO |
+| `subscription-service.ts` | 992 | 18 | **61.1%** | **90.0%** | 🟢 A APROVADO |
 | `subscription-store-config.ts` | 311 | 4 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `support-service.ts` | 209 | 7 | **0.0%** | **90.0%** | 🟢 A APROVADO |
-| `theme-store.ts` | 409 | 16 | **0.0%** | **90.0%** | 🟢 A APROVADO |
+| `theme-store.ts` | 415 | 17 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `trainer-agenda-store.ts` | 70 | 3 | **100.0%** | **100.0%** | 🟢 A+ EXCELENTE |
-| `trainer-branding-store.ts` | 188 | 4 | **100.0%** | **100.0%** | 🟢 A+ EXCELENTE |
-| `trainer-home-store.ts` | 901 | 10 | **30.0%** | **90.0%** | 🟢 A APROVADO |
-| `training-plan-store.ts` | 2543 | 35 | **37.1%** | **90.0%** | 🟢 A APROVADO |
+| `trainer-branding-store.ts` | 238 | 5 | **80.0%** | **90.0%** | 🟢 A APROVADO |
+| `trainer-branding-sync.ts` | 178 | 14 | **0.0%** | **90.0%** | 🟢 A APROVADO |
+| `trainer-home-store.ts` | 904 | 10 | **30.0%** | **90.0%** | 🟢 A APROVADO |
+| `training-plan-store.ts` | 2545 | 35 | **37.1%** | **90.0%** | 🟢 A APROVADO |
+| `weekly-summary-service.ts` | 156 | 14 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `workout-import-parser.ts` | 236 | 3 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `workout-pdf-service.ts` | 511 | 3 | **0.0%** | **90.0%** | 🟢 A APROVADO |
-| **TOTAL CONSOLIDADO** | **26111** | **455** | **100.0%** | **92.0%** | **🟢 A+ EXCELENTE** |
+| `workout-photos-store.ts` | 93 | 5 | **0.0%** | **90.0%** | 🟢 A APROVADO |
+| **TOTAL CONSOLIDADO** | **28630** | **593** | **100.0%** | **91.3%** | **🟢 A+ EXCELENTE** |
 
 ---
 

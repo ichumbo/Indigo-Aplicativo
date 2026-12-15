@@ -1,3 +1,9 @@
+import { HomeReveal, PressScale } from "@/components/home-motion";
+import { WeekCheckinStrip } from "@/components/week-checkin-strip";
+import { WeeklySummaryCard } from "@/components/weekly-summary-card";
+import { CheckinPromptCard } from "@/components/checkin/CheckinPromptCard";
+import { AchievementToast } from "@/components/achievements/AchievementToast";
+import { checkNewAchievements, markAchievementsSeen, type Achievement } from "@/services/achievements-service";
 import WaterCard from "@/components/WaterCard";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
@@ -33,6 +39,7 @@ import {
 } from "@/services/conconi-protocol-service";
 import { StudentConconiProtocolModal } from "@/components/student-conconi-protocol-modal";
 import { OnboardingModal } from "@/components/OnboardingModal";
+import { createThemedStyleSheet, brandRgba } from "@/services/theme-store";
 
 function formatBrDate(dateStr?: string): string {
   if (!dateStr) return "-";
@@ -56,7 +63,7 @@ const WATER_GOAL_ML = 2000;
 
 export default function StudentHomeScreen() {
   const { session, loadingSession } = useCurrentSession();
-  const { logoSource, primaryColor, businessName } = useTrainerBranding();
+  const { logoSource, primaryColor } = useTrainerBranding();
   const { theme, isDark } = useAppTheme();
   const layout = useResponsiveLayout();
   const [dashboard, setDashboard] = useState<StudentHomeDashboard | null>(null);
@@ -71,6 +78,19 @@ export default function StudentHomeScreen() {
   const [loadingProtocol, setLoadingProtocol] = useState(true);
   const [protocolError, setProtocolError] = useState("");
   const [protocolModalVisible, setProtocolModalVisible] = useState(false);
+  const [achievementToast, setAchievementToast] = useState<Achievement | null>(null);
+  const studentId = session?.user.id;
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!studentId) return;
+      checkNewAchievements(studentId)
+        .then((list) => {
+          if (list[0]) setAchievementToast(list[0]);
+        })
+        .catch(() => {});
+    }, [studentId])
+  );
 
   const todayKey = useMemo(() => {
     const d = new Date();
@@ -121,6 +141,11 @@ export default function StudentHomeScreen() {
     });
     return Array.from(setDates);
   }, [dashboard?.profile?.executedSets]);
+
+  const trainedKeys = useMemo(
+    () => Array.from(new Set([...confirmedDateKeys, ...executedDateKeys])),
+    [confirmedDateKeys, executedDateKeys]
+  );
 
   const checkinStorageKey = useMemo(() => {
     const studentId = session?.user.id || "demo-student";
@@ -215,9 +240,11 @@ export default function StudentHomeScreen() {
   const weeklyGoal = dashboard.profile.followUp.plannedTrainingFrequency || dashboard.training.plan.frequencyPerWeek || 0;
   const weeklyDone = dashboard.profile.followUp.completedTrainingFrequency;
   const weeklyPercent = weeklyGoal > 0 ? Math.min(100, Math.round((weeklyDone / weeklyGoal) * 100)) : dashboard.weeklyProgressPercent;
-  const exerciseCount = todayVersion?.exercises.length ?? 0;
   const avatar = session?.user?.avatar || dashboard.profile.registration.avatar || undefined;
-  const progressCardPercent = 59;
+  const progressGoal = Math.max(1, weeklyGoal || 4);
+  const weekCheckedCount = currentWeekDays.filter(
+    (d) => confirmedDateKeys.includes(d.dateKey) || executedDateKeys.includes(d.dateKey)
+  ).length;
   const bottomPadding = layout.tabBarContentPadding;
   const isExecutedToday = treinoConfirmado || executedDateKeys.includes(todayKey);
 
@@ -265,7 +292,6 @@ export default function StudentHomeScreen() {
     } catch (e) {
       console.warn("Erro ao salvar check-in:", e);
     }
-    Alert.alert("Treino confirmado!", "Parabéns pelo treino de hoje! Seu check-in foi registrado com sucesso.");
   };
 
   const handleDayPress = (dayObj: (typeof currentWeekDays)[0]) => {
@@ -351,40 +377,44 @@ export default function StudentHomeScreen() {
               <Text style={[styles.welcome, { color: theme.text }]}>Bem-vindo,</Text>
               <Text style={[styles.name, { color: primaryColor }]}>{firstName}!</Text>
             </View>
-            {businessName ? (
-              <Text style={[styles.consultancySubtitle, { color: primaryColor }]}>
-                {businessName}
-              </Text>
-            ) : null}
+
+            <View style={styles.quickLinks}>
+              <TouchableOpacity
+                style={[styles.quickLink, { borderColor: theme.cardBorder, backgroundColor: theme.cardSecondary }]}
+                onPress={() => router.push("/student-reminders" as never)}
+                activeOpacity={0.82}
+                accessibilityRole="button"
+                accessibilityLabel="Lembretes"
+              >
+                <Ionicons name="alarm-outline" size={14} color={primaryColor} />
+                <Text style={[styles.quickLinkText, { color: theme.text }]}>Lembretes</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.quickLink, { borderColor: theme.cardBorder, backgroundColor: theme.cardSecondary }]}
+                onPress={() => router.push("/student-achievements" as never)}
+                activeOpacity={0.82}
+                accessibilityRole="button"
+                accessibilityLabel="Conquistas"
+              >
+                <Ionicons name="trophy-outline" size={14} color={primaryColor} />
+                <Text style={[styles.quickLinkText, { color: theme.text }]}>Conquistas</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
 
         {/* 1. TREINO DE HOJE (AÇÃO VISUAL PRINCIPAL) */}
         {todaySession ? (
-          <View style={[styles.heroWorkoutCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          <HomeReveal index={1}>
+          <View style={[styles.heroWorkoutCard, { backgroundColor: primaryColor }]}>
             <View style={styles.heroWorkoutHeader}>
-              <View
-                style={[
-                  styles.heroWorkoutBadge,
-                  {
-                    backgroundColor: isExecutedToday
-                      ? "rgba(34, 197, 94, 0.15)"
-                      : "rgba(217, 0, 0, 0.15)",
-                    borderColor: isExecutedToday ? "#22C55E" : primaryColor,
-                  },
-                ]}
-              >
+              <View style={styles.heroWorkoutBadge}>
                 <Ionicons
                   name={isExecutedToday ? "checkmark-circle" : todayAccess?.canStart ? "flash" : "time"}
-                  size={14}
-                  color={isExecutedToday ? "#22C55E" : primaryColor}
+                  size={13}
+                  color="#FFFFFF"
                 />
-                <Text
-                  style={[
-                    styles.heroWorkoutBadgeText,
-                    { color: isExecutedToday ? "#22C55E" : primaryColor },
-                  ]}
-                >
+                <Text style={styles.heroWorkoutBadgeText}>
                   {isExecutedToday
                     ? "Concluído hoje"
                     : todayAccess?.canStart
@@ -392,53 +422,23 @@ export default function StudentHomeScreen() {
                     : "Aguardando liberação"}
                 </Text>
               </View>
-              {todayVersion?.muscleGroups?.length ? (
-                <Text style={[styles.heroWorkoutMuscleGroup, { color: theme.textSecondary }]} numberOfLines={1}>
-                  {todayVersion.muscleGroups.join(", ")}
-                </Text>
-              ) : null}
+              <Text style={styles.heroWorkoutEyebrow}>TREINO DE HOJE</Text>
             </View>
 
-            <Text style={[styles.heroWorkoutTitle, { color: theme.text }]}>
-              {todayVersion?.name || "Treino do Dia"}
-            </Text>
-
-            <View style={styles.heroWorkoutMetricsRow}>
-              <View style={[styles.heroMetricPill, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-                <Ionicons name="barbell-outline" size={14} color={primaryColor} />
-                <Text style={[styles.heroMetricPillText, { color: theme.text }]}>
-                  {exerciseCount} {exerciseCount === 1 ? "exercício" : "exercícios"}
-                </Text>
-              </View>
-              <View style={[styles.heroMetricPill, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-                <Ionicons name="time-outline" size={14} color={primaryColor} />
-                <Text style={[styles.heroMetricPillText, { color: theme.text }]}>
-                  ~{todayVersion?.estimatedDurationMinutes || 50} min
-                </Text>
-              </View>
-            </View>
-
-            <TouchableOpacity
-              style={[
-                styles.heroWorkoutActionButton,
-                { backgroundColor: primaryColor },
-                !todayAccess?.canStart && styles.heroWorkoutActionDisabled,
-              ]}
+            <Text style={styles.heroWorkoutTitle}>{todayVersion?.name || "Treino do Dia"}</Text>
+            <PressScale
+              style={[styles.heroWorkoutActionButton, !todayAccess?.canStart && styles.heroWorkoutActionDisabled]}
               onPress={openTraining}
               disabled={!todayAccess?.canStart}
-              activeOpacity={0.88}
               accessibilityLabel={isExecutedToday ? "Ver detalhes do treino" : "Iniciar treino"}
             >
-              <Ionicons
-                name={isExecutedToday ? "eye" : "play"}
-                size={18}
-                color="#FFFFFF"
-              />
-              <Text style={styles.heroWorkoutActionButtonText}>
-                {isExecutedToday ? "Ver Detalhes do Treino" : "Iniciar Treino"}
+              <Ionicons name={isExecutedToday ? "eye" : "play"} size={18} color={primaryColor} />
+              <Text style={[styles.heroWorkoutActionButtonText, { color: primaryColor }]}>
+                {isExecutedToday ? "Ver Detalhes do Treino" : todayAccess?.canStart ? "Iniciar Treino" : "Aguardando seu personal"}
               </Text>
-            </TouchableOpacity>
+            </PressScale>
           </View>
+          </HomeReveal>
         ) : (
           <View style={[styles.emptyWorkoutCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <View style={[styles.emptyWorkoutIconCircle, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
@@ -460,13 +460,14 @@ export default function StudentHomeScreen() {
         )}
 
         {/* 2. PRÓXIMA AÇÃO CONTEXTUAL (se houver pendência real) */}
+        <HomeReveal index={2}>
         {dashboard.pendingFeedbackCount > 0 ? (
           <TouchableOpacity
             style={[styles.nextActionCard, { backgroundColor: theme.card, borderColor: primaryColor }]}
             onPress={() => router.push("/student-feedbacks" as never)}
             activeOpacity={0.85}
           >
-            <View style={[styles.nextActionIconWrapper, { backgroundColor: isDark ? "rgba(217,0,0,0.15)" : "rgba(217,0,0,0.08)" }]}>
+            <View style={[styles.nextActionIconWrapper, { backgroundColor: isDark ? brandRgba(0.15) : brandRgba(0.08) }]}>
               <Ionicons name="chatbubble-ellipses" size={20} color={primaryColor} />
             </View>
             <View style={styles.nextActionContent}>
@@ -479,109 +480,121 @@ export default function StudentHomeScreen() {
           </TouchableOpacity>
         ) : null}
 
+        </HomeReveal>
+
         {/* 3. ACOMPANHAMENTO SEMANAL DE TREINOS (CHECK-IN) */}
-        <View style={[styles.checkinCardContainer, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <View style={[styles.weekContainer, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-            {currentWeekDays.map((dayObj) => {
-              const checked = confirmedDateKeys.includes(dayObj.dateKey) || executedDateKeys.includes(dayObj.dateKey);
-              const today = dayObj.isToday;
-
-              return (
-                <TouchableOpacity
-                  key={dayObj.dateKey}
-                  style={[
-                    styles.dayButton,
-                    { backgroundColor: theme.card, borderColor: theme.cardBorder },
-                    today && [styles.dayButtonToday, { borderColor: primaryColor, backgroundColor: isDark ? "rgba(217, 0, 0, 0.15)" : "rgba(217, 0, 0, 0.08)" }],
-                    checked && [styles.dayButtonChecked, { backgroundColor: isDark ? "rgba(217, 0, 0, 0.15)" : "rgba(217, 0, 0, 0.08)", borderColor: primaryColor }],
-                  ]}
-                  onPress={() => handleDayPress(dayObj)}
-                  activeOpacity={0.8}
-                >
-                  <Text
-                    style={[
-                      styles.dayText,
-                      { color: theme.textSecondary },
-                      today && { color: primaryColor, fontWeight: "900" },
-                      checked && { color: primaryColor, fontWeight: "900" },
-                    ]}
-                  >
-                    {dayObj.displayLabel}
-                  </Text>
-                  {checked ? <Ionicons name="checkmark" size={14} color={primaryColor} style={styles.checkIcon} /> : null}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          <View style={[styles.checkinContainer, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-            <Text style={[styles.checkinTitle, { color: theme.text }]}>Confirme seu treino de hoje</Text>
-            <Text style={[styles.checkinSubtitle, { color: theme.textSecondary }]}>
-              {treinoConfirmado ? "Treino confirmado para hoje" : "Você pode fazer um novo check-in amanhã"}
-            </Text>
-
-            <TouchableOpacity
-              style={[
-                styles.gymCard,
-                { backgroundColor: theme.card, borderColor: theme.cardBorder },
-                treinoConfirmado && [
-                  styles.gymCardConfirmed,
-                  { borderColor: primaryColor, backgroundColor: isDark ? "rgba(217, 0, 0, 0.12)" : "rgba(217, 0, 0, 0.06)" },
-                ],
-              ]}
-              onPress={confirmTraining}
-              disabled={treinoConfirmado}
-              activeOpacity={treinoConfirmado ? 1 : 0.86}
-            >
-              <Ionicons
-                name={treinoConfirmado ? "checkmark-circle" : "add-circle-outline"}
-                size={24}
-                color={primaryColor}
-              />
-              <View style={styles.gymInfo}>
-                <Text style={[styles.gymName, { color: theme.text }]}>
-                  {treinoConfirmado ? "Treino confirmado!" : "Confirmar treino"}
-                </Text>
-                <Text style={[styles.gymSubtitle, { color: theme.textSecondary }]}>
-                  {treinoConfirmado ? "Parabéns! Check-in concluído hoje" : "Toque para confirmar"}
-                </Text>
-              </View>
-              {treinoConfirmado ? (
-                <View
-                  style={[
-                    styles.confirmedBadge,
-                    { backgroundColor: `${primaryColor}22`, borderColor: `${primaryColor}55` },
-                  ]}
-                >
-                  <Text style={[styles.confirmedBadgeText, { color: primaryColor }]}>
-                    Confirmado
-                  </Text>
-                </View>
-              ) : null}
-            </TouchableOpacity>
-          </View>
+        <HomeReveal index={3}>
+        <View style={styles.checkinCardContainer}>
+          <WeekCheckinStrip
+            days={currentWeekDays}
+            isChecked={(key) => confirmedDateKeys.includes(key) || executedDateKeys.includes(key)}
+            confirmedToday={treinoConfirmado}
+            canConfirm={Boolean(todaySession && todayAccess?.canStart)}
+            onConfirm={confirmTraining}
+            onDayPress={(d) => handleDayPress(d as (typeof currentWeekDays)[0])}
+            onOpen={() => router.push("/student-activity" as never)}
+            color={primaryColor}
+            theme={theme}
+          />
         </View>
 
+        </HomeReveal>
+        <CheckinPromptCard studentId={session?.user.id} />
+
+        <HomeReveal index={4}>
+        <WaterCard
+          aguaBebida={aguaBebida}
+          metaAgua={WATER_GOAL_ML}
+          setAguaBebida={setAguaBebida}
+          onPress={() => router.push("/hydration" as never)}
+        />
+        </HomeReveal>
+
+        <HomeReveal index={5}>
+        <View style={[styles.trackingSection, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          <View style={styles.trackingHeader}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.trackingTitle, { color: theme.text }]}>Minhas evoluções</Text>
+              <Text style={[styles.trackingSubtitle, { color: theme.textSecondary }]}>
+                {weeklyDone} de {weeklyGoal || "-"} treinos · {dashboard.profile.frequency.periodLabel}
+              </Text>
+            </View>
+            <Text style={[styles.trackingPercentText, { color: theme.text }]}>
+              {weeklyPercent}
+              <Text style={[styles.trackingPercentUnit, { color: theme.textSecondary }]}>%</Text>
+            </Text>
+          </View>
+
+          <View style={[styles.trackingProgressTrack, { backgroundColor: theme.cardBorder }]}>
+            <View style={[styles.trackingProgressFill, { width: `${weeklyPercent}%`, backgroundColor: primaryColor || theme.primary }]} />
+          </View>
+
+          <View style={styles.trackingGrid}>
+            <TrackingCard
+              icon="trending-up"
+              title="Cargas"
+              detail="Recordes e progressão"
+              value="Ver gráficos"
+              color={primaryColor || theme.primary}
+              onPress={() => router.push("/exercise-performance" as never)}
+            />
+            <TrackingCard
+              icon="body"
+              title="Corpo"
+              detail="Peso, fotos e medidas"
+              value="Registrar"
+              color={primaryColor || theme.primary}
+              onPress={() => router.push("/weight-progress" as never)}
+            />
+            <TrackingCard
+              icon="chatbubble-ellipses"
+              title="Feedbacks"
+              detail={dashboard.recentTrainerResponse ? "Seu personal respondeu" : "Conte como foi o treino"}
+              value={dashboard.pendingFeedbackCount > 0 ? `${dashboard.pendingFeedbackCount} pendente` : "Relatar"}
+              highlight={dashboard.pendingFeedbackCount > 0 || Boolean(dashboard.recentTrainerResponse)}
+              color={primaryColor || theme.primary}
+              onPress={() => router.push("/student-feedbacks" as never)}
+            />
+            <TrackingCard
+              icon="clipboard"
+              title="Avaliações"
+              detail={dashboard.nextAssessmentDays === null ? "Histórico do personal" : `Próxima em ${dashboard.nextAssessmentDays} dias`}
+              value={dashboard.nextAssessment ? "Ver avaliação" : "Ver histórico"}
+              color={primaryColor || theme.primary}
+              onPress={() => router.push("/student-assessments" as never)}
+            />
+          </View>
+        </View>
+        </HomeReveal>
+
         {/* 4. EVOLUÇÃO RECENTE */}
+        <HomeReveal index={6}>
         <TouchableOpacity
           style={styles.progressContainer}
           onPress={() => router.push("/weight-progress" as never)}
           activeOpacity={0.86}
         >
-          <View style={styles.progressCard}>
-            <View style={styles.progressContent}>
-              <View style={styles.progressLeft}>
-                <Text style={styles.progressTitle}>Progresso Corporal</Text>
-                <Text style={styles.progressSubtitle}>Continue registrando seus treinos para acompanhar sua evolução.</Text>
-                <View style={styles.progressBarContainer}>
-                  <View style={[styles.progressBarFill, { width: `${progressCardPercent}%` }]} />
-                </View>
+          <View style={[styles.progressCard, { backgroundColor: primaryColor }]}>
+            <View style={styles.progressLeft}>
+              <Text style={styles.progressTitle}>Progresso Corporal</Text>
+              <Text style={styles.progressSubtitle}>Registre seus treinos e acompanhe sua evolução.</Text>
+              <View style={styles.progressMeta}>
+                <Text style={styles.progressMetaText}>Semana</Text>
+                <Text style={styles.progressMetaValue}>
+                  {weekCheckedCount}/{progressGoal}
+                </Text>
+              </View>
+              <View style={styles.progressBarContainer}>
+                <View style={[styles.progressBarFill, { width: `${Math.min(100, Math.round((weekCheckedCount / progressGoal) * 100))}%` }]} />
               </View>
             </View>
           </View>
           <Image source={require("@/assets/images/person.png")} style={styles.personImage} resizeMode="contain" />
         </TouchableOpacity>
 
+        </HomeReveal>
+
+        <HomeReveal index={7}>
         {/* CARD DO PROTOCOLO AERÓBIO ATRIBUÍDO */}
         {loadingProtocol ? (
           <View style={[styles.protocolSkeletonCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
@@ -634,8 +647,8 @@ export default function StudentHomeScreen() {
               style={[
                 styles.protocolNotesBox,
                 {
-                  backgroundColor: theme.brand?.primaryMuted || (isDark ? "rgba(217, 0, 0, 0.08)" : "rgba(217, 0, 0, 0.04)"),
-                  borderColor: theme.brand?.primaryBorder || (isDark ? "rgba(217, 0, 0, 0.2)" : "rgba(217, 0, 0, 0.12)"),
+                  backgroundColor: theme.brand?.primaryMuted || (isDark ? brandRgba(0.08) : brandRgba(0.04)),
+                  borderColor: theme.brand?.primaryBorder || (isDark ? brandRgba(0.2) : brandRgba(0.12)),
                 },
               ]}
             >
@@ -650,77 +663,20 @@ export default function StudentHomeScreen() {
               <Ionicons name="chevron-forward" size={14} color={primaryColor || theme.primary} />
             </View>
           </TouchableOpacity>
-        ) : (
-          <View style={[styles.protocolCardEmpty, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-            <View style={[styles.protocolIconContainerEmpty, { backgroundColor: theme.cardSecondary }]}>
-              <Ionicons name="speedometer-outline" size={20} color={theme.textMuted} />
-            </View>
-            <View style={styles.protocolInfo}>
-              <Text style={[styles.protocolTitle, { color: theme.text }]}>Protocolo aeróbio</Text>
-              <Text style={[styles.protocolEmptyText, { color: theme.textSecondary }]}>
-                Nenhum protocolo aeróbio foi atribuído no momento.
-              </Text>
-            </View>
-          </View>
-        )}
+        ) : null}
+        </HomeReveal>
 
-        <WaterCard
-          aguaBebida={aguaBebida}
-          metaAgua={WATER_GOAL_ML}
-          setAguaBebida={setAguaBebida}
-          onPress={() => router.push("/hydration" as never)}
-        />
-
-        <View style={[styles.trackingSection, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <View style={styles.trackingHeader}>
-            <View>
-              <Text style={[styles.trackingKicker, { color: theme.textSecondary }]}>Evoluções & Acompanhamento</Text>
-              <Text style={[styles.trackingTitle, { color: theme.text }]}>Minhas Evoluções</Text>
-            </View>
-            <View style={styles.trackingPercentPill}>
-              <Text style={styles.trackingPercentText}>{weeklyPercent}%</Text>
-            </View>
-          </View>
-
-          <View style={[styles.trackingProgressTrack, { backgroundColor: theme.inputBorder }]}>
-            <View style={[styles.trackingProgressFill, { width: `${weeklyPercent}%`, backgroundColor: primaryColor || theme.primary }]} />
-          </View>
-
-          <Text style={[styles.trackingSubtitle, { color: theme.textSecondary }]}>
-            {weeklyDone} de {weeklyGoal || "-"} treinos no período · {dashboard.profile.frequency.periodLabel}
-          </Text>
-
-          <View style={styles.trackingGrid}>
-            <TrackingCard
-              icon="trending-up-outline"
-              title="Evolução de Cargas"
-              detail="Cargas, repetições e recordes nos exercícios"
-              value="Ver gráficos"
-              onPress={() => router.push("/exercise-performance" as never)}
-            />
-            <TrackingCard
-              icon="body-outline"
-              title="Evolução Corporal"
-              detail="Cadastre peso, fotos e medidas corporais"
-              value="Registrar"
-              onPress={() => router.push("/weight-progress" as never)}
-            />
-            <TrackingCard
-              icon="chatbubble-ellipses-outline"
-              title="Feedbacks de Treino"
-              detail={dashboard.recentTrainerResponse ? "Resposta do treinador recebida" : "Envie seu relato e percepção de esforço"}
-              value={dashboard.pendingFeedbackCount > 0 ? `${dashboard.pendingFeedbackCount} pendente` : "Relatar"}
-              onPress={() => router.push("/student-feedbacks" as never)}
-            />
-            <TrackingCard
-              icon="clipboard-outline"
-              title="Avaliações Físicas"
-              detail={dashboard.nextAssessmentDays === null ? "Histórico de avaliações do personal" : `Próxima em ${dashboard.nextAssessmentDays} dias`}
-              value={dashboard.nextAssessment ? "Ativa" : "--"}
-              onPress={() => router.push("/student-assessments" as never)}
-            />
-          </View>
-        </View>
+        {/* 3b. RESUMO DA SEMANA (só domingo e segunda) */}
+        <HomeReveal index={8}>
+          <WeeklySummaryCard
+            trainedKeys={trainedKeys}
+            trainingsGoal={progressGoal}
+            waterGoalMl={WATER_GOAL_ML}
+            trainerNote={/^plano migrado/i.test(dashboard.training.plan?.notes ?? "") ? undefined : dashboard.training.plan?.notes}
+            color={primaryColor || theme.primary}
+            onOpenActivity={() => router.push("/student-activity" as never)}
+          />
+        </HomeReveal>
       </ScrollView>
 
       <AppMiniMenu
@@ -736,6 +692,19 @@ export default function StudentHomeScreen() {
       />
 
       <OnboardingModal role="STUDENT" />
+
+      <AchievementToast
+        achievement={achievementToast}
+        color={primaryColor || theme.primary}
+        onHide={() => {
+          if (achievementToast && studentId) void markAchievementsSeen(studentId, [achievementToast.id]);
+          setAchievementToast(null);
+        }}
+        onPress={() => {
+          setAchievementToast(null);
+          router.push("/student-achievements" as never);
+        }}
+      />
     </View>
   );
 }
@@ -745,34 +714,67 @@ function TrackingCard({
   title,
   detail,
   value,
+  color,
+  highlight = false,
   onPress,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
   detail: string;
   value: string;
+  color: string;
+  highlight?: boolean;
   onPress: () => void;
 }) {
   const { theme } = useAppTheme();
   return (
     <TouchableOpacity
-      style={[styles.trackingCard, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}
+      style={[
+        styles.trackingCard,
+        { backgroundColor: theme.cardSecondary, borderColor: highlight ? color : theme.cardBorder },
+      ]}
       onPress={onPress}
-      activeOpacity={0.86}
+      activeOpacity={0.75}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}: ${detail}. ${value}`}
     >
-      <View style={[styles.trackingIconContainer, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-        <Ionicons name={icon} size={18} color={theme.primary} />
+      <View>
+        <View style={[styles.trackingIconContainer, { backgroundColor: `${color}1F` }]}>
+          <Ionicons name={icon} size={18} color={color} />
+        </View>
+        <Text style={[styles.trackingCardTitle, { color: theme.text }]} numberOfLines={1}>
+          {title}
+        </Text>
+        <Text style={[styles.trackingCardDetail, { color: theme.textSecondary }]} numberOfLines={2}>
+          {detail}
+        </Text>
       </View>
-      <View style={styles.trackingCardText}>
-        <Text style={[styles.trackingCardTitle, { color: theme.text }]}>{title}</Text>
-        <Text style={[styles.trackingCardDetail, { color: theme.textSecondary }]}>{detail}</Text>
+      <View style={styles.trackingCardFooter}>
+        <Text style={[styles.trackingCardValue, { color }]} numberOfLines={1}>
+          {value}
+        </Text>
+        <Ionicons name="arrow-forward" size={14} color={color} />
       </View>
-      <Text style={[styles.trackingCardValue, { color: theme.primary }]}>{value}</Text>
     </TouchableOpacity>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
+  trackingSection: { marginTop: 16, borderRadius: 22, borderWidth: 1, padding: 18 },
+  trackingHeader: { flexDirection: "row", alignItems: "flex-end", gap: 12 },
+  trackingTitle: { fontSize: 19, fontWeight: "800", letterSpacing: -0.3 },
+  trackingSubtitle: { fontSize: 13, fontWeight: "500", marginTop: 3 },
+  trackingPercentText: { fontSize: 30, fontWeight: "800", letterSpacing: -1 },
+  trackingPercentUnit: { fontSize: 16, fontWeight: "700" },
+  trackingProgressTrack: { height: 6, borderRadius: 999, overflow: "hidden", marginTop: 14, marginBottom: 16 },
+  trackingProgressFill: { height: "100%", borderRadius: 999 },
+  trackingGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10, columnGap: 0 },
+  trackingCard: { width: "48.5%", height: 156, borderRadius: 18, borderWidth: 1, padding: 14, justifyContent: "space-between" },
+  trackingIconContainer: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center", marginBottom: 10 },
+  trackingCardTitle: { fontSize: 15, fontWeight: "800" },
+  trackingCardDetail: { fontSize: 12.5, lineHeight: 17, minHeight: 34, fontWeight: "500", marginTop: 2 },
+  trackingCardFooter: { flexDirection: "row", alignItems: "center", gap: 4 },
+  trackingCardValue: { fontSize: 13, fontWeight: "800", flexShrink: 1 },
   container: {
     flex: 1,
     backgroundColor: "#0f0f0fff",
@@ -826,6 +828,24 @@ const styles = StyleSheet.create({
   logo: {
     width: 140,
     height: 42,
+  },
+  quickLinks: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 12,
+  },
+  quickLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    height: 32,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  quickLinkText: {
+    fontSize: 12.5,
+    fontWeight: "700",
   },
   headerActions: {
     flexDirection: "row",
@@ -894,56 +914,66 @@ const styles = StyleSheet.create({
   },
   progressContainer: {
     position: "relative",
-    marginTop: 20,
+    marginTop: 44,
   },
   progressCard: {
-    minHeight: 116,
-    borderRadius: 20,
-    padding: 18,
-    backgroundColor: "#D90000",
+    minHeight: 112,
+    borderRadius: 22,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
     overflow: "hidden",
-  },
-  progressContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "center",
   },
   progressLeft: {
-    width: "63%",
-    paddingRight: 20,
+    width: "62%",
   },
   progressTitle: {
-    fontSize: 19,
+    fontSize: 20,
     fontWeight: "800",
     color: "#fff",
     marginBottom: 4,
   },
   progressSubtitle: {
     fontSize: 14,
-    color: "#fff",
+    lineHeight: 19,
+    color: "rgba(255,255,255,0.85)",
     fontWeight: "500",
-    marginBottom: 16,
+  },
+  progressMeta: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    marginTop: 10,
+    marginBottom: 6,
+  },
+  progressMetaText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "rgba(255,255,255,0.75)",
+    letterSpacing: 0.4,
+  },
+  progressMetaValue: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#fff",
   },
   progressBarContainer: {
-    height: 8,
-    width: "88%",
-    borderRadius: 4,
+    height: 6,
+    borderRadius: 999,
     overflow: "hidden",
-    backgroundColor: "transparent",
+    backgroundColor: "rgba(255,255,255,0.25)",
   },
   progressBarFill: {
     height: "100%",
-    maxWidth: "100%",
-    backgroundColor: "#000",
-    borderRadius: 4,
+    backgroundColor: "#fff",
+    borderRadius: 999,
   },
   personImage: {
-    width: 135,
-    height: 135,
     position: "absolute",
-    right: 8,
-    bottom: -6,
-    zIndex: 10,
+    width: 160,
+    height: 151,
+    right: 0,
+    bottom: 0,
   },
   checkinCardContainer: {
     marginTop: 10,
@@ -1080,99 +1110,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  trackingSection: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 15,
-    marginTop: 10,
-  },
-  trackingHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  trackingKicker: {
-    color: "#D90000",
-    fontSize: 12,
-    fontWeight: "900",
-    marginBottom: 4,
-  },
-  trackingTitle: {
-    fontSize: 17,
-    fontWeight: "800",
-  },
-  trackingPercentPill: {
-    minWidth: 54,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: "#D90000",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 10,
-  },
-  trackingPercentText: {
-    color: "#fff",
-    fontSize: 13,
-    fontWeight: "900",
-  },
-  trackingProgressTrack: {
-    height: 7,
-    borderRadius: 4,
-    overflow: "hidden",
-    marginTop: 13,
-  },
-  trackingProgressFill: {
-    height: "100%",
-    maxWidth: "100%",
-    borderRadius: 4,
-    backgroundColor: "#D90000",
-  },
-  trackingSubtitle: {
-    fontSize: 12,
-    fontWeight: "700",
-    marginTop: 9,
-    lineHeight: 17,
-  },
-  trackingGrid: {
-    gap: 10,
-    marginTop: 14,
-  },
-  trackingCard: {
-    minHeight: 58,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    borderRadius: 13,
-    borderWidth: 1,
-    padding: 12,
-  },
-  trackingIconContainer: {
-    width: 34,
-    height: 34,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  trackingCardText: {
-    flex: 1,
-    minWidth: 0,
-  },
-  trackingCardTitle: {
-    fontSize: 14,
-    fontWeight: "800",
-  },
-  trackingCardDetail: {
-    color: "#888",
-    fontSize: 12,
-    fontWeight: "600",
-    marginTop: 3,
-  },
-  trackingCardValue: {
-    color: "#D90000",
-    fontSize: 13,
-    fontWeight: "900",
-  },
   /* Protocolo Aeróbio Card */
   protocolCard: {
     borderRadius: 16,
@@ -1297,74 +1234,92 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   heroWorkoutCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 20,
+    borderRadius: 22,
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 20,
     marginTop: 10,
     marginBottom: 14,
+    overflow: "hidden",
   },
   heroWorkoutHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 10,
+    gap: 10,
+    marginBottom: 16,
   },
   heroWorkoutBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 20,
-    borderWidth: 1,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.18)",
+    flexShrink: 1,
   },
   heroWorkoutBadgeText: {
+    color: "#FFFFFF",
     fontSize: 12,
     fontWeight: "700",
   },
-  heroWorkoutMuscleGroup: {
-    fontSize: 12,
-    fontWeight: "600",
-    maxWidth: 160,
+  heroWorkoutEyebrow: {
+    color: "rgba(255,255,255,0.72)",
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 1,
   },
   heroWorkoutTitle: {
-    fontSize: 22,
+    color: "#FFFFFF",
+    fontSize: 26,
+    lineHeight: 31,
     fontWeight: "800",
-    marginBottom: 14,
-    letterSpacing: -0.3,
+    letterSpacing: -0.4,
+  },
+  heroWorkoutMuscleGroup: {
+    color: "rgba(255,255,255,0.8)",
+    fontSize: 14,
+    lineHeight: 19,
+    fontWeight: "600",
+    marginTop: 6,
   },
   heroWorkoutMetricsRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
-    gap: 10,
-    marginBottom: 18,
+    gap: 8,
+    marginTop: 18,
+    marginBottom: 20,
   },
   heroMetricPill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-    borderWidth: 1,
+    gap: 7,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: "rgba(0,0,0,0.18)",
   },
   heroMetricPillText: {
-    fontSize: 13,
-    fontWeight: "600",
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "700",
   },
   heroWorkoutActionButton: {
-    borderRadius: 14,
-    paddingVertical: 14,
+    marginTop: 20,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    paddingVertical: 16,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
   },
   heroWorkoutActionDisabled: {
-    opacity: 0.5,
+    opacity: 0.6,
   },
   heroWorkoutActionButtonText: {
-    color: "#FFFFFF",
     fontSize: 16,
     fontWeight: "800",
   },

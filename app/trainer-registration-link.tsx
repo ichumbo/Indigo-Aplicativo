@@ -1,5 +1,5 @@
-import { TrainerProfileToolScreen } from "@/components/trainer-profile-tool-screen";
+import { RegistrationLinkScreen } from "@/components/trainer-contacts/registration-link-screen";
 
 export default function TrainerRegistrationLinkScreen() {
-  return <TrainerProfileToolScreen mode="registration-link" />;
+  return <RegistrationLinkScreen />;
 }

@@ -116,6 +116,7 @@ export function applyBrandTheme(primaryHex: string) {
   const tokens = generateBrandTokens(primaryHex);
   const root = document.documentElement;
 
+  root.style.setProperty('--brand', tokens.brandPrimary);
   root.style.setProperty('--brand-primary', tokens.brandPrimary);
   root.style.setProperty('--brand-primary-hover', tokens.brandPrimaryPressed);
   root.style.setProperty('--brand-primary-pressed', tokens.brandPrimaryPressed);

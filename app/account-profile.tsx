@@ -32,6 +32,7 @@ import { getSubscriptionForUser, SubscriptionRecord } from "@/services/subscript
 import { getStudentProfile, StudentProfile } from "@/services/student-profile-store";
 import { UserAvatar } from "@/components/user-avatar";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
+import { AccountField, AccountGroup, AccountInfoRow, AccountNavRow } from "@/components/profile/account-form-parts";
 
 export default function AccountProfileScreen() {
   const router = useRouter();
@@ -294,460 +295,243 @@ export default function AccountProfileScreen() {
               transform: [{ translateY: translateYAnim }],
             }}
           >
-            {/* PROFILE IDENTITY CARD */}
-            <View style={[styles.identityCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-              <View style={styles.avatarWrap}>
-                <UserAvatar uri={avatar} name={name} size={84} />
+            {/* HERO */}
+            <View style={[styles.heroCard, { backgroundColor: brandColor }]}>
+              <Text style={styles.heroEyebrow}>{isTrainer ? "CONTA DO PERSONAL" : "MINHA CONTA"}</Text>
+              <View style={styles.heroAvatarWrap}>
+                <View style={styles.heroAvatarRing}>
+                  <UserAvatar uri={avatar} name={name} size={96} />
+                </View>
                 <TouchableOpacity
-                  style={[styles.cameraBadge, { borderColor: theme.card }]}
+                  style={[styles.heroCameraBtn, { borderColor: brandColor }]}
                   onPress={handlePickAvatar}
-                  activeOpacity={0.8}
+                  activeOpacity={0.75}
                   accessibilityLabel="Editar foto"
                 >
-                  <Ionicons name="camera" size={13} color="#FFFFFF" />
+                  <Ionicons name="camera" size={16} color={brandColor} />
                 </TouchableOpacity>
               </View>
-
-              <Text style={[styles.profileNameText, { color: theme.text }]}>{name || "Usuário"}</Text>
-              <Text style={[styles.profileEmailText, { color: theme.textSecondary }]}>{email || "usuario@dragoncorp.app"}</Text>
-
-              <View style={styles.badgesRow}>
-                <View style={styles.rolePill}>
-                  <Ionicons
-                    name={isTrainer ? "barbell-outline" : "person-outline"}
-                    size={13}
-                    color={brandColor}
-                    style={{ marginRight: 5 }}
-                  />
-                  <Text style={styles.rolePillText}>
-                    {isTrainer ? "PERSONAL TRAINER" : "ALUNO"}
-                  </Text>
+              <Text style={styles.heroName} numberOfLines={2}>{name || "Usuário"}</Text>
+              <Text style={styles.heroEmail} numberOfLines={1}>{email || "usuario@dragoncorp.app"}</Text>
+              <View style={styles.heroPills}>
+                <View style={styles.heroPill}>
+                  <Ionicons name={isTrainer ? "barbell-outline" : "person-outline"} size={12} color="#FFFFFF" />
+                  <Text style={styles.heroPillText}>{isTrainer ? "Personal trainer" : "Aluno"}</Text>
                 </View>
-
-                {isTrainer && subscription && (
-                  <View
-                    style={[
-                      styles.planPill,
-                      subscription.plan === "PRO" ? styles.planPillPro : styles.planPillFree,
-                    ]}
-                  >
-                    <Ionicons
-                      name="sparkles"
-                      size={11}
-                      color={subscription.plan === "PRO" ? "#F59E0B" : "#10B981"}
-                      style={{ marginRight: 4 }}
-                    />
-                    <Text
-                      style={[
-                        styles.planPillText,
-                        subscription.plan === "PRO" ? { color: "#F59E0B" } : { color: "#10B981" },
-                      ]}
-                    >
-                      {subscription.plan === "PRO" ? "PLANO PRO" : "PLANO FREE"}
-                    </Text>
+                {isTrainer && subscription ? (
+                  <View style={styles.heroPill}>
+                    <Ionicons name="sparkles" size={12} color="#FFFFFF" />
+                    <Text style={styles.heroPillText}>{subscription.plan === "PRO" ? "Plano Pro" : "Plano Free"}</Text>
                   </View>
-                )}
+                ) : null}
               </View>
-            </View>
-
-            {/* DADOS PESSOAIS FORM */}
-            <View style={[styles.sectionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-              <Text style={[styles.sectionHeading, { color: theme.text }]}>Dados Cadastrais</Text>
-
-              {/* Nome */}
-              <View
-                style={[
-                  styles.pillInput,
-                  { backgroundColor: theme.inputBackground, borderColor: theme.inputBorder },
-                  focusedField === "name" && styles.pillInputFocused,
-                ]}
-              >
-                <View style={[styles.pillIconWrap, { backgroundColor: theme.cardSecondary }]}>
-                  <Ionicons
-                    name="person"
-                    size={16}
-                    color={focusedField === "name" ? brandColor : theme.textMuted}
-                  />
-                </View>
-                <TextInput
-                  style={[styles.textInput, { color: theme.text }]}
-                  value={name}
-                  onChangeText={setName}
-                  onFocus={() => setFocusedField("name")}
-                  onBlur={() => setFocusedField(null)}
-                  placeholder="Nome Completo"
-                  placeholderTextColor={theme.textMuted}
-                />
-              </View>
-
-              {/* Telefone */}
-              <View
-                style={[
-                  styles.pillInput,
-                  { backgroundColor: theme.inputBackground, borderColor: theme.inputBorder },
-                  focusedField === "phone" && styles.pillInputFocused,
-                ]}
-              >
-                <View style={[styles.pillIconWrap, { backgroundColor: theme.cardSecondary }]}>
-                  <Ionicons
-                    name="call"
-                    size={16}
-                    color={focusedField === "phone" ? brandColor : theme.textMuted}
-                  />
-                </View>
-                <TextInput
-                  style={[styles.textInput, { color: theme.text }]}
-                  value={phone}
-                  onChangeText={setPhone}
-                  onFocus={() => setFocusedField("phone")}
-                  onBlur={() => setFocusedField(null)}
-                  placeholder="Telefone / WhatsApp"
-                  placeholderTextColor={theme.textMuted}
-                  keyboardType="phone-pad"
-                />
-              </View>
-
-              {/* E-mail (Disabled) */}
-              <View style={[styles.pillInput, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-                <View style={[styles.pillIconWrap, { backgroundColor: theme.cardSecondary }]}>
-                  <Ionicons name="mail" size={16} color={theme.textMuted} />
-                </View>
-                <TextInput
-                  style={[styles.textInput, { color: theme.textMuted }]}
-                  value={email}
-                  editable={false}
-                  placeholder="E-mail principal"
-                  placeholderTextColor={theme.textMuted}
-                />
-                <Ionicons name="lock-closed-outline" size={14} color={theme.textMuted} />
-              </View>
-
-              {/* CPF (Disabled) */}
-              {cpf ? (
-                <View style={[styles.pillInput, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-                  <View style={[styles.pillIconWrap, { backgroundColor: theme.cardSecondary }]}>
-                    <Ionicons name="card" size={16} color={theme.textMuted} />
-                  </View>
-                  <TextInput
-                    style={[styles.textInput, { color: theme.textMuted }]}
-                    value={cpf}
-                    editable={false}
-                    placeholder="CPF"
-                    placeholderTextColor={theme.textMuted}
-                  />
-                  <Ionicons name="lock-closed-outline" size={14} color={theme.textMuted} />
-                </View>
-              ) : null}
-
-              {/* Save Button */}
-              <TouchableOpacity
-                style={[styles.primaryCtaButton, saving && { opacity: 0.6 }, { backgroundColor: brandColor }]}
-                onPress={handleSave}
-                disabled={saving}
-                activeOpacity={0.85}
-              >
-                {saving ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
-                ) : (
-                  <>
-                    <Ionicons name="checkmark-sharp" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
-                    <Text style={styles.primaryCtaText}>Salvar Alterações</Text>
-                  </>
-                )}
+              <TouchableOpacity style={styles.heroPhotoBtn} onPress={handlePickAvatar} activeOpacity={0.75}>
+                <Ionicons name="image-outline" size={16} color="#FFFFFF" />
+                <Text style={styles.heroPhotoBtnText}>Trocar foto</Text>
               </TouchableOpacity>
-
-              {successMsg && (
-                <View style={styles.successBanner}>
-                  <Ionicons name="checkmark-circle" size={16} color="#10B981" style={{ marginRight: 6 }} />
-                  <Text style={styles.successBannerText}>Perfil atualizado com sucesso!</Text>
-                </View>
-              )}
             </View>
 
-            {/* INFORMAÇÕES DO VÍNCULO (SOMENTE ALUNO - LEITURA) */}
-            {!isTrainer && (
-              <View style={[styles.sectionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-                <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 12 }}>
-                  <Ionicons name="ribbon-outline" size={18} color={brandColor} style={{ marginRight: 8 }} />
-                  <Text style={[styles.sectionHeading, { color: theme.text, marginBottom: 0 }]}>
-                    Meu Acompanhamento
-                  </Text>
-                </View>
+            {successMsg ? (
+              <View style={styles.successBanner}>
+                <Ionicons name="checkmark-circle" size={16} color="#10B981" style={{ marginRight: 6 }} />
+                <Text style={styles.successBannerText}>Perfil atualizado com sucesso!</Text>
+              </View>
+            ) : null}
 
-                <View style={[styles.infoRowBlock, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-                  <Text style={[styles.infoRowLabel, { color: theme.textSecondary }]}>Personal Trainer Vinculado</Text>
-                  <Text style={[styles.infoRowValue, { color: theme.text }]}>{trainerName}</Text>
-                </View>
+            <AccountGroup title="Dados pessoais">
+              <AccountField
+                color={brandColor}
+                icon="person-outline"
+                label="Nome completo"
+                value={name}
+                onChangeText={setName}
+                onFocus={() => setFocusedField("name")}
+                onBlur={() => setFocusedField(null)}
+                focused={focusedField === "name"}
+                placeholder="Nome Completo"
+              />
+              {cpf ? (
+                <AccountField color={brandColor} icon="card-outline" label="CPF" value={cpf} locked placeholder="CPF" />
+              ) : null}
+            </AccountGroup>
 
-                <View style={[styles.infoRowBlock, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-                  <Text style={[styles.infoRowLabel, { color: theme.textSecondary }]}>Status da Matrícula</Text>
-                  <View style={{ flexDirection: "row", alignItems: "center", marginTop: 4 }}>
-                    <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: "#10B981", marginRight: 6 }} />
-                    <Text style={{ color: "#10B981", fontWeight: "700", fontSize: 13 }}>
-                      {studentProfile?.status ? studentProfile.status.toUpperCase() : "ATIVO"}
-                    </Text>
-                  </View>
-                </View>
+            <AccountGroup title="Contato" footer="O e-mail é seu login e não pode ser alterado aqui.">
+              <AccountField
+                color={brandColor}
+                icon="call-outline"
+                label="Telefone / WhatsApp"
+                value={phone}
+                onChangeText={setPhone}
+                onFocus={() => setFocusedField("phone")}
+                onBlur={() => setFocusedField(null)}
+                focused={focusedField === "phone"}
+                placeholder="Telefone / WhatsApp"
+                keyboardType="phone-pad"
+              />
+              <AccountField color={brandColor} icon="mail-outline" label="E-mail" value={email} locked placeholder="E-mail principal" />
+            </AccountGroup>
 
-                <View style={[styles.infoRowBlock, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder, marginBottom: 0 }]}>
-                  <Text style={[styles.infoRowLabel, { color: theme.textSecondary }]}>Início do Acompanhamento</Text>
-                  <Text style={[styles.infoRowValue, { color: theme.text }]}>
-                    {studentProfile?.followUp?.startedAt
+            {!isTrainer ? (
+              <AccountGroup title="Meu acompanhamento">
+                <AccountInfoRow color={brandColor} icon="barbell-outline" label="Personal" value={trainerName} />
+                <AccountInfoRow
+                  color={brandColor}
+                  icon="pulse-outline"
+                  label="Matrícula"
+                  value={studentProfile?.status ? studentProfile.status.charAt(0).toUpperCase() + studentProfile.status.slice(1) : "Ativo"}
+                  valueColor="#10B981"
+                />
+                <AccountInfoRow
+                  color={brandColor}
+                  icon="calendar-outline"
+                  label="Início"
+                  value={
+                    studentProfile?.followUp?.startedAt
                       ? new Date(studentProfile.followUp.startedAt).toLocaleDateString("pt-BR")
-                      : "Em andamento"}
-                  </Text>
-                </View>
-              </View>
-            )}
-
-            {/* ALTERAÇÃO DE SENHA */}
-            <View style={[styles.sectionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-              <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 12 }}>
-                <Ionicons name="key-outline" size={18} color={brandColor} style={{ marginRight: 8 }} />
-                <Text style={[styles.sectionHeading, { color: theme.text, marginBottom: 0 }]}>
-                  Alterar Senha de Acesso
-                </Text>
-              </View>
-
-              {/* Senha Atual */}
-              <View
-                style={[
-                  styles.pillInput,
-                  { backgroundColor: theme.inputBackground, borderColor: theme.inputBorder },
-                  focusedField === "currentPassword" && styles.pillInputFocused,
-                ]}
-              >
-                <View style={[styles.pillIconWrap, { backgroundColor: theme.cardSecondary }]}>
-                  <Ionicons
-                    name="lock-closed"
-                    size={16}
-                    color={focusedField === "currentPassword" ? brandColor : theme.textMuted}
-                  />
-                </View>
-                <TextInput
-                  style={[styles.textInput, { color: theme.text }]}
-                  value={currentPassword}
-                  onChangeText={setCurrentPassword}
-                  onFocus={() => setFocusedField("currentPassword")}
-                  onBlur={() => setFocusedField(null)}
-                  placeholder="Senha atual"
-                  placeholderTextColor={theme.textMuted}
-                  secureTextEntry={!showCurrentPassword}
-                  autoCapitalize="none"
+                      : "Em andamento"
+                  }
                 />
-                <TouchableOpacity
-                  onPress={() => setShowCurrentPassword(!showCurrentPassword)}
-                  style={{ padding: 4 }}
-                  accessibilityLabel="Ver senha atual"
-                >
-                  <Ionicons
-                    name={showCurrentPassword ? "eye-off-outline" : "eye-outline"}
-                    size={18}
-                    color={theme.textMuted}
-                  />
-                </TouchableOpacity>
-              </View>
+              </AccountGroup>
+            ) : null}
 
-              {/* Nova Senha */}
-              <View
-                style={[
-                  styles.pillInput,
-                  { backgroundColor: theme.inputBackground, borderColor: theme.inputBorder },
-                  focusedField === "newPassword" && styles.pillInputFocused,
-                ]}
-              >
-                <View style={[styles.pillIconWrap, { backgroundColor: theme.cardSecondary }]}>
-                  <Ionicons
-                    name="key"
-                    size={16}
-                    color={focusedField === "newPassword" ? brandColor : theme.textMuted}
-                  />
-                </View>
-                <TextInput
-                  style={[styles.textInput, { color: theme.text }]}
-                  value={newPassword}
-                  onChangeText={setNewPassword}
-                  onFocus={() => setFocusedField("newPassword")}
+            <AccountGroup title="Senha e segurança" footer="A nova senha precisa ter no mínimo 6 caracteres.">
+              {([
+                ["currentPassword", "lock-closed-outline", "Senha atual", currentPassword, setCurrentPassword, showCurrentPassword, setShowCurrentPassword, "Ver senha atual"],
+                ["newPassword", "key-outline", "Nova senha", newPassword, setNewPassword, showNewPassword, setShowNewPassword, "Ver nova senha"],
+                ["confirmNewPassword", "shield-checkmark-outline", "Confirmar nova senha", confirmNewPassword, setConfirmNewPassword, showConfirmPassword, setShowConfirmPassword, "Ver confirmação de senha"],
+              ] as const).map(([key, icon, label, value, setValue, shown, setShown, a11y]) => (
+                <AccountField
+                  key={key}
+                  color={brandColor}
+                  icon={icon}
+                  label={label}
+                  value={value}
+                  onChangeText={setValue}
+                  onFocus={() => setFocusedField(key)}
                   onBlur={() => setFocusedField(null)}
-                  placeholder="Nova senha (mínimo 6 caracteres)"
-                  placeholderTextColor={theme.textMuted}
-                  secureTextEntry={!showNewPassword}
+                  focused={focusedField === key}
+                  placeholder="••••••"
+                  secureTextEntry={!shown}
                   autoCapitalize="none"
+                  trailing={
+                    <TouchableOpacity onPress={() => setShown(!shown)} style={{ padding: 6 }} accessibilityLabel={a11y}>
+                      <Ionicons name={shown ? "eye-off-outline" : "eye-outline"} size={18} color={theme.textMuted} />
+                    </TouchableOpacity>
+                  }
                 />
-                <TouchableOpacity
-                  onPress={() => setShowNewPassword(!showNewPassword)}
-                  style={{ padding: 4 }}
-                  accessibilityLabel="Ver nova senha"
-                >
-                  <Ionicons
-                    name={showNewPassword ? "eye-off-outline" : "eye-outline"}
-                    size={18}
-                    color={theme.textMuted}
-                  />
-                </TouchableOpacity>
-              </View>
-
-              {/* Confirmar Nova Senha */}
-              <View
-                style={[
-                  styles.pillInput,
-                  { backgroundColor: theme.inputBackground, borderColor: theme.inputBorder },
-                  focusedField === "confirmNewPassword" && styles.pillInputFocused,
-                ]}
-              >
-                <View style={[styles.pillIconWrap, { backgroundColor: theme.cardSecondary }]}>
-                  <Ionicons
-                    name="shield-checkmark"
-                    size={16}
-                    color={focusedField === "confirmNewPassword" ? brandColor : theme.textMuted}
-                  />
-                </View>
-                <TextInput
-                  style={[styles.textInput, { color: theme.text }]}
-                  value={confirmNewPassword}
-                  onChangeText={setConfirmNewPassword}
-                  onFocus={() => setFocusedField("confirmNewPassword")}
-                  onBlur={() => setFocusedField(null)}
-                  placeholder="Confirmar nova senha"
-                  placeholderTextColor={theme.textMuted}
-                  secureTextEntry={!showConfirmPassword}
-                  autoCapitalize="none"
-                />
-                <TouchableOpacity
-                  onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-                  style={{ padding: 4 }}
-                  accessibilityLabel="Ver confirmação de senha"
-                >
-                  <Ionicons
-                    name={showConfirmPassword ? "eye-off-outline" : "eye-outline"}
-                    size={18}
-                    color={theme.textMuted}
-                  />
-                </TouchableOpacity>
-              </View>
-
-              {/* Botão Alterar Senha */}
+              ))}
               <TouchableOpacity
-                style={[
-                  styles.secondaryActionButton,
-                  changingPassword && { opacity: 0.6 },
-                  { borderColor: brandColor },
-                ]}
+                style={[styles.passwordAction, changingPassword && { opacity: 0.6 }]}
                 onPress={handleChangePassword}
                 disabled={changingPassword}
-                activeOpacity={0.85}
+                activeOpacity={0.75}
               >
                 {changingPassword ? (
                   <ActivityIndicator color={brandColor} size="small" />
                 ) : (
                   <>
-                    <Ionicons name="lock-closed-outline" size={16} color={brandColor} style={{ marginRight: 6 }} />
-                    <Text style={[styles.secondaryActionText, { color: brandColor }]}>Atualizar Minha Senha</Text>
+                    <Text style={[styles.passwordActionText, { color: brandColor }]}>Atualizar minha senha</Text>
+                    <Ionicons name="arrow-forward" size={16} color={brandColor} />
                   </>
                 )}
               </TouchableOpacity>
-            </View>
+            </AccountGroup>
 
-            {/* SEGURANÇA E PRIVACIDADE */}
-            <View style={styles.sectionCard}>
-              <Text style={styles.sectionHeading}>Segurança & Governança</Text>
+            <AccountGroup title="Privacidade e ajuda">
+              <AccountNavRow color={brandColor} icon="shield-checkmark-outline" title="Política de Privacidade" subtitle="Conformidade LGPD e proteção de dados" onPress={() => router.push("/privacy-policy")} />
+              <AccountNavRow color={brandColor} icon="document-text-outline" title="Termos de Uso" subtitle="Diretrizes e licença de uso DragonCorp" onPress={() => router.push("/terms-of-use")} />
+              <AccountNavRow color={brandColor} icon="help-circle-outline" title="Ajuda e Suporte" subtitle="Dúvidas frequentes, chamados e contato" onPress={() => router.push("/support" as never)} />
+              {isTrainer ? (
+                <AccountNavRow color={brandColor} icon="card-outline" title="Minha Assinatura" subtitle="Gerenciar plano Pro, recibos e alunos" onPress={() => router.push("/subscription")} />
+              ) : null}
+            </AccountGroup>
 
+            <AccountGroup
+              title="Zona de exclusão"
+              footer="Ao excluir sua conta, seus dados pessoais, histórico de treinos e avaliações serão permanentemente apagados dos servidores (LGPD / Diretriz Apple 5.1.1(v))."
+            >
               <TouchableOpacity
-                style={styles.navRow}
-                onPress={() => router.push("/privacy-policy")}
-                activeOpacity={0.7}
-              >
-                <View style={styles.navRowIconBox}>
-                  <Ionicons name="shield-checkmark-outline" size={17} color="#D62828" />
-                </View>
-                <View style={styles.navRowTextCol}>
-                  <Text style={styles.navRowTitle}>Política de Privacidade</Text>
-                  <Text style={styles.navRowSub}>Conformidade LGPD e proteção de dados</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={16} color="#52525B" />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.navRow}
-                onPress={() => router.push("/terms-of-use")}
-                activeOpacity={0.7}
-              >
-                <View style={styles.navRowIconBox}>
-                  <Ionicons name="document-text-outline" size={17} color="#D62828" />
-                </View>
-                <View style={styles.navRowTextCol}>
-                  <Text style={styles.navRowTitle}>Termos de Uso</Text>
-                  <Text style={styles.navRowSub}>Diretrizes e licença de uso DragonCorp</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={16} color="#52525B" />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.navRow}
-                onPress={() => router.push("/support" as never)}
-                activeOpacity={0.7}
-              >
-                <View style={styles.navRowIconBox}>
-                  <Ionicons name="help-circle-outline" size={17} color="#D62828" />
-                </View>
-                <View style={styles.navRowTextCol}>
-                  <Text style={styles.navRowTitle}>Ajuda e Suporte</Text>
-                  <Text style={styles.navRowSub}>Dúvidas frequentes, chamados e contato</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={16} color="#52525B" />
-              </TouchableOpacity>
-
-              {isTrainer && (
-                <TouchableOpacity
-                  style={[styles.navRow, { borderBottomWidth: 0 }]}
-                  onPress={() => router.push("/subscription")}
-                  activeOpacity={0.7}
-                >
-                  <View style={styles.navRowIconBox}>
-                    <Ionicons name="card-outline" size={17} color="#D62828" />
-                  </View>
-                  <View style={styles.navRowTextCol}>
-                    <Text style={styles.navRowTitle}>Minha Assinatura</Text>
-                    <Text style={styles.navRowSub}>Gerenciar plano Pro, recibos e alunos</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={16} color="#52525B" />
-                </TouchableOpacity>
-              )}
-            </View>
-
-            {/* DANGER ZONE (EXCLUSÃO DE CONTA) */}
-            <View style={styles.dangerCard}>
-              <View style={styles.dangerHeaderRow}>
-                <Ionicons name="warning-outline" size={18} color="#EF4444" style={{ marginRight: 8 }} />
-                <Text style={styles.dangerTitle}>Zona de Exclusão</Text>
-              </View>
-              <Text style={styles.dangerText}>
-                Ao excluir sua conta, seus dados pessoais, histórico de treinos e avaliações serão permanentemente apagados dos servidores (LGPD / Diretriz Apple 5.1.1(v)).
-              </Text>
-              <TouchableOpacity
-                style={[styles.dangerButton, deleting && { opacity: 0.6 }]}
+                style={[styles.deleteRow, deleting && { opacity: 0.6 }]}
                 onPress={handleDeleteAccount}
                 disabled={deleting}
-                activeOpacity={0.8}
+                activeOpacity={0.75}
               >
                 {deleting ? (
                   <ActivityIndicator color="#EF4444" size="small" />
                 ) : (
                   <>
-                    <Ionicons name="trash-outline" size={15} color="#EF4444" style={{ marginRight: 6 }} />
-                    <Text style={styles.dangerButtonText}>Excluir Minha Conta Definitivamente</Text>
+                    <Ionicons name="trash-outline" size={16} color="#EF4444" />
+                    <Text style={styles.deleteRowText}>Excluir minha conta definitivamente</Text>
                   </>
                 )}
               </TouchableOpacity>
-            </View>
+            </AccountGroup>
           </Animated.View>
         </ScrollView>
+
+        <View style={[styles.saveBar, { backgroundColor: theme.background, borderTopColor: theme.cardBorder }]}>
+          <TouchableOpacity
+            style={[styles.saveBarButton, { backgroundColor: brandColor }, saving && { opacity: 0.6 }]}
+            onPress={handleSave}
+            disabled={saving}
+            activeOpacity={0.75}
+          >
+            {saving ? (
+              <ActivityIndicator color="#FFFFFF" size="small" />
+            ) : (
+              <>
+                <Ionicons name="checkmark-sharp" size={18} color="#FFFFFF" />
+                <Text style={styles.saveBarText}>Salvar alterações</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  heroCard: { borderRadius: 22, padding: 20, alignItems: "center" },
+  heroEyebrow: { alignSelf: "flex-start", color: "rgba(255,255,255,0.75)", fontSize: 11, fontWeight: "700", letterSpacing: 0.8 },
+  heroAvatarWrap: { marginTop: 10, marginBottom: 14 },
+  heroAvatarRing: { borderWidth: 3, borderColor: "#FFFFFF", borderRadius: 999, padding: 3 },
+  heroCameraBtn: {
+    position: "absolute",
+    right: 0,
+    bottom: 2,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroName: { color: "#FFFFFF", fontSize: 24, fontWeight: "800", textAlign: "center" },
+  heroEmail: { color: "rgba(255,255,255,0.75)", fontSize: 13, fontWeight: "600", marginTop: 4 },
+  heroPills: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6, marginTop: 12 },
+  heroPill: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(255,255,255,0.18)", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
+  heroPillText: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" },
+  heroPhotoBtn: {
+    marginTop: 16,
+    alignSelf: "stretch",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: "rgba(255,255,255,0.18)",
+    borderRadius: 14,
+    paddingVertical: 12,
+  },
+  heroPhotoBtnText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
+  passwordAction: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 16 },
+  passwordActionText: { fontSize: 15, fontWeight: "800" },
+  deleteRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 16 },
+  deleteRowText: { color: "#EF4444", fontSize: 15, fontWeight: "700" },
+  saveBar: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, borderTopWidth: StyleSheet.hairlineWidth },
+  saveBarButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 16, paddingVertical: 15 },
+  saveBarText: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
   safeArea: {
     flex: 1,
     backgroundColor: "#000000",

@@ -1,713 +1,424 @@
-import React, { useState, useEffect } from 'react';
-import {
-  Calendar as CalendarIcon,
-  Plus,
-  Clock,
-  User,
-  Activity,
-  CheckCircle2,
-  XCircle,
-  AlertCircle,
-  ChevronLeft,
-  ChevronRight,
-  Filter,
-  FileCheck2,
-  Dumbbell,
-  CalendarCheck,
-} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type DragEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { apiClient } from '../api/client';
-import { Modal } from '../components/common/Modal';
-import { Loader } from '../components/common/Loader';
-import { EmptyState } from '../components/common/EmptyState';
+import { useWorkspace, type AgendaEvent } from '../workspace/WorkspaceContext';
+import { Button } from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
+import { Drawer } from '../components/ui/Overlay';
+import { Tabs } from '../components/ui/Tabs';
+import { EmptyState } from '../components/ui/EmptyState';
+import { SkeletonCard } from '../components/ui/Skeleton';
+import { useToast } from '../components/ui/Toast';
+import { apiError, todayKey } from '../finance/logic';
+import '../styles/phase3.css';
 
-interface AgendaEvent {
-  id: string;
+type View = 'week' | 'month';
+
+const TYPES: { id: string; label: string }[] = [
+  { id: 'training', label: 'Treino acompanhado' },
+  { id: 'assessment', label: 'Avaliação física' },
+  { id: 'reassessment', label: 'Reavaliação' },
+  { id: 'consultation', label: 'Consulta / conversa' },
+  { id: 'manual', label: 'Outro' },
+];
+const STATUSES = [
+  { id: 'scheduled', label: 'Agendado' },
+  { id: 'confirmed', label: 'Confirmado' },
+  { id: 'done', label: 'Concluído' },
+  { id: 'cancelled', label: 'Cancelado' },
+];
+const DOW = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseKey = (k: string) => {
+  const [y, m, d] = k.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+const addDays = (k: string, n: number) => {
+  const d = parseKey(k);
+  d.setDate(d.getDate() + n);
+  return keyOf(d);
+};
+/** Segunda-feira da semana de k. */
+const mondayOf = (k: string) => {
+  const d = parseKey(k);
+  return addDays(k, -((d.getDay() + 6) % 7));
+};
+
+interface Draft {
+  id?: string;
   title: string;
-  type: 'assessment' | 'training' | 'reassessment' | 'consultation' | string;
+  type: string;
+  studentId: string;
   date: string;
   time: string;
-  student_id: string;
-  student_name: string;
-  status: 'scheduled' | 'confirmed' | 'completed' | 'cancelled' | string;
-  notes?: string;
-  detail?: string;
-  startAt?: string;
-  endAt?: string;
+  durationMinutes: number;
+  notes: string;
+  status: string;
 }
 
-interface StudentOption {
-  id: string;
-  name?: string;
-  full_name?: string;
-  email?: string;
-}
+const emptyDraft = (date: string): Draft => ({ title: '', type: 'training', studentId: '', date, time: '09:00', durationMinutes: 60, notes: '', status: 'scheduled' });
 
-export const AgendaPage: React.FC = () => {
+export function AgendaPage() {
+  const toast = useToast();
+  const { students, refresh: refreshWorkspace } = useWorkspace();
+  const [params, setParams] = useSearchParams();
+  const view: View = params.get('visao') === 'mes' ? 'month' : 'week';
+  const today = todayKey();
+  const anchor = params.get('data') ?? today;
+
   const [events, setEvents] = useState<AgendaEvent[]>([]);
-  const [students, setStudents] = useState<StudentOption[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  // Filters
-  const [selectedFilter, setSelectedFilter] = useState<'all' | 'assessment' | 'training' | 'reassessment'>('all');
-
-  // Modal New Event
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
-  const [formData, setFormData] = useState({
-    title: '',
-    type: 'training' as string,
-    date: new Date().toISOString().split('T')[0],
-    time: '09:00',
-    student_id: '',
-    notes: '',
-  });
+  const [overKey, setOverKey] = useState<string | null>(null);
 
-  const normalizeEvent = (ev: any, index: number = 0): AgendaEvent => {
-    const start = ev.startAt || ev.start_at || ev.date || '';
-    let dateStr = ev.date || '';
-    let timeStr = ev.time || '';
-    if (!dateStr && typeof start === 'string' && start.includes('T')) {
-      dateStr = start.split('T')[0];
-      timeStr = start.split('T')[1]?.substring(0, 5) || '09:00';
-    } else if (!dateStr && start) {
-      dateStr = String(start);
+  const range = useMemo(() => {
+    if (view === 'week') {
+      const start = mondayOf(anchor);
+      return { start, days: Array.from({ length: 7 }, (_, i) => addDays(start, i)) };
     }
-    if (!timeStr) timeStr = '09:00';
+    const first = `${anchor.slice(0, 7)}-01`;
+    const start = mondayOf(first);
+    return { start, days: Array.from({ length: 42 }, (_, i) => addDays(start, i)) };
+  }, [view, anchor]);
 
-    let eventType = ev.type || 'training';
-    if (eventType === 'session') eventType = 'training';
-
-    return {
-      id: String(ev.id || `evt-${index}-${Date.now()}`),
-      title: ev.title || (eventType === 'assessment' ? 'Avaliação Física' : 'Sessão de Treino'),
-      type: eventType,
-      date: dateStr || new Date().toISOString().split('T')[0],
-      time: timeStr,
-      student_id: String(ev.student_id || ev.studentId || ''),
-      student_name: ev.student_name || ev.studentName || 'Aluno',
-      status: (ev.status || ev.statusLabel || 'Agendado').toLowerCase(),
-      notes: ev.notes || ev.detail || '',
-    };
-  };
-
-  const loadData = async () => {
+  const load = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
-      const [agendaRes, studentsRes] = await Promise.allSettled([
-        apiClient.get('/agenda'),
-        apiClient.get('/students'),
-      ]);
-
-      let rawAgendaList: any[] = [];
-      if (agendaRes.status === 'fulfilled') {
-        const d = agendaRes.value.data;
-        if (Array.isArray(d)) {
-          rawAgendaList = d;
-        } else if (Array.isArray(d?.events)) {
-          rawAgendaList = d.events;
-        } else if (Array.isArray(d?.data)) {
-          rawAgendaList = d.data;
-        } else if (Array.isArray(d?.agenda)) {
-          rawAgendaList = d.agenda;
-        }
-      }
-
-      let rawStudentsList: any[] = [];
-      if (studentsRes.status === 'fulfilled') {
-        const d = studentsRes.value.data;
-        if (Array.isArray(d)) {
-          rawStudentsList = d;
-        } else if (Array.isArray(d?.students)) {
-          rawStudentsList = d.students;
-        } else if (Array.isArray(d?.data)) {
-          rawStudentsList = d.data;
-        }
-      }
-
-      const normalized = rawAgendaList.map((ev, idx) => normalizeEvent(ev, idx));
-      setEvents(normalized);
-      setStudents(rawStudentsList);
-    } catch (err: any) {
-      console.error('Erro ao carregar agenda:', err);
-      setError('Não foi possível carregar os dados da agenda. Tente novamente.');
+      const r = await apiClient.get('/agenda', { params: { from: range.days[0], to: range.days[range.days.length - 1] } });
+      setEvents(r.data?.events ?? []);
+    } catch {
+      setEvents([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [range]);
 
   useEffect(() => {
-    loadData();
-  }, []);
+    void load();
+  }, [load]);
 
-  const handleCreateEvent = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.student_id) {
-      alert('Selecione um aluno para o agendamento.');
-      return;
+  const byDay = useMemo(() => {
+    const m = new Map<string, AgendaEvent[]>();
+    for (const e of events.toSorted((a, b) => a.time.localeCompare(b.time))) {
+      const list = m.get(e.date) ?? [];
+      list.push(e);
+      m.set(e.date, list);
     }
+    return m;
+  }, [events]);
 
+  // ?novo=1 abre a criação já preenchida (ex.: vindo da ficha do aluno)
+  useEffect(() => {
+    if (params.get('novo') === '1') {
+      setDraft({ ...emptyDraft(today), studentId: params.get('studentId') ?? '' });
+      setParams((cur) => { const n = new URLSearchParams(cur); n.delete('novo'); n.delete('studentId'); return n; }, { replace: true });
+    }
+  }, [params, setParams, today]);
+
+  const setNav = (patch: Record<string, string | null>) =>
+    setParams((cur) => {
+      const n = new URLSearchParams(cur);
+      for (const [k, v] of Object.entries(patch)) {
+        if (v === null) n.delete(k);
+        else n.set(k, v);
+      }
+      return n;
+    }, { replace: true });
+
+  const step = (dir: 1 | -1) => {
+    if (view === 'week') setNav({ data: addDays(anchor, 7 * dir) });
+    else {
+      const d = parseKey(`${anchor.slice(0, 7)}-01`);
+      d.setMonth(d.getMonth() + dir);
+      setNav({ data: keyOf(d) });
+    }
+  };
+
+  const title = useMemo(() => {
+    if (view === 'month') {
+      const t = parseKey(`${anchor.slice(0, 7)}-01`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+      return t.charAt(0).toUpperCase() + t.slice(1);
+    }
+    const a = parseKey(range.days[0]);
+    const b = parseKey(range.days[6]);
+    const fmt = (d: Date) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+    return `${fmt(a)} – ${fmt(b)}`;
+  }, [view, anchor, range]);
+
+  const save = async () => {
+    if (!draft || !draft.title.trim()) return;
+    setSaving(true);
+    const body = {
+      title: draft.title.trim(),
+      type: draft.type,
+      studentId: draft.studentId || null,
+      date: draft.date,
+      time: draft.time,
+      durationMinutes: draft.durationMinutes,
+      notes: draft.notes.trim() || null,
+      status: draft.status,
+    };
     try {
-      setSaving(true);
-      const student = students.find((s: any) => s.id === formData.student_id);
-      const studentName = (student as any)?.full_name || (student as any)?.name || 'Aluno';
-
-      const payload = {
-        title: formData.title || (formData.type === 'assessment' ? 'Avaliação Física' : 'Sessão de Treino'),
-        detail: formData.notes || formData.title || 'Agendamento cadastrado via painel web.',
-        notes: formData.notes,
-        type: formData.type === 'training' ? 'session' : formData.type,
-        startAt: `${formData.date}T${formData.time}:00`,
-        date: formData.date,
-        time: formData.time,
-        studentId: formData.student_id,
-        student_id: formData.student_id,
-        studentName: studentName,
-        student_name: studentName,
-      };
-
-      const res = await apiClient.post('/agenda', payload);
-      const newRawEvent = res.data?.event || res.data?.data || res.data;
-      const newEvent = normalizeEvent(newRawEvent, 0);
-
-      setEvents((prev) => [newEvent, ...(Array.isArray(prev) ? prev : [])]);
-      setIsModalOpen(false);
-      setFormData({
-        title: '',
-        type: 'training',
-        date: new Date().toISOString().split('T')[0],
-        time: '09:00',
-        student_id: '',
-        notes: '',
-      });
-    } catch (err: any) {
-      console.error('Erro ao salvar agendamento:', err);
-      alert('Erro ao criar agendamento. Verifique os campos preenchidos.');
+      if (draft.id) await apiClient.put(`/agenda/${encodeURIComponent(draft.id)}`, body);
+      else await apiClient.post('/agenda', body);
+      toast.show(draft.id ? 'Compromisso atualizado.' : 'Compromisso agendado.');
+      setDraft(null);
+      await load();
+      void refreshWorkspace();
+    } catch (e) {
+      toast.show(apiError(e, 'Não foi possível salvar.'), 'error');
     } finally {
       setSaving(false);
     }
   };
 
-  const safeEvents = Array.isArray(events) ? events : [];
+  const remove = async () => {
+    if (!draft?.id || !window.confirm('Excluir este compromisso?')) return;
+    try {
+      await apiClient.delete(`/agenda/${encodeURIComponent(draft.id)}`);
+      toast.show('Compromisso excluído.');
+      setDraft(null);
+      await load();
+      void refreshWorkspace();
+    } catch (e) {
+      toast.show(apiError(e, 'Não foi possível excluir.'), 'error');
+    }
+  };
 
-  const filteredEvents = safeEvents.filter((ev) => {
-    if (selectedFilter !== 'all' && ev.type !== selectedFilter) return false;
-    return true;
+  /** Remarcar arrastando: mantém o horário, troca o dia. Otimista com rollback. */
+  const move = async (id: string, date: string) => {
+    const ev = events.find((e) => e.id === id);
+    if (!ev || ev.date === date) return;
+    const prev = events;
+    setEvents((cur) => cur.map((e) => (e.id === id ? { ...e, date } : e)));
+    try {
+      await apiClient.put(`/agenda/${encodeURIComponent(id)}`, { date });
+      toast.show(`Remarcado para ${parseKey(date).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}.`);
+      void refreshWorkspace();
+    } catch (e) {
+      setEvents(prev);
+      toast.show(apiError(e, 'Não foi possível remarcar.'), 'error');
+    }
+  };
+
+  const dropProps = (key: string) => ({
+    onDragOver: (e: DragEvent) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      if (overKey !== key) setOverKey(key);
+    },
+    onDragLeave: () => setOverKey((k) => (k === key ? null : k)),
+    onDrop: (e: DragEvent) => {
+      e.preventDefault();
+      setOverKey(null);
+      const id = e.dataTransfer.getData('text/agenda-id');
+      if (id) void move(id, key);
+    },
+    'data-over': overKey === key,
   });
 
-  const getTypeLabel = (type: string) => {
-    switch (type) {
-      case 'assessment':
-        return 'Avaliação Física';
-      case 'reassessment':
-        return 'Reavaliação';
-      case 'consultation':
-        return 'Consultoria';
-      default:
-        return 'Sessão de Treino';
-    }
-  };
+  const openEdit = (e: AgendaEvent) =>
+    setDraft({
+      id: e.id,
+      title: e.title,
+      type: e.type === 'session' ? 'training' : e.type,
+      studentId: e.studentId ?? '',
+      date: e.date,
+      time: e.time,
+      durationMinutes: e.durationMinutes ?? 60,
+      notes: e.notes ?? '',
+      status: e.status ?? 'scheduled',
+    });
 
-  const getTypeBadgeColor = (type: string) => {
-    switch (type) {
-      case 'assessment':
-        return 'var(--accent-red)';
-      case 'reassessment':
-        return '#eab308';
-      case 'consultation':
-        return '#3b82f6';
-      default:
-        return '#10b981';
-    }
-  };
+  // div com role=button: o Chrome não inicia arrastar a partir de <button>.
+  const renderEvent = (e: AgendaEvent) => (
+    <div
+      key={e.id}
+      role="button"
+      tabIndex={0}
+      className="ag-evt"
+      draggable
+      data-type={e.type}
+      data-status={e.status}
+      onDragStart={(ev) => {
+        ev.stopPropagation();
+        ev.dataTransfer.setData('text/agenda-id', e.id);
+        ev.dataTransfer.setData('text/plain', e.title);
+        ev.dataTransfer.effectAllowed = 'move';
+      }}
+      onClick={(ev) => {
+        ev.stopPropagation();
+        openEdit(e);
+      }}
+      onKeyDown={(ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          openEdit(e);
+        }
+      }}
+      title="Clique para editar · arraste para remarcar"
+      aria-label={`${e.time} ${e.title}${e.studentName ? `, ${e.studentName}` : ''}. Enter para editar.`}
+    >
+      <span className="ag-evt__title"><time>{e.time}</time> {e.title}</span>
+      {e.studentName ? <span className="ag-evt__sub">{e.studentName}</span> : null}
+    </div>
+  );
+
+  const monthNum = anchor.slice(0, 7);
 
   return (
-    <div style={{ padding: 'clamp(12px, 3vw, 24px)', maxWidth: 1400, margin: '0 auto', width: '100%' }}>
-      {/* Header */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: 24,
-          flexWrap: 'wrap',
-          gap: 16,
-        }}
-      >
+    <>
+      <div className="dc-page-head">
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
-            Agenda e Reavaliações
-          </h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 14, margin: '4px 0 0' }}>
-            Gerencie sessões presenciais, reavaliações programadas e consultorias com seus alunos.
-          </p>
+          <h1 className="dc-page-title">Agenda</h1>
+          <p className="dc-page-sub">Treinos acompanhados, avaliações e consultas. Arraste um compromisso para remarcar.</p>
         </div>
-
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-          <button
-            onClick={() => setIsModalOpen(true)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              backgroundColor: 'var(--accent-red)',
-              color: '#fff',
-              border: 'none',
-              padding: '10px 18px',
-              borderRadius: 'var(--radius-md)',
-              fontWeight: 600,
-              fontSize: 14,
-              cursor: 'pointer',
-              transition: 'background 0.2s ease',
-            }}
-          >
-            <Plus size={18} />
-            Novo Agendamento
-          </button>
-        </div>
+        <Button variant="primary" icon={<Plus size={15} />} onClick={() => setDraft(emptyDraft(view === 'week' && anchor !== today ? range.days[0] : today))}>
+          Novo compromisso
+        </Button>
       </div>
 
-      {/* 2. Top 4 Sleek Minimalist Stat Cards */}
-      <div className="stats-grid-4" style={{ marginBottom: 20 }}>
-        <div className="stat-card-sleek">
-          <div className="stat-card-sleek-header">
-            <span className="stat-card-sleek-title">Total Agendados</span>
-            <div className="icon-badge icon-badge-primary" style={{ width: 34, height: 34 }}>
-              <CalendarIcon size={17} />
-            </div>
-          </div>
-          <div>
-            <div className="stat-card-sleek-value">{safeEvents.length}</div>
-            <div className="stat-card-sleek-footer" style={{ marginTop: 4 }}>
-              <span>Compromissos no período</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="stat-card-sleek">
-          <div className="stat-card-sleek-header">
-            <span className="stat-card-sleek-title">Avaliações / Reaval.</span>
-            <div className="icon-badge icon-badge-warning" style={{ width: 34, height: 34 }}>
-              <FileCheck2 size={17} />
-            </div>
-          </div>
-          <div>
-            <div className="stat-card-sleek-value" style={{ color: 'var(--color-warning)' }}>
-              {safeEvents.filter((e) => e.type === 'assessment' || e.type === 'reassessment').length}
-            </div>
-            <div className="stat-card-sleek-footer" style={{ marginTop: 4, color: 'var(--color-warning)', fontWeight: 700 }}>
-              <span>Sessões antropométricas</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="stat-card-sleek">
-          <div className="stat-card-sleek-header">
-            <span className="stat-card-sleek-title">Treinos Presenciais</span>
-            <div className="icon-badge icon-badge-info" style={{ width: 34, height: 34 }}>
-              <Dumbbell size={17} />
-            </div>
-          </div>
-          <div>
-            <div className="stat-card-sleek-value" style={{ color: 'var(--color-info)' }}>
-              {safeEvents.filter((e) => e.type === 'training' || e.type === 'session').length}
-            </div>
-            <div className="stat-card-sleek-footer" style={{ marginTop: 4 }}>
-              <span>Acompanhamento em sala</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="stat-card-sleek">
-          <div className="stat-card-sleek-header">
-            <span className="stat-card-sleek-title">Confirmados / Concluídos</span>
-            <div className="icon-badge icon-badge-success" style={{ width: 34, height: 34 }}>
-              <CheckCircle2 size={17} />
-            </div>
-          </div>
-          <div>
-            <div className="stat-card-sleek-value" style={{ color: 'var(--color-success)' }}>
-              {safeEvents.filter((e) => e.status === 'completed' || e.status === 'confirmed' || e.status === 'confirmado').length}
-            </div>
-            <div className="stat-card-sleek-footer" style={{ marginTop: 4, color: 'var(--color-success)', fontWeight: 700 }}>
-              <span>Atendimentos confirmados</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Control Bar */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          backgroundColor: 'var(--card-bg)',
-          border: '1px solid var(--border-color)',
-          borderRadius: 'var(--radius-lg)',
-          padding: '12px 16px',
-          marginBottom: 24,
-          flexWrap: 'wrap',
-          gap: 12,
-        }}
-      >
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {(
-            [
-              { id: 'all', label: 'Todos os Compromissos' },
-              { id: 'assessment', label: 'Avaliações' },
-              { id: 'reassessment', label: 'Reavaliações' },
-              { id: 'training', label: 'Treinos Presenciais' },
-            ] as const
-          ).map((filter) => (
-            <button
-              key={filter.id}
-              onClick={() => setSelectedFilter(filter.id)}
-              style={{
-                backgroundColor: selectedFilter === filter.id ? 'var(--card-highlighted)' : 'transparent',
-                color: selectedFilter === filter.id ? '#FFFFFF' : 'var(--text-muted)',
-                border: selectedFilter === filter.id ? '1px solid var(--accent-red)' : '1px solid var(--border-color)',
-                padding: '6px 14px',
-                borderRadius: 'var(--radius-sm)',
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              {filter.label}
-            </button>
-          ))}
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)' }}>
-            Total: {filteredEvents.length} registros
-          </span>
-        </div>
-      </div>
-
-      {/* Content Area */}
-      {loading ? (
-        <div style={{ padding: 60, display: 'flex', justifyContent: 'center' }}>
-          <Loader text="Carregando compromissos da agenda..." />
-        </div>
-      ) : error ? (
-        <div
-          style={{
-            backgroundColor: 'var(--color-danger-subtle)',
-            border: '1px solid var(--color-danger)',
-            borderRadius: 'var(--radius-md)',
-            padding: 16,
-            color: '#FF6B6B',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-          }}
-        >
-          <AlertCircle size={20} color="var(--accent-red)" />
-          <span>{error}</span>
-          <button
-            onClick={loadData}
-            style={{
-              marginLeft: 'auto',
-              backgroundColor: 'transparent',
-              color: 'var(--accent-red)',
-              border: '1px solid var(--accent-red)',
-              padding: '4px 10px',
-              borderRadius: 'var(--radius-sm)',
-              cursor: 'pointer',
-            }}
-          >
-            Tentar Novamente
-          </button>
-        </div>
-      ) : filteredEvents.length === 0 ? (
-        <EmptyState
-          title="Nenhum agendamento encontrado"
-          description="Você não possui compromissos cadastrados para este filtro."
-          actionLabel="Criar Agendamento"
-          onAction={() => setIsModalOpen(true)}
+      <div className="ag-head">
+        <Tabs<View>
+          label="Visão da agenda"
+          value={view}
+          onChange={(v) => setNav({ visao: v === 'month' ? 'mes' : null })}
+          items={[{ id: 'week', label: 'Semana' }, { id: 'month', label: 'Mês' }]}
         />
+        <span className="p3-spacer" />
+        <Button size="sm" variant="ghost" iconOnly aria-label="Anterior" icon={<ChevronLeft size={16} />} onClick={() => step(-1)} />
+        <span className="ag-head__title" aria-live="polite">{title}</span>
+        <Button size="sm" variant="ghost" iconOnly aria-label="Próximo" icon={<ChevronRight size={16} />} onClick={() => step(1)} />
+        <Button size="sm" onClick={() => setNav({ data: null })}>Hoje</Button>
+      </div>
+
+      {loading ? (
+        <SkeletonCard lines={6} />
+      ) : view === 'week' ? (
+        <>
+          <div className="ag-week">
+            {range.days.map((k, i) => {
+              const d = parseKey(k);
+              const list = byDay.get(k) ?? [];
+              return (
+                <section key={k} className="ag-day" data-today={k === today} aria-label={d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} {...dropProps(k)}>
+                  <div className="ag-day__head">
+                    <span className="ag-day__dow">{DOW[i]}</span>
+                    <span className="ag-day__num">{d.getDate()}</span>
+                  </div>
+                  <div className="ag-day__body">
+                    {list.map(renderEvent)}
+                    <button type="button" className="ag-add" onClick={() => setDraft(emptyDraft(k))} aria-label={`Novo compromisso em ${d.toLocaleDateString('pt-BR')}`}>
+                      + adicionar
+                    </button>
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+          {events.length === 0 ? (
+            <Card style={{ marginTop: 12 }}>
+              <EmptyState icon={<CalendarDays size={20} />} title="Semana livre" text="Nenhum compromisso nesta semana. Clique em um dia para agendar." />
+            </Card>
+          ) : null}
+        </>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: 16 }}>
-          {filteredEvents.map((ev) => (
-            <div
-              key={ev.id}
-              className="card"
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 12,
-                padding: 18,
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div
-                    className="icon-badge"
-                    style={{
-                      width: 36,
-                      height: 36,
-                      backgroundColor: `${getTypeBadgeColor(ev.type)}18`,
-                      borderColor: `${getTypeBadgeColor(ev.type)}40`,
-                      color: getTypeBadgeColor(ev.type),
-                    }}
-                  >
-                    {ev.type === 'training' ? <Dumbbell size={16} /> : <FileCheck2 size={16} />}
-                  </div>
-                  <div>
-                    <h3 style={{ fontSize: 15, fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-                      {ev.title || getTypeLabel(ev.type)}
-                    </h3>
-                    <span
-                      style={{
-                        display: 'inline-block',
-                        fontSize: 10,
-                        fontWeight: 800,
-                        textTransform: 'uppercase',
-                        color: getTypeBadgeColor(ev.type),
-                        marginTop: 2,
-                      }}
-                    >
-                      {getTypeLabel(ev.type)}
-                    </span>
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    fontSize: 11,
-                    fontWeight: 700,
-                    color:
-                      ev.status === 'completed' || ev.status === 'confirmed' || ev.status === 'confirmado'
-                        ? 'var(--color-success)'
-                        : 'var(--text-muted)',
-                  }}
-                >
-                  {ev.status === 'completed' ? <CheckCircle2 size={13} /> : <Clock size={13} />}
-                  <span style={{ textTransform: 'capitalize' }}>{ev.status || 'Agendado'}</span>
-                </div>
-              </div>
-
+        <div className="ag-month">
+          {DOW.map((d) => <div key={d} className="ag-month__dow">{d}</div>)}
+          {range.days.map((k) => {
+            const list = byDay.get(k) ?? [];
+            return (
               <div
-                style={{
-                  backgroundColor: 'var(--card-surface)',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: 'var(--radius-sm)',
-                  padding: '10px 12px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 6,
-                  fontSize: 12,
+                key={k}
+                className="ag-cell"
+                role="button"
+                tabIndex={0}
+                aria-label={`${parseKey(k).toLocaleDateString('pt-BR')}: ${list.length} compromisso(s)`}
+                data-out={k.slice(0, 7) !== monthNum}
+                data-today={k === today}
+                data-count={list.length}
+                onClick={() => setNav({ visao: null, data: k })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setNav({ visao: null, data: k });
+                  }
                 }}
+                {...dropProps(k)}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <User size={13} color="var(--text-muted)" />
-                  <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{ev.student_name}</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <CalendarIcon size={13} color="var(--text-muted)" />
-                  <span style={{ color: 'var(--text-secondary)' }}>
-                    {ev.date} às {ev.time}
-                  </span>
-                </div>
-                {ev.notes && (
-                  <p style={{ margin: '4px 0 0', fontSize: 11, color: 'var(--text-muted)', fontStyle: 'italic', borderTop: '1px solid var(--divider)', paddingTop: 6 }}>
-                    "{ev.notes}"
-                  </p>
-                )}
+                <span className="ag-cell__num">{parseKey(k).getDate()}</span>
+                {list.slice(0, 3).map(renderEvent)}
+                {list.length > 3 ? <span className="ag-more">+{list.length - 3}</span> : null}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
-      {/* Modal Criar Agendamento */}
-      <Modal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title="Novo Agendamento"
-        subtitle="Agende uma sessão, avaliação ou consultoria com seu aluno"
-        maxWidth={550}
+      <Drawer
+        open={Boolean(draft)}
+        onClose={() => setDraft(null)}
+        title={draft?.id ? 'Editar compromisso' : 'Novo compromisso'}
         footer={
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
-            <button
-              type="button"
-              onClick={() => setIsModalOpen(false)}
-              style={{
-                backgroundColor: 'transparent',
-                border: '1px solid var(--border-color)',
-                color: 'var(--text-secondary)',
-                padding: '8px 16px',
-                borderRadius: 'var(--radius-md)',
-                cursor: 'pointer',
-              }}
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={handleCreateEvent}
-              style={{
-                backgroundColor: 'var(--accent-red)',
-                border: 'none',
-                color: '#fff',
-                padding: '8px 20px',
-                borderRadius: 'var(--radius-md)',
-                fontWeight: 600,
-                cursor: saving ? 'not-allowed' : 'pointer',
-              }}
-            >
-              {saving ? 'Salvando...' : 'Confirmar Agendamento'}
-            </button>
-          </div>
+          <>
+            {draft?.id ? <Button variant="ghost" icon={<Trash2 size={14} />} onClick={() => void remove()} style={{ marginRight: 'auto', color: 'var(--dc-danger)' }}>Excluir</Button> : null}
+            <Button onClick={() => setDraft(null)}>Cancelar</Button>
+            <Button variant="primary" disabled={saving || !draft?.title.trim()} onClick={() => void save()}>{saving ? 'Salvando…' : 'Salvar'}</Button>
+          </>
         }
       >
-        <form onSubmit={handleCreateEvent} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 6 }}>
-              Aluno *
-            </label>
-            <select
-              value={formData.student_id}
-              onChange={(e) => setFormData({ ...formData, student_id: e.target.value })}
-              required
-              style={{
-                width: '100%',
-                backgroundColor: 'var(--bg-surface)',
-                border: '1px solid var(--border-color)',
-                color: 'var(--text-primary)',
-                padding: '10px 12px',
-                borderRadius: 'var(--radius-md)',
-                fontSize: 14,
-              }}
-            >
-              <option value="">Selecione um aluno...</option>
-              {students.map((s: any) => (
-                <option key={s.id} value={s.id}>
-                  {s.full_name || s.name} {s.email ? `(${s.email})` : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 6 }}>
-              Tipo de Compromisso *
-            </label>
-            <select
-              value={formData.type}
-              onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-              style={{
-                width: '100%',
-                backgroundColor: 'var(--bg-surface)',
-                border: '1px solid var(--border-color)',
-                color: 'var(--text-primary)',
-                padding: '10px 12px',
-                borderRadius: 'var(--radius-md)',
-                fontSize: 14,
-              }}
-            >
-              <option value="training">Sessão de Treino Presencial</option>
-              <option value="assessment">Avaliação Física</option>
-              <option value="reassessment">Reavaliação Periódica</option>
-              <option value="consultation">Consultoria / Feedback</option>
-            </select>
-          </div>
-
-          <div>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 6 }}>
-              Título ou Descrição Curta
-            </label>
-            <input
-              type="text"
-              placeholder="Ex: Treino de Força / Reavaliação Antropométrica"
-              value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              style={{
-                width: '100%',
-                backgroundColor: 'var(--bg-surface)',
-                border: '1px solid var(--border-color)',
-                color: 'var(--text-primary)',
-                padding: '10px 12px',
-                borderRadius: 'var(--radius-md)',
-                fontSize: 14,
-              }}
-            />
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 12 }}>
-            <div>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 6 }}>
-                Data *
-              </label>
-              <input
-                type="date"
-                value={formData.date}
-                onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                required
-                style={{
-                  width: '100%',
-                  backgroundColor: 'var(--bg-surface)',
-                  border: '1px solid var(--border-color)',
-                  color: 'var(--text-primary)',
-                  padding: '10px 12px',
-                  borderRadius: 'var(--radius-md)',
-                  fontSize: 14,
-                }}
-              />
+        {draft ? (
+          <form className="p3-form" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+            <div className="dc-field" style={{ margin: 0 }}>
+              <label htmlFor="ag-title">Título</label>
+              <input id="ag-title" className="dc-input" value={draft.title} maxLength={255} required placeholder="Ex.: Treino A acompanhado" onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
             </div>
-            <div>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 6 }}>
-                Horário *
-              </label>
-              <input
-                type="time"
-                value={formData.time}
-                onChange={(e) => setFormData({ ...formData, time: e.target.value })}
-                required
-                style={{
-                  width: '100%',
-                  backgroundColor: 'var(--bg-surface)',
-                  border: '1px solid var(--border-color)',
-                  color: 'var(--text-primary)',
-                  padding: '10px 12px',
-                  borderRadius: 'var(--radius-md)',
-                  fontSize: 14,
-                }}
-              />
+            <div className="p3-form__grid">
+              <div className="dc-field" style={{ margin: 0 }}>
+                <label htmlFor="ag-type">Tipo</label>
+                <select id="ag-type" className="dc-input p3-select" value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value })}>
+                  {TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                </select>
+              </div>
+              <div className="dc-field" style={{ margin: 0 }}>
+                <label htmlFor="ag-student">Aluno</label>
+                <select id="ag-student" className="dc-input p3-select" value={draft.studentId} onChange={(e) => setDraft({ ...draft, studentId: e.target.value })}>
+                  <option value="">Sem aluno</option>
+                  {students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+              </div>
+              <div className="dc-field" style={{ margin: 0 }}>
+                <label htmlFor="ag-date">Data</label>
+                <input id="ag-date" type="date" className="dc-input" value={draft.date} required onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
+              </div>
+              <div className="dc-field" style={{ margin: 0 }}>
+                <label htmlFor="ag-time">Horário</label>
+                <input id="ag-time" type="time" className="dc-input" value={draft.time} required onChange={(e) => setDraft({ ...draft, time: e.target.value })} />
+              </div>
+              <div className="dc-field" style={{ margin: 0 }}>
+                <label htmlFor="ag-dur">Duração (min)</label>
+                <input id="ag-dur" type="number" min={5} max={720} step={5} className="dc-input" value={draft.durationMinutes} onChange={(e) => setDraft({ ...draft, durationMinutes: Number(e.target.value) || 60 })} />
+              </div>
+              <div className="dc-field" style={{ margin: 0 }}>
+                <label htmlFor="ag-status">Situação</label>
+                <select id="ag-status" className="dc-input p3-select" value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value })}>
+                  {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                </select>
+              </div>
             </div>
-          </div>
-
-          <div>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 6 }}>
-              Observações / Metas da Sessão
-            </label>
-            <textarea
-              rows={3}
-              placeholder="Ex: Focar em amplitude de movimento e registrar cargas."
-              value={formData.notes}
-              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              style={{
-                width: '100%',
-                backgroundColor: 'var(--bg-surface)',
-                border: '1px solid var(--border-color)',
-                color: 'var(--text-primary)',
-                padding: '10px 12px',
-                borderRadius: 'var(--radius-md)',
-                fontSize: 14,
-                resize: 'vertical',
-              }}
-            />
-          </div>
-        </form>
-      </Modal>
-    </div>
+            <div className="dc-field" style={{ margin: 0 }}>
+              <label htmlFor="ag-notes">Observações</label>
+              <textarea id="ag-notes" className="dc-input" value={draft.notes} maxLength={2000} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} />
+            </div>
+          </form>
+        ) : null}
+      </Drawer>
+    </>
   );
-};
+}
+
+export default AgendaPage;

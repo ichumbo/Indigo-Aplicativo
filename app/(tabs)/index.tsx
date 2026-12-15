@@ -1,7 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { StyleProp, ViewStyle } from "react-native";
 import {
   ActivityIndicator,
   Alert,
@@ -40,12 +39,22 @@ import { AIAssistantModal } from "@/components/AIAssistantModal";
 import { AppMiniMenu } from "@/components/AppMiniMenu";
 import { TrainerConconiProtocolModal } from "@/components/trainer-conconi-protocol-modal";
 import { OnboardingModal } from "@/components/OnboardingModal";
-import { UserAvatar } from "@/components/user-avatar";
+import { HomeReveal } from "@/components/home-motion";
+import { TrainerHomeHeader } from "@/components/trainer-home/trainer-home-header";
+import { TrainerTodayHero, TrainerTodayHeroItem } from "@/components/trainer-home/trainer-today-hero";
+import {
+  TrainerAttentionList,
+  TrainerQuickAction,
+  TrainerQuickActions,
+  TrainerLinkRow,
+  TrainerLinkSection,
+  TrainerSummaryGrid,
+  TrainerToolsSection,
+} from "@/components/trainer-home/trainer-home-sections";
 import {
   STUDENT_FILTER_LABELS,
   STUDENT_SORT_LABELS,
   TrainerHomeDashboard,
-  TrainerHomePending,
   TrainerHomeRoute,
   TrainerHomeShortcut,
   TrainerHomeShortcutId,
@@ -55,26 +64,23 @@ import {
   TrainerHomeTodayIndicator,
   TrainerHomeTodayIndicatorId,
   getTrainerHomeDashboard,
-  markTrainerHomePendingViewed,
   restoreTrainerHomeShortcutDefaults,
   restoreTrainerHomeTodayIndicatorDefaults,
   saveTrainerHomeShortcutIds,
   saveTrainerHomeTodayIndicatorIds,
-  snoozeTrainerHomePending,
   sortTrainerHomeStudents,
   studentMatchesHomeFilter,
 } from "@/services/trainer-home-store";
+import { createThemedStyleSheet, brandRgba } from "@/services/theme-store";
 
 const PAGE_SIZE = 12;
-const CARD_GRID_GAP = 10;
-const SINGLE_COLUMN_BREAKPOINT = 360;
-const SUMMARY_GRID_COLUMNS = 2;
+const QUICK_ACTION_SHORTCUT_IDS = new Set<TrainerHomeShortcutId>(["agenda", "workout-models", "reassessments", "assessments", "expirations", "frequency", "evolution"]);
 
 export default function HomeScreen() {
   const layout = useResponsiveLayout();
   const { session, loadingSession } = useCurrentSession();
   const { theme, isDark } = useAppTheme();
-  const { branding } = useTrainerBranding();
+  const { branding, logoSource } = useTrainerBranding();
   const brandColor = branding.primaryColor || theme.primary;
   const [dashboard, setDashboard] = useState<TrainerHomeDashboard | null>(null);
   const [loading, setLoading] = useState(true);
@@ -147,33 +153,24 @@ export default function HomeScreen() {
   }, [activeFilters, dashboard, debouncedQuery, sortBy]);
 
   const visibleStudents = filteredStudents.slice(0, visibleCount);
-  const displayedShortcuts = dashboard
-    ? showAllShortcuts
-      ? dashboard.shortcuts
-      : dashboard.shortcuts.slice(0, 8)
+  // Atalhos que já aparecem em "Atalhos rápidos" não se repetem em "Mais ferramentas".
+  const toolShortcuts = dashboard
+    ? dashboard.shortcuts.filter((shortcut) => !QUICK_ACTION_SHORTCUT_IDS.has(shortcut.id))
     : [];
-  const summaryRows = useMemo(
-    () => getGridRows(dashboard?.today ?? [], SUMMARY_GRID_COLUMNS),
-    [dashboard?.today],
-  );
-  const pageShellWidth = Math.min(layout.width, layout.contentMaxWidth);
-  const pageInnerWidth = Math.max(0, pageShellWidth - layout.horizontalPadding * 2);
-  const gridColumns = layout.width < SINGLE_COLUMN_BREAKPOINT ? 1 : 2;
-  const cardSizing = useMemo(() => {
-    return {
-      shortcutCard: { width: getGridItemWidth(pageInnerWidth, gridColumns, CARD_GRID_GAP) },
-    };
-  }, [gridColumns, pageInnerWidth]);
+  const displayedShortcuts = showAllShortcuts ? toolShortcuts : toolShortcuts.slice(0, 8);
 
   const attentionStudents = useMemo(() => {
     if (!dashboard) return [];
-    return dashboard.students.filter(
-      (s) =>
-        s.hasPain ||
-        s.hasFeedbackPending ||
-        s.hasNoWorkout ||
-        s.hasWorkoutExpiring
-    );
+    return dashboard.students
+      .filter(
+        (s) =>
+          s.hasPain ||
+          s.hasFeedbackPending ||
+          s.hasNoWorkout ||
+          s.hasWorkoutExpiring ||
+          s.hasAbsentRecently
+      )
+      .sort((a, b) => b.priorityScore - a.priorityScore);
   }, [dashboard]);
 
   const openNewStudent = async () => {
@@ -262,32 +259,6 @@ export default function HomeScreen() {
     if (indicator.modal === "agenda") {
       router.push("/trainer-agenda" as never);
       return;
-    }
-  };
-
-  const handlePendingAction = (pending: TrainerHomePending) => {
-    navigateToRoute(pending.route, pending.studentId);
-  };
-
-  const markPendingViewed = async (pending: TrainerHomePending) => {
-    if (!session) return;
-    setSaving(true);
-    try {
-      await markTrainerHomePendingViewed(pending.id, session.user.id);
-      await loadDashboard(true);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const snoozePending = async (pending: TrainerHomePending) => {
-    if (!session) return;
-    setSaving(true);
-    try {
-      await snoozeTrainerHomePending(pending.id, 3, session.user.id);
-      await loadDashboard(true);
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -412,13 +383,44 @@ export default function HomeScreen() {
     return <HomeLoading />;
   }
 
+  const isPro = subscription?.plan === "PRO";
+  const displayName = branding.displayName || dashboard.trainer.name || "Personal";
+  const firstName = displayName.trim().split(/\s+/)[0] || "Personal";
+  const todayLabel = new Date().toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" }).replace(/\./g, "");
+  const urgentPendingCount = dashboard.pendings.filter((p) => p.priority === "critical" || p.priority === "expired").length;
+  const heroItems: TrainerTodayHeroItem[] = [
+    { id: "feedbacks", label: "Feedbacks pendentes", value: dashboard.filterCounts["feedback-pending"] ?? 0, onPress: () => navigateToRoute("/trainer-feedback-hub") },
+    { id: "reassessments", label: "Reavaliações", value: dashboard.filterCounts["reassessment-pending"] ?? 0, onPress: () => navigateToRoute("/trainer-reassessments") },
+    { id: "expiring", label: "Treinos vencendo", value: dashboard.filterCounts["workout-expiring"] ?? 0, onPress: () => navigateToRoute("/trainer-expirations") },
+    { id: "absent", label: "Alunos parados", value: dashboard.filterCounts["absent-recently"] ?? 0, onPress: () => navigateToRoute("/trainer-attention?view=parados") },
+  ];
+  const catalogValue = (id: TrainerHomeTodayIndicatorId) => dashboard.todayCatalog.find((item) => item.id === id)?.value ?? 0;
+  const appointmentsToday = catalogValue("appointments");
+  const quickActions: TrainerQuickAction[] = [
+    { id: "new-student", icon: "person-add", title: "Novo aluno", detail: "Cadastrar", onPress: () => router.navigate("/students" as never) },
+    { id: "new-workout", icon: "barbell", title: "Montar treino", detail: "Prescrever", onPress: () => router.push("/training" as never) },
+    { id: "templates", icon: "library", title: "Treinos padrões", detail: "Modelos prontos", onPress: () => navigateToRoute("/trainer-workout-templates") },
+    { id: "messages", icon: "chatbubbles", title: "Mensagens", detail: "Conversas e avisos", onPress: () => router.push("/messages" as never) },
+  ];
+  const routineRows: TrainerLinkRow[] = [
+    { id: "agenda", icon: "calendar-outline", title: "Agenda", detail: "Hoje e próximos horários", badge: appointmentsToday, onPress: () => router.push("/trainer-agenda" as never) },
+    { id: "reassessments", icon: "repeat-outline", title: "Reavaliações", detail: "Vencidas e próximas", badge: dashboard.filterCounts["reassessment-pending"] ?? 0, onPress: () => navigateToRoute("/trainer-reassessments") },
+    { id: "expirations", icon: "time-outline", title: "Vencimentos", detail: "Treinos, avaliações e documentos", badge: dashboard.filterCounts["workout-expiring"] ?? 0, onPress: () => navigateToRoute("/trainer-expirations") },
+    { id: "finance", icon: "wallet-outline", title: "Financeiro", detail: "Mensalidades e cobranças", onPress: () => navigateToRoute("/trainer-finance") },
+    { id: "checkins", icon: "pulse-outline", title: "Check-ins", detail: "Sono, dor e alertas da semana", onPress: () => navigateToRoute("/trainer-checkins") },
+  ];
+  const performanceRows: TrainerLinkRow[] = [
+    { id: "frequency", icon: "pulse-outline", title: "Frequência", detail: "Aderência e ausências", onPress: () => navigateToRoute("/trainer-ranking-frequency") },
+    { id: "evolution", icon: "analytics-outline", title: "Evolução", detail: "Carga, volume e desempenho", onPress: () => navigateToRoute("/trainer-ranking-evolution") },
+  ];
+
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
       <FlatList
         style={[styles.list, { backgroundColor: theme.background }]}
-        data={visibleStudents}
+        data={[] as TrainerHomeStudentSummary[]}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -436,16 +438,23 @@ export default function HomeScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadDashboard(true)} tintColor={brandColor} />}
         ListHeaderComponent={
           <View>
-            <Header
-              dashboard={dashboard}
-              subscription={subscription}
-              branding={branding}
-              onNotifications={() => navigateToRoute("/notifications")}
-              onProfile={() => navigateToRoute("/profile")}
-              onAccount={() => setAccountMenuVisible(true)}
-              onSubscribe={() => setPaywallVisible(true)}
-              compact={layout.isCompact}
-            />
+            <HomeReveal index={0}>
+              <TrainerHomeHeader
+                logoSource={logoSource}
+                brandColor={brandColor}
+                firstName={firstName}
+                avatar={branding.avatarUrl || dashboard.trainer.avatar}
+                unreadNotifications={dashboard.unreadNotifications}
+                planLabel={isPro ? "PRO" : `FREE • ${dashboard.students.length}/1`}
+                isPro={isPro}
+                onNotifications={() => navigateToRoute("/notifications")}
+                onMenu={() => setAccountMenuVisible(true)}
+                onProfile={() => navigateToRoute("/profile")}
+                onPlan={() => setPaywallVisible(true)}
+                onAgenda={() => router.push("/trainer-agenda" as never)}
+                searchStudents={dashboard.students}
+              />
+            </HomeReveal>
 
             {dashboard.partialErrors.length ? (
               <View style={styles.partialError}>
@@ -454,304 +463,87 @@ export default function HomeScreen() {
               </View>
             ) : undefined}
 
-            <View style={[styles.summaryPanel, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-              <View style={styles.summaryHeader}>
-                <View style={styles.summaryTitleBlock}>
-                  <Text style={[styles.summaryTitle, { color: theme.text }, layout.isCompact && styles.summaryTitleCompact]}>
-                    Resumo do dia
-                  </Text>
-                </View>
-                <TouchableOpacity
-                  accessibilityLabel="Personalizar resumo"
-                  style={[
-                    styles.summaryConfigButton,
-                    {
-                      backgroundColor: isDark ? "#1C1C20" : "#F4F4F5",
-                      borderColor: isDark ? "#2A2A30" : "#E2E8F0",
-                    },
-                    layout.isCompact && styles.summaryConfigButtonCompact,
-                  ]}
-                  onPress={() => setSummaryEditorVisible(true)}
-                  activeOpacity={0.75}
-                >
-                  <Ionicons name="options-outline" size={layout.isCompact ? 16 : 14} color={isDark ? "#A1A1AA" : "#71717A"} />
-                  {layout.isCompact ? null : (
-                    <Text style={[styles.summaryConfigText, { color: isDark ? "#D4D4D8" : "#3F3F46" }]}>
-                      Personalizar
-                    </Text>
-                  )}
-                </TouchableOpacity>
-              </View>
+            <HomeReveal index={1}>
+              <TrainerTodayHero
+                brandColor={brandColor}
+                dateLabel={todayLabel}
+                activeStudents={dashboard.filterCounts.active ?? 0}
+                pendingCount={dashboard.pendings.length}
+                urgentCount={urgentPendingCount}
+                items={heroItems}
+                onReview={() => router.push("/trainer-attention" as never)}
+              />
+            </HomeReveal>
 
-              {dashboard.today.length ? (
-                <View style={styles.summaryGrid}>
-                  {summaryRows.map((row, rowIndex) => (
-                    <View key={`summary-row-${rowIndex}`} style={styles.summaryGridRow}>
-                      {row.map((indicator, colIndex) => {
-                        const globalIndex = rowIndex * SUMMARY_GRID_COLUMNS + colIndex;
-                        const isHighlighted = globalIndex < 2;
-                        return (
-                          <TodayCard
-                            key={indicator.id}
-                            indicator={indicator}
-                            onPress={() => handleIndicator(indicator)}
-                            cardStyle={styles.summaryGridCard}
-                            compact={layout.isCompact}
-                            isHighlighted={isHighlighted}
-                            brandColor={brandColor}
-                          />
-                        );
-                      })}
-                      {row.length < SUMMARY_GRID_COLUMNS ? (
-                        <View style={styles.summaryGridSpacer} />
-                      ) : undefined}
-                    </View>
-                  ))}
-                </View>
-              ) : (
-                <TouchableOpacity style={styles.summaryEmpty} onPress={() => setSummaryEditorVisible(true)}>
-                  <Ionicons name="grid-outline" size={24} color={brandColor} />
-                  <Text style={styles.summaryEmptyTitle}>Nenhum indicador ativo</Text>
-                  <Text style={styles.summaryEmptyText}>Escolha quais cards devem aparecer nesta area.</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-
-            <PendingSection
-              pendings={dashboard.pendings}
-              saving={saving}
-              onOpen={handlePendingAction}
-              onView={markPendingViewed}
-              onSnooze={snoozePending}
-            />
-
-            {/* 4. AÇÕES RÁPIDAS PRIORITÁRIAS (Item 9) */}
-            <View style={styles.primaryQuickActionsBlock}>
-              <View style={styles.quickHeader}>
-                <SectionHeader title="Ações rápidas" detail="Principais" compact />
-              </View>
-              <View style={styles.primaryActionsGrid}>
-                <View style={styles.primaryActionsRow}>
-                  <TouchableOpacity
-                    style={[
-                      styles.primaryActionCard,
-                      {
-                        backgroundColor: isDark ? "#161618" : theme.card,
-                        borderColor: isDark ? "#242428" : theme.cardBorder,
-                      },
-                    ]}
-                    onPress={openNewStudent}
-                    activeOpacity={0.8}
-                    accessibilityLabel="Novo Aluno: Cadastrar"
-                  >
-                    <View style={styles.primaryActionTopRow}>
-                      <View style={styles.primaryActionIcon}>
-                        <Ionicons name="person-add" size={17} color={brandColor} />
-                      </View>
-                      <Ionicons name="chevron-forward" size={13} color={isDark ? "#52525B" : "#A1A1AA"} />
-                    </View>
-                    <View style={styles.primaryActionContentBlock}>
-                      <Text style={[styles.primaryActionTitle, { color: theme.text }]}>Novo Aluno</Text>
-                      <Text style={[styles.primaryActionDetail, { color: theme.textSecondary }]}>Cadastrar</Text>
-                    </View>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[
-                      styles.primaryActionCard,
-                      {
-                        backgroundColor: isDark ? "#161618" : theme.card,
-                        borderColor: isDark ? "#242428" : theme.cardBorder,
-                      },
-                    ]}
-                    onPress={() => router.push("/training" as never)}
-                    activeOpacity={0.8}
-                    accessibilityLabel="Montar Treino: Prescrever"
-                  >
-                    <View style={styles.primaryActionTopRow}>
-                      <View style={styles.primaryActionIcon}>
-                        <Ionicons name="barbell" size={17} color={brandColor} />
-                      </View>
-                      <Ionicons name="chevron-forward" size={13} color={isDark ? "#52525B" : "#A1A1AA"} />
-                    </View>
-                    <View style={styles.primaryActionContentBlock}>
-                      <Text style={[styles.primaryActionTitle, { color: theme.text }]}>Montar Treino</Text>
-                      <Text style={[styles.primaryActionDetail, { color: theme.textSecondary }]}>Prescrever</Text>
-                    </View>
-                  </TouchableOpacity>
-                </View>
-
-                <View style={styles.primaryActionsRow}>
-                  <TouchableOpacity
-                    style={[
-                      styles.primaryActionCard,
-                      {
-                        backgroundColor: isDark ? "#161618" : theme.card,
-                        borderColor: isDark ? "#242428" : theme.cardBorder,
-                      },
-                    ]}
-                    onPress={() => router.push("/trainer-reassessments" as never)}
-                    activeOpacity={0.8}
-                    accessibilityLabel="Nova Avaliação: Avaliar"
-                  >
-                    <View style={styles.primaryActionTopRow}>
-                      <View style={styles.primaryActionIcon}>
-                        <Ionicons name="clipboard" size={17} color={brandColor} />
-                      </View>
-                      <Ionicons name="chevron-forward" size={13} color={isDark ? "#52525B" : "#A1A1AA"} />
-                    </View>
-                    <View style={styles.primaryActionContentBlock}>
-                      <Text style={[styles.primaryActionTitle, { color: theme.text }]}>Nova Avaliação</Text>
-                      <Text style={[styles.primaryActionDetail, { color: theme.textSecondary }]}>Avaliar</Text>
-                    </View>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[
-                      styles.primaryActionCard,
-                      {
-                        backgroundColor: isDark ? "#161618" : theme.card,
-                        borderColor: isDark ? "#242428" : theme.cardBorder,
-                      },
-                    ]}
-                    onPress={() => setAgendaVisible(true)}
-                    activeOpacity={0.8}
-                    accessibilityLabel="Abrir Agenda: Horários"
-                  >
-                    <View style={styles.primaryActionTopRow}>
-                      <View style={styles.primaryActionIcon}>
-                        <Ionicons name="calendar" size={17} color={brandColor} />
-                      </View>
-                      <Ionicons name="chevron-forward" size={13} color={isDark ? "#52525B" : "#A1A1AA"} />
-                    </View>
-                    <View style={styles.primaryActionContentBlock}>
-                      <Text style={[styles.primaryActionTitle, { color: theme.text }]}>Abrir Agenda</Text>
-                      <Text style={[styles.primaryActionDetail, { color: theme.textSecondary }]}>Horários</Text>
-                    </View>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </View>
-
-            {/* 5. ALUNOS QUE PRECISAM DE ATENÇÃO (se houver) */}
-            {attentionStudents.length > 0 ? (
-              <View style={[styles.attentionBlock, { backgroundColor: isDark ? "#141416" : theme.card, borderColor: isDark ? "#242428" : theme.cardBorder }]}>
-                <View style={styles.attentionHeader}>
-                  <View style={styles.attentionHeaderLeft}>
-                    <Ionicons name="alert-circle" size={17} color={brandColor} />
-                    <Text style={[styles.attentionTitle, { color: theme.text }]}>
-                      Alunos que precisam de atenção
-                    </Text>
-                  </View>
-                  <View style={[styles.attentionBadge, { backgroundColor: theme.brand?.primaryMuted || (isDark ? "rgba(217, 0, 0, 0.12)" : "rgba(217, 0, 0, 0.08)"), borderColor: theme.brand?.primaryBorder || brandColor }]}>
-                    <Text style={[styles.attentionBadgeText, { color: brandColor }]}>{attentionStudents.length}</Text>
-                  </View>
-                </View>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.attentionScroll}>
-                  {attentionStudents.map((st) => (
-                    <TouchableOpacity
-                      key={st.id}
-                      style={[styles.attentionItemCard, { backgroundColor: isDark ? "#1C1C20" : theme.cardSecondary, borderColor: isDark ? "#28282E" : theme.cardBorder }]}
-                      onPress={() => navigateToRoute("/profile", st.id)}
-                      activeOpacity={0.85}
-                    >
-                      <View style={styles.attentionItemRow}>
-                        <UserAvatar uri={st.avatar} size={32} />
-                        <View style={{ flex: 1 }}>
-                          <Text style={[styles.attentionItemName, { color: theme.text }]} numberOfLines={1}>{st.name}</Text>
-                          <Text style={[styles.attentionItemReason, { color: st.hasPain ? "#FF4D4D" : brandColor }]} numberOfLines={1}>
-                            {st.hasPain ? "Relato de dor" : st.hasNoWorkout ? "Sem treino ativo" : st.hasWorkoutExpiring ? "Treino a vencer" : "Feedback pendente"}
-                          </Text>
-                        </View>
-                      </View>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              </View>
+            {appointmentsToday > 0 ? (
+              <HomeReveal index={2}>
+                <TrainerLinkSection
+                  title="Agenda do dia"
+                  brandColor={brandColor}
+                  rows={[{ id: "today-agenda", icon: "calendar", title: `${appointmentsToday} ${appointmentsToday === 1 ? "atendimento" : "atendimentos"} hoje`, detail: "Ver horários e alunos", onPress: () => router.push("/trainer-agenda" as never) }]}
+                />
+              </HomeReveal>
             ) : undefined}
 
-            {/* 6. MAIS FERRAMENTAS & ATALHOS */}
-            <TouchableOpacity
-              style={[styles.conconiHeroBanner, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
-              onPress={() => router.push("/aerobic-protocols" as never)}
-              activeOpacity={0.82}
-            >
-              <View style={[styles.conconiHeroIconBox, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-                <Ionicons name="pulse" size={20} color={brandColor} />
-              </View>
-              <View style={styles.conconiHeroTextBox}>
-                <Text style={[styles.conconiHeroTitle, { color: theme.text }]}>Protocolos Aeróbicos & IA</Text>
-                <Text style={[styles.conconiHeroSubtitle, { color: theme.textSecondary }]}>
-                  Testes de Conconi, gerador com IA, 3 modos e editor de blocos
-                </Text>
-              </View>
-              <View style={[styles.conconiHeroArrowBox, { backgroundColor: theme.cardSecondary }]}>
-                <Ionicons name="chevron-forward" size={16} color={brandColor} />
-              </View>
-            </TouchableOpacity>
-
-            <View style={styles.quickHeader}>
-              <SectionHeader title="Mais ferramentas" detail={showAllShortcuts ? "Todos os atalhos" : "Atalhos"} compact />
-              <TouchableOpacity style={styles.textButton} onPress={() => setShortcutEditorVisible(true)}>
-                <Ionicons name="settings-outline" size={15} color={brandColor} />
-                <Text style={styles.textButtonLabel}>Personalizar</Text>
-              </TouchableOpacity>
-            </View>
-            <View style={styles.shortcutGrid}>
-              {displayedShortcuts.map((shortcut) => (
-                <ShortcutCard
-                  key={shortcut.id}
-                  shortcut={shortcut}
-                  onPress={() => handleShortcut(shortcut)}
-                  cardStyle={cardSizing.shortcutCard}
-                />
-              ))}
-              {dashboard.shortcuts.length > 8 ? (
-                <TouchableOpacity
-                  style={[styles.shortcutCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }, cardSizing.shortcutCard]}
-                  onPress={() => setShowAllShortcuts((value) => !value)}
-                >
-                  <View style={[styles.shortcutIcon, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-                    <Ionicons name={showAllShortcuts ? "chevron-up" : "grid-outline"} size={20} color={brandColor} />
-                  </View>
-                  <Text style={[styles.shortcutTitle, { color: theme.text }]} numberOfLines={2}>{showAllShortcuts ? "Ver menos" : "Ver todos"}</Text>
-                  <Text style={[styles.shortcutDetail, { color: theme.textSecondary }]} numberOfLines={2}>{dashboard.shortcuts.length} atalhos</Text>
-                </TouchableOpacity>
-              ) : undefined}
-            </View>
-
-            <SectionHeader title="Alunos" detail={`${filteredStudents.length}/${dashboard.students.length}`} />
-            <View style={[styles.searchBox, { backgroundColor: theme.inputBackground, borderColor: theme.inputBorder }]}>
-              <Ionicons name="search-outline" size={18} color={brandColor} />
-              <TextInput
-                style={[styles.searchInput, { color: theme.text }]}
-                value={query}
-                onChangeText={(value) => {
-                  setQuery(value);
-                  setVisibleCount(PAGE_SIZE);
-                }}
-                placeholder="Buscar por nome, contato, objetivo ou observacao"
-                placeholderTextColor={theme.textMuted}
+            <HomeReveal index={2}>
+              <TrainerAttentionList
+                students={attentionStudents.slice(0, 4)}
+                total={attentionStudents.length}
+                queueCount={dashboard.pendings.length}
+                brandColor={brandColor}
+                onOpenStudent={(student) => navigateToRoute("/profile", student.id)}
+                onOpenQueue={() => router.push("/trainer-attention" as never)}
               />
-              {query ? (
-                <TouchableOpacity onPress={() => setQuery("")}>
-                  <Ionicons name="close-circle" size={18} color={theme.textMuted} />
-                </TouchableOpacity>
-              ) : undefined}
-            </View>
+            </HomeReveal>
 
-            <View style={styles.filterBar}>
-              <TouchableOpacity style={[styles.filterButton, { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={() => setFiltersVisible(true)}>
-                <Ionicons name="options-outline" size={18} color={brandColor} />
+            <HomeReveal index={3}>
+              <TrainerQuickActions actions={quickActions} brandColor={brandColor} />
+            </HomeReveal>
+
+            <HomeReveal index={4}>
+              <TrainerLinkSection title="Rotina" rows={routineRows} brandColor={brandColor} />
+            </HomeReveal>
+
+            <HomeReveal index={5}>
+              <TrainerLinkSection title="Desempenho" rows={performanceRows} brandColor={brandColor} />
+            </HomeReveal>
+
+            <HomeReveal index={6}>
+              <TrainerSummaryGrid
+                indicators={dashboard.today}
+                brandColor={brandColor}
+                onPressIndicator={handleIndicator}
+                onCustomize={() => setSummaryEditorVisible(true)}
+              />
+            </HomeReveal>
+
+            <HomeReveal index={7}>
+              <TrainerToolsSection
+                shortcuts={displayedShortcuts}
+                totalShortcuts={toolShortcuts.length}
+                showAll={showAllShortcuts}
+                brandColor={brandColor}
+                onPressShortcut={handleShortcut}
+                onToggleAll={() => setShowAllShortcuts((value) => !value)}
+                onCustomize={() => setShortcutEditorVisible(true)}
+                onAerobic={() => router.push("/aerobic-protocols" as never)}
+              />
+            </HomeReveal>
+
+            {/* Lista/busca/filtros de alunos foram para a aba "Alunos" */}
+            <HomeReveal index={8}>
+              <TouchableOpacity
+                style={[styles.filterButton, { backgroundColor: theme.card, borderColor: theme.cardBorder, marginTop: 14, flex: 0, borderRadius: 999 }]}
+                onPress={() => router.navigate("/students" as never)}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+              >
+                <Ionicons name="people-outline" size={18} color={brandColor} />
                 <Text style={[styles.filterButtonText, { color: theme.text }]}>
-                  {activeFilters.includes("all") ? "Todos" : `${activeFilters.length} filtro(s)`}
+                  Ver todos os alunos ({dashboard.students.length})
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.filterButton, { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={clearFilters}>
-                <Ionicons name="refresh-outline" size={18} color={brandColor} />
-                <Text style={[styles.filterButtonText, { color: theme.text }]}>Limpar</Text>
-              </TouchableOpacity>
-            </View>
+            </HomeReveal>
           </View>
         }
         renderItem={({ item }) => (
@@ -762,19 +554,7 @@ export default function HomeScreen() {
             onMenu={() => setSelectedStudent(item)}
           />
         )}
-        ListEmptyComponent={<EmptyCard icon="search-outline" title="Nenhum aluno encontrado" detail="Revise a busca ou limpe os filtros aplicados." />}
-        ListFooterComponent={
-          filteredStudents.length > visibleStudents.length ? (
-            <TouchableOpacity
-              style={[styles.loadMoreButton, { borderColor: brandColor }]}
-              onPress={() => setVisibleCount((value) => value + PAGE_SIZE)}
-              activeOpacity={0.84}
-              hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
-            >
-              <Text style={[styles.loadMoreText, { color: brandColor }]}>Carregar mais alunos</Text>
-            </TouchableOpacity>
-          ) : undefined
-        }
+
       />
 
       <AppMiniMenu
@@ -902,92 +682,6 @@ export default function HomeScreen() {
   );
 }
 
-function Header({
-  dashboard,
-  subscription,
-  branding,
-  onNotifications,
-  onProfile,
-  onAccount,
-  onSubscribe,
-  compact,
-}: {
-  dashboard: TrainerHomeDashboard;
-  subscription: SubscriptionRecord | null;
-  branding?: any;
-  onNotifications: () => void;
-  onProfile: () => void;
-  onAccount: () => void;
-  onSubscribe: () => void;
-  compact: boolean;
-}) {
-  const trainerAvatar = branding?.avatarUrl || dashboard.trainer.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500";
-  const trainerDisplayName = branding?.displayName || dashboard.trainer.name || "Personal Trainer";
-  const { theme } = useAppTheme();
-  const brandColor = branding?.primaryColor || theme.primary;
-  return (
-    <View style={[styles.header, { backgroundColor: brandColor }, compact && styles.headerCompact]}>
-      <View style={[styles.headerTop, compact && styles.headerTopCompact]}>
-        <TouchableOpacity style={[styles.trainerBlock, compact && styles.trainerBlockCompact]} onPress={onProfile}>
-          <Image source={{ uri: trainerAvatar }} style={[styles.trainerAvatar, compact && styles.trainerAvatarCompact]} />
-          <View style={styles.trainerTextBlock}>
-            <Text
-              style={[styles.trainerName, compact && styles.trainerNameCompact]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.72}
-            >
-              {trainerDisplayName}
-            </Text>
-            <View style={{ flexDirection: "row", alignItems: "center", marginTop: 2 }}>
-              <TouchableOpacity
-                style={[
-                  styles.planPill,
-                  subscription?.plan === "PRO"
-                    ? [styles.planPillPro, { backgroundColor: brandColor }]
-                    : styles.planPillFree,
-                ]}
-                onPress={onSubscribe}
-                activeOpacity={0.8}
-              >
-                <Ionicons
-                  name={subscription?.plan === "PRO" ? "star" : "ribbon-outline"}
-                  size={10}
-                  color={subscription?.plan === "PRO" ? "#FFFFFF" : brandColor}
-                  style={{ marginRight: 3 }}
-                />
-                <Text
-                  style={[
-                    styles.planPillText,
-                    subscription?.plan === "PRO" ? styles.planPillTextPro : styles.planPillTextFree,
-                  ]}
-                >
-                  {subscription?.plan === "PRO"
-                    ? "PRO"
-                    : `FREE • ${dashboard.students.length}/1`}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </TouchableOpacity>
-        <View style={[styles.headerActions, compact && styles.headerActionsCompact]}>
-          <TouchableOpacity style={[styles.headerIconButton, compact && styles.headerIconButtonCompact]} onPress={onNotifications}>
-            <Ionicons name="notifications-outline" size={compact ? 18 : 20} color="#fff" />
-            {dashboard.unreadNotifications > 0 ? (
-              <View style={styles.notificationBadge}>
-                <Text style={styles.notificationBadgeText}>{dashboard.unreadNotifications}</Text>
-              </View>
-            ) : undefined}
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.headerIconButton, compact && styles.headerIconButtonCompact]} onPress={onAccount}>
-            <Ionicons name="ellipsis-horizontal" size={compact ? 19 : 21} color="#fff" />
-          </TouchableOpacity>
-        </View>
-      </View>
-    </View>
-  );
-}
-
 function SectionHeader({ title, detail, compact }: { title: string; detail: string; compact?: boolean }) {
   const { theme } = useAppTheme();
   return (
@@ -995,349 +689,6 @@ function SectionHeader({ title, detail, compact }: { title: string; detail: stri
       <Text style={[styles.sectionTitle, { color: theme.text }]}>{title}</Text>
       <Text style={[styles.sectionDetail, { color: theme.textSecondary }]}>{detail}</Text>
     </View>
-  );
-}
-
-function TodayCard({
-  indicator,
-  onPress,
-  cardStyle,
-  compact,
-  isHighlighted = false,
-  brandColor,
-}: {
-  indicator: TrainerHomeTodayIndicator;
-  onPress: () => void;
-  cardStyle: StyleProp<ViewStyle>;
-  compact: boolean;
-  isHighlighted?: boolean;
-  brandColor?: string;
-}) {
-  const { theme, isDark } = useAppTheme();
-  const active = indicator.value > 0;
-  const highlightColor = brandColor || theme.primary;
-
-  return (
-    <TouchableOpacity
-      style={[
-        styles.todayCard,
-        isHighlighted
-          ? {
-              backgroundColor: highlightColor,
-              borderColor: highlightColor,
-            }
-          : {
-              backgroundColor: isDark ? "#161618" : theme.card,
-              borderColor: isDark ? (active ? "#2F2F36" : "#242428") : theme.cardBorder,
-            },
-        cardStyle,
-        compact && styles.todayCardCompact,
-      ]}
-      onPress={onPress}
-      activeOpacity={0.76}
-      accessibilityLabel={`${indicator.label}: ${indicator.value}. ${getTodayActionLabel(indicator)}`}
-    >
-      <View style={styles.todayTopRow}>
-        <View
-          style={[
-            styles.todayIcon,
-            isHighlighted
-              ? {
-                  backgroundColor: "rgba(255, 255, 255, 0.22)",
-                }
-              : {
-                  backgroundColor: isDark
-                    ? active
-                      ? "rgba(217, 0, 0, 0.12)"
-                      : "rgba(255, 255, 255, 0.05)"
-                    : active
-                    ? "rgba(217, 0, 0, 0.08)"
-                    : "rgba(0, 0, 0, 0.04)",
-                },
-          ]}
-        >
-          <Ionicons
-            name={indicator.icon as keyof typeof Ionicons.glyphMap}
-            size={17}
-            color={
-              isHighlighted
-                ? "#FFFFFF"
-                : active
-                ? highlightColor
-                : isDark
-                ? "#71717A"
-                : "#94A3B8"
-            }
-          />
-        </View>
-
-        <View style={styles.todayArrowBox}>
-          <Ionicons
-            name="chevron-forward"
-            size={13}
-            color={isHighlighted ? "rgba(255, 255, 255, 0.85)" : isDark ? "#52525B" : "#A1A1AA"}
-          />
-        </View>
-      </View>
-
-      <View style={styles.todayContentBlock}>
-        <Text
-          style={[
-            styles.todayValue,
-            { color: isHighlighted ? "#FFFFFF" : theme.text },
-          ]}
-        >
-          {indicator.value}
-        </Text>
-        <Text
-          style={[
-            styles.todayLabel,
-            { color: isHighlighted ? "rgba(255, 255, 255, 0.92)" : theme.textSecondary },
-          ]}
-          numberOfLines={2}
-        >
-          {indicator.label}
-        </Text>
-      </View>
-    </TouchableOpacity>
-  );
-}
-
-function getTodayActionLabel(indicator: TrainerHomeTodayIndicator) {
-  if (indicator.modal === "agenda") return "Abrir agenda";
-  if (indicator.route) return "Abrir area";
-  if (indicator.filter) return "Filtrar alunos";
-  return "Ver detalhes";
-}
-
-function PendingSection({
-  pendings,
-  saving,
-  onOpen,
-  onView,
-  onSnooze,
-}: {
-  pendings: TrainerHomePending[];
-  saving: boolean;
-  onOpen: (pending: TrainerHomePending) => void;
-  onView: (pending: TrainerHomePending) => void;
-  onSnooze: (pending: TrainerHomePending) => void;
-}) {
-  const { theme, isDark } = useAppTheme();
-  const { branding } = useTrainerBranding();
-  const visiblePendings = pendings.slice(0, 3);
-  const urgentCount = pendings.filter((pending) => pending.priority === "critical" || pending.priority === "expired").length;
-  const newCount = pendings.filter((pending) => !pending.viewed).length;
-  const hiddenCount = pendings.length - visiblePendings.length;
-  const newLabel = newCount === 1 ? "1 item novo para revisar" : `${newCount} itens novos para revisar`;
-  const urgentLabel = urgentCount === 1 ? "1 prioridade alta" : `${urgentCount} prioridades altas`;
-
-  return (
-    <View style={[styles.pendingSection, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-      <TouchableOpacity
-        style={styles.pendingSectionHeader}
-        onPress={() => router.push("/trainer-attention" as never)}
-        activeOpacity={0.8}
-      >
-        <View style={styles.pendingSectionTitleRow}>
-          <View style={[styles.pendingSectionIcon, { backgroundColor: theme.brand?.primarySoft || (isDark ? "rgba(217, 0, 0, 0.12)" : "rgba(217, 0, 0, 0.08)") }]}>
-            <Ionicons name="alert-circle-outline" size={18} color={theme.primary} />
-          </View>
-          <View style={styles.pendingSectionTitleBlock}>
-            <Text style={[styles.pendingSectionTitle, { color: theme.text }]}>Atenção necessária</Text>
-            <Text style={[styles.pendingSectionSubtitle, { color: theme.textSecondary }]}>
-              {newCount ? newLabel : "Sem novos alertas na fila"}
-            </Text>
-          </View>
-        </View>
-        <View style={[styles.pendingCountBadge, { backgroundColor: isDark ? "#18181B" : theme.cardSecondary, borderColor: isDark ? "#26262B" : theme.cardBorder }]}>
-          <Text style={[styles.pendingCountValue, { color: theme.text }]}>{pendings.length}</Text>
-          <Text style={[styles.pendingCountLabel, { color: theme.textMuted }]}>na fila</Text>
-        </View>
-      </TouchableOpacity>
-
-      {urgentCount ? (
-        <View style={[styles.pendingUrgentStrip, { backgroundColor: isDark ? "rgba(239, 68, 68, 0.1)" : "#FFF5F5", borderColor: isDark ? "rgba(239, 68, 68, 0.3)" : "rgba(239, 68, 68, 0.2)" }]}>
-          <Ionicons name="warning-outline" size={14} color="#EF4444" />
-          <Text style={[styles.pendingUrgentText, { color: isDark ? "#FF6B6B" : "#EF4444" }]}>{urgentLabel}</Text>
-        </View>
-      ) : null}
-
-      {visiblePendings.length ? (
-        <View style={styles.pendingList}>
-          {visiblePendings.map((pending, index) => (
-            <PendingCard
-              key={pending.id}
-              pending={pending}
-              saving={saving}
-              last={index === visiblePendings.length - 1}
-              onOpen={() => onOpen(pending)}
-              onView={() => onView(pending)}
-              onSnooze={() => onSnooze(pending)}
-            />
-          ))}
-        </View>
-      ) : (
-        <View style={styles.pendingEmptyState}>
-          <Ionicons name="checkmark-circle-outline" size={26} color={theme.primary} />
-          <Text style={[styles.pendingEmptyTitle, { color: theme.text }]}>Sem pendências críticas</Text>
-          <Text style={[styles.pendingEmptyText, { color: theme.textSecondary }]}>A central será atualizada quando houver nova ação para revisar.</Text>
-        </View>
-      )}
-
-      {hiddenCount > 0 ? (
-        <TouchableOpacity
-          style={[styles.pendingMoreRow, { backgroundColor: isDark ? "#161618" : "#F4F4F5", borderColor: isDark ? "#242428" : "#E4E4E7" }]}
-          onPress={() => router.push("/trainer-attention" as never)}
-          activeOpacity={0.8}
-        >
-          <Text style={[styles.pendingMoreText, { color: isDark ? "#D4D4D8" : theme.textSecondary }]}>+{hiddenCount} {hiddenCount === 1 ? "item" : "itens"} em espera</Text>
-          <Ionicons name="chevron-forward" size={13} color={isDark ? "#A1A1AA" : "#71717A"} />
-        </TouchableOpacity>
-      ) : pendings.length > 0 ? (
-        <TouchableOpacity
-          style={[styles.pendingMoreRow, { backgroundColor: isDark ? "#161618" : "#F4F4F5", borderColor: isDark ? "#242428" : "#E4E4E7" }]}
-          onPress={() => router.push("/trainer-attention" as never)}
-          activeOpacity={0.8}
-        >
-          <Text style={[styles.pendingMoreText, { color: isDark ? "#D4D4D8" : theme.textSecondary }]}>Ver todos os {pendings.length} itens de atenção</Text>
-          <Ionicons name="chevron-forward" size={13} color={isDark ? "#A1A1AA" : "#71717A"} />
-        </TouchableOpacity>
-      ) : null}
-    </View>
-  );
-}
-
-function PendingCard({
-  pending,
-  saving,
-  last,
-  onOpen,
-  onView,
-  onSnooze,
-}: {
-  pending: TrainerHomePending;
-  saving: boolean;
-  last?: boolean;
-  onOpen: () => void;
-  onView: () => void;
-  onSnooze: () => void;
-}) {
-  const { theme, isDark } = useAppTheme();
-  return (
-    <View style={[styles.pendingCard, { backgroundColor: isDark ? "#161618" : theme.cardSecondary, borderColor: isDark ? "#242428" : theme.cardBorder }, pending.viewed && styles.pendingCardViewed, last && styles.pendingCardLast]}>
-      <TouchableOpacity style={styles.pendingMain} onPress={onOpen} activeOpacity={0.84}>
-        <View style={[styles.pendingAvatarWrap, { backgroundColor: isDark ? "#1E1E22" : "#E4E4E7", borderColor: isDark ? "#2C2C32" : "#D4D4D8" }]}>
-          {pending.studentAvatar ? (
-            <Image source={{ uri: pending.studentAvatar }} style={styles.pendingAvatar} />
-          ) : (
-            <Text style={[styles.pendingAvatarText, { color: theme.text }]}>{getInitials(pending.studentName)}</Text>
-          )}
-          <View style={[styles.pendingPriorityDot, priorityStyle(pending.priority, theme.primary)]} />
-        </View>
-        <View style={styles.pendingTextBlock}>
-          <View style={styles.pendingTop}>
-            <Text style={[styles.pendingStudent, { color: theme.text }]} numberOfLines={1}>{pending.studentName}</Text>
-            <View style={[styles.pendingPriorityPill, priorityChipStyle(pending.priority, theme.brand?.primarySoft)]}>
-              <Text style={[styles.pendingPriorityText, priorityTextStyle(pending.priority, theme.primary)]} numberOfLines={1}>
-                {pending.priorityLabel}
-              </Text>
-            </View>
-          </View>
-          <Text style={[styles.pendingTitle, { color: theme.text }]} numberOfLines={2}>{pending.title}</Text>
-          <View style={styles.pendingMetaRow}>
-            <Ionicons name={getPendingTypeIcon(pending)} size={13} color={theme.textMuted} />
-            <Text style={[styles.pendingDetail, { color: theme.textSecondary }]} numberOfLines={2}>{pending.type} • {pending.detail}</Text>
-          </View>
-        </View>
-        <Ionicons name="chevron-forward" size={15} color={theme.textMuted} />
-      </TouchableOpacity>
-      <View style={styles.pendingActions}>
-        <TouchableOpacity
-          style={[styles.pendingActionButton, styles.pendingActionButtonPrimary, { backgroundColor: theme.primary, borderColor: theme.primary }]}
-          onPress={onOpen}
-          accessibilityLabel={pending.actionLabel}
-          activeOpacity={0.86}
-        >
-          <Ionicons name={getPendingActionIcon(pending)} size={13} color={theme.brand.onPrimary} />
-          <Text style={[styles.pendingActionButtonTextPrimary, { color: theme.brand.onPrimary }]}>Abrir</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
-            styles.pendingActionButton,
-            { backgroundColor: isDark ? "#1E1E22" : theme.card, borderColor: isDark ? "#2A2A30" : theme.cardBorder },
-          ]}
-          onPress={onView}
-          disabled={saving}
-          accessibilityLabel={pending.viewed ? "Visto" : "Marcar visto"}
-          activeOpacity={0.86}
-        >
-          <Ionicons name={pending.viewed ? "checkmark-done" : "eye-outline"} size={13} color={isDark ? "#A1A1AA" : "#71717A"} />
-          <Text style={[styles.pendingActionButtonText, { color: isDark ? "#D4D4D8" : theme.text }]}>Visto</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
-            styles.pendingActionButton,
-            { backgroundColor: isDark ? "#1E1E22" : theme.card, borderColor: isDark ? "#2A2A30" : theme.cardBorder },
-          ]}
-          onPress={onSnooze}
-          disabled={saving}
-          accessibilityLabel="Adiar"
-          activeOpacity={0.86}
-        >
-          <Ionicons name="time-outline" size={13} color={isDark ? "#A1A1AA" : "#71717A"} />
-          <Text style={[styles.pendingActionButtonText, { color: isDark ? "#D4D4D8" : theme.text }]}>Adiar</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
-}
-
-function getPendingActionIcon(pending: TrainerHomePending): keyof typeof Ionicons.glyphMap {
-  if (pending.filter === "pain") return "shield-checkmark-outline";
-  if (pending.route === "/student-feedbacks") return "chatbubble-ellipses-outline";
-  if (pending.route === "/training") return "fitness-outline";
-  if (pending.route === "/student-assessments") return "clipboard-outline";
-  if (pending.route === "/profile") return "person-outline";
-  return "open-outline";
-}
-
-function getPendingTypeIcon(pending: TrainerHomePending): keyof typeof Ionicons.glyphMap {
-  if (pending.filter === "pain") return "shield-checkmark-outline";
-  if (pending.type.toLowerCase().includes("treino")) return "fitness-outline";
-  if (pending.type.toLowerCase().includes("anamnese")) return "document-text-outline";
-  if (pending.type.toLowerCase().includes("document")) return "folder-open-outline";
-  if (pending.type.toLowerCase().includes("feedback")) return "chatbubble-ellipses-outline";
-  return "flag-outline";
-}
-
-function ShortcutCard({
-  shortcut,
-  onPress,
-  cardStyle,
-}: {
-  shortcut: TrainerHomeShortcut;
-  onPress: () => void;
-  cardStyle: StyleProp<ViewStyle>;
-}) {
-  const { theme } = useAppTheme();
-  return (
-    <TouchableOpacity
-      style={[styles.shortcutCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }, cardStyle]}
-      onPress={onPress}
-      activeOpacity={0.8}
-    >
-      <View style={[styles.shortcutIcon, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-        <Ionicons name={shortcut.icon as keyof typeof Ionicons.glyphMap} size={20} color={theme.primary} />
-        {shortcut.badge ? (
-          <View style={[styles.shortcutBadge, { backgroundColor: theme.primary }]}>
-            <Text style={[styles.shortcutBadgeText, { color: theme.brand.onPrimary }]}>{shortcut.badge}</Text>
-          </View>
-        ) : null}
-      </View>
-      <Text style={[styles.shortcutTitle, { color: theme.text }]} numberOfLines={2}>{shortcut.label}</Text>
-      <Text style={[styles.shortcutDetail, { color: theme.textSecondary }]} numberOfLines={2}>{shortcut.detail}</Text>
-    </TouchableOpacity>
   );
 }
 
@@ -1432,7 +783,7 @@ function StudentCard({
             style={[
               styles.actionBtn,
               { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder },
-              expanded && [styles.actionBtnActive, { backgroundColor: theme.brand?.primarySoft || "rgba(217, 0, 0, 0.15)", borderColor: brandColor }],
+              expanded && [styles.actionBtnActive, { backgroundColor: theme.brand?.primarySoft || brandRgba(0.15), borderColor: brandColor }],
             ]}
             onPress={() => setExpanded((prev) => !prev)}
             hitSlop={4}
@@ -1497,7 +848,7 @@ function StudentCard({
 
           {/* Próxima Ação */}
           {student.nextAction ? (
-            <View style={[styles.nextActionContainer, { backgroundColor: theme.brand?.primarySoft || (isDark ? "rgba(217, 0, 0, 0.12)" : "rgba(217, 0, 0, 0.06)"), borderColor: theme.brand?.primaryBorder || "rgba(217, 0, 0, 0.25)" }]}>
+            <View style={[styles.nextActionContainer, { backgroundColor: theme.brand?.primarySoft || (isDark ? brandRgba(0.12) : brandRgba(0.06)), borderColor: theme.brand?.primaryBorder || brandRgba(0.25) }]}>
               <Ionicons name="alert-circle-outline" size={15} color={brandColor} />
               <View style={styles.nextActionTextWrap}>
                 <Text style={[styles.nextActionTitle, { color: brandColor }]}>Próxima ação recomendada</Text>
@@ -1604,7 +955,7 @@ function FiltersModal({
                   style={[
                     styles.filterChip,
                     { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder },
-                    activeFilters.includes(filter) && [styles.filterChipActive, { borderColor: theme.primary, backgroundColor: theme.brand?.primarySoft || "rgba(217, 0, 0, 0.14)" }],
+                    activeFilters.includes(filter) && [styles.filterChipActive, { borderColor: theme.primary, backgroundColor: theme.brand?.primarySoft || brandRgba(0.14) }],
                   ]}
                   onPress={() => onToggleFilter(filter)}
                 >
@@ -1623,7 +974,7 @@ function FiltersModal({
                   style={[
                     styles.filterChip,
                     { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder },
-                    sortBy === sort && [styles.filterChipActive, { borderColor: theme.primary, backgroundColor: theme.brand?.primarySoft || "rgba(217, 0, 0, 0.14)" }],
+                    sortBy === sort && [styles.filterChipActive, { borderColor: theme.primary, backgroundColor: theme.brand?.primarySoft || brandRgba(0.14) }],
                   ]}
                   onPress={() => onSort(sort)}
                 >
@@ -1708,7 +1059,7 @@ function TodayIndicatorEditor({
             {orderedCatalog.map((indicator) => {
               const active = draft.includes(indicator.id);
               return (
-                <View key={indicator.id} style={[styles.indicatorEditRow, active && [styles.indicatorEditRowActive, { borderColor: theme.primary, backgroundColor: theme.brand?.primarySoft || "rgba(217, 0, 0, 0.12)" }]]}>
+                <View key={indicator.id} style={[styles.indicatorEditRow, active && [styles.indicatorEditRowActive, { borderColor: theme.primary, backgroundColor: theme.brand?.primarySoft || brandRgba(0.12) }]]}>
                   <TouchableOpacity style={styles.indicatorEditMain} onPress={() => toggle(indicator.id)} activeOpacity={0.84}>
                     <Ionicons name={active ? "checkbox" : "square-outline"} size={21} color={theme.primary} />
                     <View style={styles.indicatorEditIcon}>
@@ -1869,7 +1220,7 @@ function AgendaModal({
           </View>
           {agendaItems.length ? agendaItems.map((item) => (
             <TouchableOpacity key={item.id} style={styles.agendaRow} onPress={() => onOpenStudent(item.student.id)}>
-              <View style={[styles.agendaIcon, { backgroundColor: theme.brand?.primarySoft || "rgba(217, 0, 0, 0.1)" }]}>
+              <View style={[styles.agendaIcon, { backgroundColor: theme.brand?.primarySoft || brandRgba(0.1) }]}>
                 <Ionicons name={item.label === "Avaliacao" ? "clipboard-outline" : "fitness-outline"} size={18} color={theme.primary} />
               </View>
               <View style={styles.agendaTextBlock}>
@@ -1998,7 +1349,7 @@ function StatusModal({
               style={[
                 styles.statusOption,
                 { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder },
-                student.status === option.value && [styles.statusOptionActive, { borderColor: theme.primary, backgroundColor: theme.brand?.primarySoft || "rgba(217, 0, 0, 0.14)" }],
+                student.status === option.value && [styles.statusOptionActive, { borderColor: theme.primary, backgroundColor: theme.brand?.primarySoft || brandRgba(0.14) }],
               ]}
               onPress={() => onChange(student, option.value)}
               disabled={saving}
@@ -2067,7 +1418,7 @@ function ActionRow({
   const { theme } = useAppTheme();
   return (
     <TouchableOpacity style={styles.actionRow} onPress={onPress}>
-      <View style={[styles.actionIcon, { backgroundColor: theme.brand?.primarySoft || "rgba(217, 0, 0, 0.1)" }, danger && styles.actionIconDanger]}>
+      <View style={[styles.actionIcon, { backgroundColor: theme.brand?.primarySoft || brandRgba(0.1) }, danger && styles.actionIconDanger]}>
         <Ionicons name={icon} size={18} color={danger ? "#ff4444" : theme.primary} />
       </View>
       <View style={styles.actionTextBlock}>
@@ -2089,55 +1440,14 @@ function HomeLoading() {
   );
 }
 
-function priorityStyle(priority: TrainerHomePending["priority"], brandColor?: string) {
-  if (priority === "critical") return styles.priorityCritical;
-  if (priority === "expired") return styles.priorityExpired;
-  if (priority === "soon") return { backgroundColor: brandColor || "#D90000" };
-  if (priority === "recent") return { backgroundColor: brandColor || "#D90000" };
-  return styles.priorityAdmin;
-}
-
-function priorityChipStyle(priority: TrainerHomePending["priority"], brandSoft?: string) {
-  if (priority === "critical" || priority === "expired") return styles.priorityChipDanger;
-  if (priority === "admin") return styles.priorityChipNeutral;
-  return [styles.priorityChipDefault, brandSoft ? { backgroundColor: brandSoft } : null];
-}
-
-function priorityTextStyle(priority: TrainerHomePending["priority"], brandColor?: string) {
-  if (priority === "critical" || priority === "expired") return styles.priorityTextDanger;
-  if (priority === "admin") return styles.priorityTextNeutral;
-  return [styles.priorityTextDefault, brandColor ? { color: brandColor } : null];
-}
-
-function getInitials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-}
 
 function normalizeSearch(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 }
 
-function getGridItemWidth(containerWidth: number, columns: number, gap: number) {
-  if (columns <= 1) return Math.floor(containerWidth);
-  const availableWidth = containerWidth - gap * (columns - 1);
-  return Math.floor(availableWidth / columns);
-}
 
-function getGridRows<T>(items: T[], columns: number) {
-  const rows: T[][] = [];
-  for (let index = 0; index < items.length; index += columns) {
-    rows.push(items.slice(index, index + columns));
-  }
-  return rows;
-}
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0f0f0fff",

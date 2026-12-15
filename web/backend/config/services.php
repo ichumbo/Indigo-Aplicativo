@@ -52,4 +52,10 @@ return [
         ],
     ],
 
+    // Exigir token Sanctum em sync/pull, sync/push e evolution/record-set.
+    // Manter false até todos os apps em uso enviarem o token (compatibilidade com versões antigas).
+    'sync' => [
+        'require_auth' => (bool) env('SYNC_REQUIRE_AUTH', false),
+    ],
+
 ];

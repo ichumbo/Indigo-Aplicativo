@@ -24,7 +24,7 @@ import { useAppTheme } from "@/hooks/use-app-theme";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { useResponsiveLayout } from "@/constants/responsive";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
-import { createThemedStyleSheet } from "@/services/theme-store";
+import { createThemedStyleSheet, getActiveBrandColor, brandRgba } from "@/services/theme-store";
 import {
   TrainerAgendaEventTone,
   TrainerAgendaEventType,
@@ -74,9 +74,9 @@ type CalendarCell = {
   hasCriticalEvent: boolean;
 };
 
-const ACCENT = "#D90000";
-const ACCENT_SOFT = "rgba(217, 0, 0, 0.1)";
-const ACCENT_BORDER = "rgba(217, 0, 0, 0.28)";
+const ACCENT = getActiveBrandColor();
+const ACCENT_SOFT = brandRgba(0.1);
+const ACCENT_BORDER = brandRgba(0.28);
 const BACKGROUND = "#0f0f0f";
 const CARD = "#1a1a1a";
 const CARD_ELEVATED = "#202020";
@@ -376,7 +376,7 @@ export default function TrainerAgendaScreen() {
           <View style={styles.summaryTop}>
             <View style={styles.summaryCopy}>
               <Text style={styles.summaryEyebrow} numberOfLines={1}>Hoje</Text>
-              <Text style={styles.summaryTitle} numberOfLines={1}>
+              <Text style={styles.summaryTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
                 {todayEvents.length} {todayEvents.length === 1 ? "compromisso" : "compromissos"}
               </Text>
               <Text style={styles.summarySubtitle} numberOfLines={1}>{formatLongDate(todayKey)}</Text>
@@ -399,7 +399,7 @@ export default function TrainerAgendaScreen() {
               <Ionicons name="chevron-back" size={22} color={theme.text} />
             </TouchableOpacity>
             <View style={styles.monthTitleBlock}>
-              <Text style={[styles.monthTitle, { color: theme.text }]} numberOfLines={1}>{formatMonthLabel(monthCursor)}</Text>
+              <Text style={[styles.monthTitle, { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{formatMonthLabel(monthCursor)}</Text>
               <Text style={[styles.monthSubtitle, { color: theme.textSecondary }]}>
                 {monthEvents.length ? `${monthEvents.length} no período` : "Sem eventos"}
               </Text>
@@ -483,11 +483,11 @@ export default function TrainerAgendaScreen() {
         ) : (
           <View style={[styles.emptyCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <View style={[styles.emptyIcon, { backgroundColor: theme.cardSecondary }]}>
-              <Ionicons name="calendar-clear-outline" size={30} color={ACCENT} />
+              <Ionicons name="calendar-clear-outline" size={30} color={brandColor} />
             </View>
             <Text style={[styles.emptyTitle, { color: theme.text }]}>Nenhum compromisso neste dia</Text>
             <Text style={[styles.emptyText, { color: theme.textSecondary }]}>Use o botão de adicionar para registrar um treino, avaliação ou retorno.</Text>
-            <TouchableOpacity style={styles.emptyButton} onPress={() => openEventModal(selectedDate)}>
+            <TouchableOpacity style={[styles.emptyButton, { backgroundColor: brandColor }]} onPress={() => openEventModal(selectedDate)}>
               <Text style={styles.emptyButtonText}>Adicionar compromisso</Text>
             </TouchableOpacity>
           </View>
@@ -563,7 +563,7 @@ export default function TrainerAgendaScreen() {
           </ScrollView>
         ) : (
           <View style={styles.compactEmpty}>
-            <Ionicons name="checkmark-circle-outline" size={22} color={ACCENT} />
+            <Ionicons name="checkmark-circle-outline" size={22} color={brandColor} />
             <Text style={styles.compactEmptyText}>Nenhum proximo compromisso encontrado.</Text>
           </View>
         )}
@@ -673,6 +673,8 @@ function NewEventModal({
   saving: boolean;
 }) {
   const { theme } = useAppTheme();
+  const { branding: modalBranding } = useTrainerBranding();
+  const modalBrand = modalBranding.primaryColor || theme.brand.primary;
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <KeyboardAvoidingView
@@ -712,6 +714,7 @@ function NewEventModal({
                         styles.typeOption,
                         { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder },
                         active && styles.typeOptionActive,
+                        active && { backgroundColor: modalBrand, borderColor: modalBrand },
                       ]}
                       onPress={() => onChangeType(option.value)}
                       activeOpacity={0.75}
@@ -757,6 +760,7 @@ function NewEventModal({
                     styles.studentChip,
                     { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder },
                     !draft.studentId && styles.studentChipActive,
+                    !draft.studentId && { backgroundColor: `${modalBrand}26`, borderColor: modalBrand },
                   ]}
                   onPress={() => onChangeDraft({ ...draft, studentId: "" })}
                   activeOpacity={0.75}
@@ -766,6 +770,7 @@ function NewEventModal({
                       styles.studentChipText,
                       { color: theme.textSecondary },
                       !draft.studentId && styles.studentChipTextActive,
+                      !draft.studentId && { color: modalBrand },
                     ]}
                   >
                     Sem aluno
@@ -780,6 +785,7 @@ function NewEventModal({
                         styles.studentChip,
                         { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder },
                         active && styles.studentChipActive,
+                        active && { backgroundColor: `${modalBrand}26`, borderColor: modalBrand },
                       ]}
                       onPress={() => onChangeDraft({ ...draft, studentId: student.id })}
                       activeOpacity={0.75}
@@ -792,6 +798,7 @@ function NewEventModal({
                           styles.studentChipText,
                           { color: theme.textSecondary },
                           active && styles.studentChipTextActive,
+                          active && { color: modalBrand },
                         ]}
                         numberOfLines={1}
                       >
@@ -851,7 +858,7 @@ function NewEventModal({
               <Text style={[styles.cancelButtonText, { color: theme.textSecondary }]}>Cancelar</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.saveButton, saving && styles.saveButtonDisabled]}
+              style={[styles.saveButton, { backgroundColor: modalBrand }, saving && styles.saveButtonDisabled]}
               onPress={onSave}
               disabled={saving}
               activeOpacity={0.82}
@@ -1192,7 +1199,7 @@ const styles = createThemedStyleSheet(StyleSheet.create({
   },
   summaryTitle: {
     color: TEXT,
-    fontSize: 25,
+    fontSize: 22,
     fontWeight: "900",
     marginTop: 2,
     letterSpacing: 0,
@@ -1290,7 +1297,7 @@ const styles = createThemedStyleSheet(StyleSheet.create({
   },
   monthTitle: {
     color: TEXT,
-    fontSize: 19,
+    fontSize: 17,
     fontWeight: "900",
   },
   monthSubtitle: {

@@ -22,6 +22,7 @@ import {
   FeedbackFilters,
   FeedbackStatus,
   TrainingFeedback,
+  addTrainerResponse,
   formatFeedbackDate,
   getFeedbackStatusLabel,
   listFeedbacksForTrainer,
@@ -59,6 +60,19 @@ const NOTIFICATION_TEMPLATES = {
     { title: "Parabéns pela Constância!", body: "Excelente dedicação e consistência nos treinos recentes. Continue firme!" },
   ],
 };
+
+// Resposta rápida direto do card (sem abrir o detalhe)
+const QUICK_REPLIES = [
+  "Ótimo treino! Continue assim.",
+  "Recebido! Vou ajustar seu próximo treino.",
+  "Obrigado pelo retorno, vamos conversar no chat.",
+];
+
+/** Pendentes (novos ou sem resposta) primeiro, mantendo a ordem original. */
+function pendingFirst(items: TrainingFeedback[]) {
+  const isPending = (f: TrainingFeedback) => f.status === "novo" || f.responses.length === 0;
+  return [...items.filter(isPending), ...items.filter((f) => !isPending(f))];
+}
 
 const statusOptions: (FeedbackStatus | "all")[] = ["all", "novo", "visualizado", "respondido", "encerrado"];
 const periodOptions: NonNullable<FeedbackFilters["period"]>[] = ["all", "today", "7d", "30d"];
@@ -128,7 +142,7 @@ export default function FeedbacksScreen() {
         getUnreadChatCountForUser(session.user.id, "TRAINER"),
         listStudentProfilesForTrainer(session.user.id),
       ]);
-      setFeedbacks(items);
+      setFeedbacks(sort === "newest" ? pendingFirst(items) : items);
       setConversations(convs);
       setChatUnreadTotal(unreadCount);
       setTrainerStudents(studentsList);
@@ -171,6 +185,28 @@ export default function FeedbacksScreen() {
     setPainOnly(false);
     setUnansweredOnly(false);
     setSort("newest");
+  };
+
+  const [replyingId, setReplyingId] = useState<string | null>(null);
+  const sendQuickReply = (item: TrainingFeedback, message: string) => {
+    if (!session) return;
+    Alert.alert("Responder " + item.studentName, message, [
+      { text: "Cancelar", style: "cancel" },
+      {
+        text: "Enviar",
+        onPress: async () => {
+          setReplyingId(item.id);
+          try {
+            await addTrainerResponse(item.id, message, session.user.id);
+            await loadFeedbacks(true);
+          } catch {
+            Alert.alert("Erro", "Não foi possível enviar a resposta.");
+          } finally {
+            setReplyingId(null);
+          }
+        },
+      },
+    ]);
   };
 
   const renderStars = (value: number) => (
@@ -248,6 +284,24 @@ export default function FeedbacksScreen() {
           </Text>
         </View>
       </View>
+
+      {item.responses.length === 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickReplyRow}>
+          {QUICK_REPLIES.map((reply) => (
+            <TouchableOpacity
+              key={reply}
+              disabled={replyingId === item.id}
+              onPress={() => sendQuickReply(item, reply)}
+              activeOpacity={0.75}
+              accessibilityLabel={"Resposta rápida: " + reply}
+              style={[styles.quickReplyPill, { borderColor: theme.cardBorder, backgroundColor: theme.cardSecondary }]}
+            >
+              <Ionicons name="flash-outline" size={12} color={theme.brand.primary} />
+              <Text style={[styles.quickReplyText, { color: theme.text }]} numberOfLines={1}>{reply}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      ) : null}
     </TouchableOpacity>
   );
 
@@ -366,6 +420,19 @@ export default function FeedbacksScreen() {
 
   const listHeader = (
     <View>
+      {/* Feedbacks saiu da barra de abas: volta para Mensagens */}
+      <TouchableOpacity
+        style={styles.backRow}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace("/messages" as never))}
+        activeOpacity={0.75}
+        accessibilityRole="button"
+        accessibilityLabel="Voltar"
+        hitSlop={8}
+      >
+        <Ionicons name="chevron-back" size={20} color={theme.text} />
+        <Text style={[styles.backText, { color: theme.text }]}>Mensagens</Text>
+      </TouchableOpacity>
+
       {/* SELETOR SUPERIOR ENTRE FEEDBACKS E MENSAGENS */}
       <View style={styles.hubTabWrap}>
         <TouchableOpacity
@@ -430,7 +497,7 @@ export default function FeedbacksScreen() {
             />
             <FeedbackStat
               icon="chatbubble"
-              label="Sem resposta"
+              label="Pendentes"
               value={unansweredCount}
               active={unansweredOnly}
               onPress={() => setUnansweredOnly((curr) => !curr)}
@@ -1084,7 +1151,12 @@ function FeedbackStat({
         </View>
         <Text style={[styles.feedbackStatValue, { color: theme.text }]}>{value}</Text>
       </View>
-      <Text style={[styles.feedbackStatLabel, { color: theme.textSecondary }]} numberOfLines={1}>
+      <Text
+        style={[styles.feedbackStatLabel, { color: theme.textSecondary }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+      >
         {label}
       </Text>
     </TouchableOpacity>
@@ -1210,6 +1282,11 @@ const styles = createThemedStyleSheet(StyleSheet.create({
     minHeight: 48,
     fontSize: 15,
   },
+  backRow: { flexDirection: "row", alignItems: "center", gap: 2, alignSelf: "flex-start", marginBottom: 12 },
+  backText: { fontSize: 15, fontWeight: "700" },
+  quickReplyRow: { gap: 8, paddingTop: 12 },
+  quickReplyPill: { flexDirection: "row", alignItems: "center", gap: 5, height: 30, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1 },
+  quickReplyText: { fontSize: 12, fontWeight: "600" },
   filterToggleBtn: {
     width: 48,
     height: 48,

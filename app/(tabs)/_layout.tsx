@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Redirect, Tabs, useLocalSearchParams, useNavigation, usePathname, useRouter } from 'expo-router';
+import { Redirect, Tabs, useLocalSearchParams, useNavigation, usePathname, useRouter, useSegments } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,6 +17,7 @@ import { getUnreadChatCountForUser } from '@/services/chat-store';
 import { useCurrentSession } from '@/hooks/use-current-session';
 import { useTrainerBranding } from '@/hooks/use-trainer-branding';
 import { useAppTheme } from '@/hooks/use-app-theme';
+import { useStudentReminders } from '@/hooks/use-student-reminders';
 
 // 🎨 Dimensões da TabBar
 const TAB_SIZES = {
@@ -46,7 +47,14 @@ export default function TabsContainer() {
   const pathname = usePathname();
   const sessionUserId = session?.user.id;
   const role = session?.user.role;
-  const routeAllowed = session ? canAccessRoute(session, pathname) : false;
+  // O layout das abas continua montado embaixo das telas do Stack raiz
+  // (/student-diet, /account-profile...). Só aplicar a guarda quando as abas
+  // são a rota ativa; senão um pathname externo fora da lista de papéis desmonta
+  // o <Tabs> via <Redirect>, perdendo o histórico e o "voltar" cai na Home.
+  const segments = useSegments();
+  const insideTabs = segments[0] === '(tabs)';
+  const routeAllowed = session ? !insideTabs || canAccessRoute(session, pathname) : false;
+  useStudentReminders(sessionUserId, role);
 
   useEffect(() => {
     if (!sessionUserId || !role) return;
@@ -61,8 +69,11 @@ export default function TabsContainer() {
             getUnreadChatCountForUser(sessionUserId, "TRAINER"),
           ]);
           if (!mounted) return;
+          if (!mounted) return;
+          setFeedbackBadge((current) => (current === fbCount ? current : fbCount));
+          // Aba Mensagens do personal: conversas não lidas + feedbacks pendentes
           const total = fbCount + chatCount;
-          setFeedbackBadge((current) => (current === total ? current : total));
+          setMessageBadge((current) => (current === total ? current : total));
         } else {
           const [notifCount, chatCount] = await Promise.all([
             getUnreadNotificationCount(sessionUserId),
@@ -75,7 +86,7 @@ export default function TabsContainer() {
       } catch {
         if (!mounted) return;
         if (role === "TRAINER") setFeedbackBadge(0);
-        else setMessageBadge(0);
+        setMessageBadge(0);
       }
     };
 
@@ -193,7 +204,19 @@ export default function TabsContainer() {
           }}
         />
 
-        {/* Admin */}
+        {/* Alunos (personal) */}
+        <Tabs.Screen
+          name="students"
+          options={{
+            title: "Alunos",
+            href: trainerOnlyHref,
+            tabBarIcon: ({ color, focused }) => (
+              <Ionicons name={focused ? "people" : "people-outline"} size={TAB_SIZES.iconSize} color={typeof color === "string" ? color : undefined} />
+            ),
+          }}
+        />
+
+        {/* Admin (tela legada de demonstração, fora da barra) */}
         <Tabs.Screen
           name="admin"
           options={{
@@ -224,7 +247,8 @@ export default function TabsContainer() {
           options={{
             title: 'Feedbacks',
             tabBarLabel: 'Feedback',
-            href: trainerOnlyHref,
+            // Fora da barra: acessível pela aba Mensagens do personal
+            href: null,
             tabBarBadge: feedbackBadge > 0 ? feedbackBadge : undefined,
             tabBarBadgeStyle: {
               backgroundColor: appTheme.primary,
@@ -254,7 +278,6 @@ export default function TabsContainer() {
           options={{
             title: 'Mensagens',
             tabBarLabel: 'Mensagens',
-            href: studentOnlyHref,
             tabBarBadge: messageBadge > 0 ? messageBadge : undefined,
             tabBarBadgeStyle: {
               backgroundColor: appTheme.primary,
@@ -421,9 +444,10 @@ function getTabItems(role: AppRole, feedbackBadge: number, messageBadge: number)
   }
 
   return [
-    { name: "index", label: "Home", activeIcon: "home", inactiveIcon: "home-outline" },
+    { name: "index", label: "Início", activeIcon: "home", inactiveIcon: "home-outline" },
+    { name: "students", label: "Alunos", activeIcon: "people", inactiveIcon: "people-outline" },
     { name: "training", label: "Treinos", activeIcon: "fitness", inactiveIcon: "fitness-outline" },
-    { name: "feedbacks", label: "Feedback", activeIcon: "chatbubbles", inactiveIcon: "chatbubbles-outline", badge: feedbackBadge },
+    { name: "messages", label: "Mensagens", activeIcon: "chatbubbles", inactiveIcon: "chatbubbles-outline", badge: messageBadge },
     { name: "profile", label: "Perfil", activeIcon: "person", inactiveIcon: "person-outline" },
   ];
 }

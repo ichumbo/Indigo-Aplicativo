@@ -22,11 +22,18 @@ import { useCurrentSession } from "@/hooks/use-current-session";
 import { useResponsiveLayout } from "@/constants/responsive";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
+import { useTrainerBranding } from "@/hooks/use-trainer-branding";
+import { HomeReveal } from "@/components/home-motion";
+import { StudentFeedbackCard, StudentFeedbackEmpty, StudentFeedbackSummary } from "@/components/profile/student-feedback-card";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 export default function StudentFeedbacksScreen() {
   const { session, loadingSession } = useCurrentSession();
   const { theme, isDark } = useAppTheme();
   const layout = useResponsiveLayout();
+  const { primaryColor } = useTrainerBranding();
+  const brandColor = primaryColor || theme.primary;
+  const isStudentView = session?.user.role !== "TRAINER";
   const [feedbacks, setFeedbacks] = useState<TrainingFeedback[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -69,10 +76,22 @@ export default function StudentFeedbacksScreen() {
           key={star}
           name={value >= star ? "star" : "star-outline"}
           size={14}
-          color="#D90000"
+          color={getActiveBrandColor()}
         />
       ))}
     </View>
+  );
+
+  const openFeedback = (item: TrainingFeedback) =>
+    router.push({
+      pathname: "/feedback-detail" as never,
+      params: { id: item.id, role: session?.user.role === "TRAINER" ? "trainer" : "student" },
+    });
+
+  const renderStudentFeedback = ({ item, index }: { item: TrainingFeedback; index: number }) => (
+    <HomeReveal index={Math.min(index + 1, 6)}>
+      <StudentFeedbackCard color={brandColor} item={item} onPress={() => openFeedback(item)} />
+    </HomeReveal>
   );
 
   const renderFeedback = ({ item }: { item: TrainingFeedback }) => (
@@ -87,7 +106,7 @@ export default function StudentFeedbacksScreen() {
     >
       <View style={styles.cardHeader}>
         <View style={[styles.iconBox, { backgroundColor: theme.cardSecondary }]}>
-          <Ionicons name="fitness-outline" size={18} color="#D90000" />
+          <Ionicons name="fitness-outline" size={18} color={getActiveBrandColor()} />
         </View>
         <View style={styles.cardTitleBlock}>
           <Text style={[styles.workoutName, { color: theme.text }]}>{item.workoutName}</Text>
@@ -112,7 +131,7 @@ export default function StudentFeedbacksScreen() {
           <Ionicons
             name={item.responses.length > 0 ? "chatbubble" : "chatbubble-outline"}
             size={14}
-            color="#D90000"
+            color={getActiveBrandColor()}
           />
           <Text style={[styles.footerText, { color: theme.textSecondary }]}>
             {item.responses.length > 0
@@ -133,7 +152,7 @@ export default function StudentFeedbacksScreen() {
   if (loadingSession || (loading && !refreshing)) {
     return (
       <View style={styles.centerState}>
-        <ActivityIndicator color="#D90000" />
+        <ActivityIndicator color={getActiveBrandColor()} />
         <Text style={styles.centerText}>Carregando feedbacks...</Text>
       </View>
     );
@@ -168,31 +187,44 @@ export default function StudentFeedbacksScreen() {
       <FlatList
         data={feedbacks}
         keyExtractor={(item) => item.id}
-        renderItem={renderFeedback}
+        renderItem={isStudentView ? renderStudentFeedback : renderFeedback}
+        ListHeaderComponent={
+          isStudentView && feedbacks.length > 0 ? (
+            <HomeReveal index={0}>
+              <StudentFeedbackSummary color={brandColor} feedbacks={feedbacks} />
+            </HomeReveal>
+          ) : undefined
+        }
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => loadFeedbacks(true)}
-            tintColor="#D90000"
+            tintColor={getActiveBrandColor()}
           />
         }
         ListEmptyComponent={
+          isStudentView ? (
+            <HomeReveal index={0}>
+              <StudentFeedbackEmpty color={brandColor} onOpenTraining={() => router.push("/training" as never)} />
+            </HomeReveal>
+          ) : (
           <View style={styles.emptyState}>
-            <Ionicons name="chatbubble-ellipses-outline" size={38} color="#D90000" />
+            <Ionicons name="chatbubble-ellipses-outline" size={38} color={getActiveBrandColor()} />
             <Text style={styles.centerTitle}>Nenhum feedback enviado</Text>
             <Text style={styles.centerText}>
               Depois de finalizar um treino, seu feedback aparecerá aqui.
             </Text>
           </View>
+          )
         }
       />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0f0f0fff",

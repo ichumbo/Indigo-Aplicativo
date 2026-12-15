@@ -1,652 +1,512 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-  Dumbbell,
-  Plus,
-  Search,
-  Copy,
-  Edit2,
-  Calendar,
-  X,
-  LayoutGrid,
-  List,
-  CheckCircle2,
-  Sparkles,
-  Zap,
-} from 'lucide-react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Archive, BookmarkPlus, CalendarPlus, Copy, Dumbbell, LayoutTemplate, Pencil, Plus, Send, Trash2, Users } from 'lucide-react';
 import { apiClient } from '../api/client';
-import { TrainingPlan } from '../types';
+import { useWorkspace } from '../workspace/WorkspaceContext';
+import { shortDate } from '../workspace/derive';
+import { Card } from '../components/ui/Card';
+import { Button } from '../components/ui/Button';
+import { buttonClass } from '../components/ui/buttonClass';
+import { Tabs } from '../components/ui/Tabs';
+import { FilterPill, Pill } from '../components/ui/Pill';
+import { SearchInput } from '../components/ui/SearchInput';
+import { EmptyState } from '../components/ui/EmptyState';
+import { Avatar } from '../components/ui/Avatar';
+import { Modal } from '../components/ui/Overlay';
+import { useToast } from '../components/ui/Toast';
 import { Loader } from '../components/common/Loader';
-import { EmptyState } from '../components/common/EmptyState';
+import { ExerciseCollage, ExerciseThumb } from '../components/ui/ExerciseThumb';
+import { ApplyDrawer, type ApplySource } from '../workouts/ApplyDrawer';
+import { planExercises, templateExercises, daysUntil, dayLetter, orderedSessions, sessionExerciseCount, sessionName, type RawPlan, type RawSession, type WorkoutTemplate } from '../workouts/model';
+import '../styles/workouts.css';
 
-export const WorkoutsPage: React.FC = () => {
-  const navigate = useNavigate();
-  const [workouts, setWorkouts] = useState<TrainingPlan[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [search, setSearch] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
-  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+type Tab = 'alunos' | 'modelos';
+type FilterId = 'all' | 'ativo' | 'rascunho' | 'expiring' | 'expired' | 'blocked' | 'archived';
 
-  const fetchWorkouts = async () => {
-    setLoading(true);
-    try {
-      const res = await apiClient.get('/workouts');
-      setWorkouts(res.data.workouts || []);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+const EXPIRING = 15;
 
-  useEffect(() => {
-    fetchWorkouts();
-  }, []);
+const FILTERS: { id: FilterId; label: string; test: (p: RawPlan) => boolean }[] = [
+  { id: 'all', label: 'Todos', test: (p) => p.status !== 'arquivado' },
+  { id: 'ativo', label: 'Ativos', test: (p) => p.status === 'ativo' },
+  { id: 'rascunho', label: 'Rascunhos', test: (p) => p.status === 'rascunho' },
+  { id: 'expiring', label: 'Vencendo', test: (p) => p.status === 'ativo' && (daysUntil(p.valid_until) ?? 999) >= 0 && (daysUntil(p.valid_until) ?? 999) <= EXPIRING },
+  { id: 'expired', label: 'Vencidos', test: (p) => p.status !== 'arquivado' && (daysUntil(p.valid_until) ?? 0) < 0 },
+  { id: 'blocked', label: 'Com dia bloqueado', test: (p) => p.status !== 'arquivado' && (p.sessions ?? []).some((s) => s.status === 'bloqueado') },
+  { id: 'archived', label: 'Arquivados', test: (p) => p.status === 'arquivado' },
+];
 
-  const handleDuplicate = async (id: string) => {
-    setDuplicatingId(id);
-    try {
-      await apiClient.post(`/workouts/${id}/duplicate`);
-      fetchWorkouts();
-    } catch {
-      alert('Falha ao duplicar treino.');
-    } finally {
-      setDuplicatingId(null);
-    }
-  };
+const isFilter = (v: string | null): v is FilterId => FILTERS.some((f) => f.id === v);
+const errMsg = (e: unknown, fb: string) => (e as { response?: { data?: { message?: string } } }).response?.data?.message ?? fb;
 
-  const formatDate = (dateStr?: string) => {
-    if (!dateStr) return 'Indeterminada';
-    try {
-      const date = new Date(dateStr);
-      if (isNaN(date.getTime())) return dateStr;
-      return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-    } catch {
-      return dateStr;
-    }
-  };
+function StatusPill({ p }: { p: RawPlan }) {
+  if (p.status === 'rascunho') return <Pill dot>Rascunho</Pill>;
+  if (p.status === 'arquivado') return <Pill>Arquivado</Pill>;
+  const d = daysUntil(p.valid_until);
+  if (d !== null && d < 0) return <Pill tone="danger" dot>Vencido</Pill>;
+  if (d !== null && d <= EXPIRING) return <Pill tone="warning" dot>Vence em {d}d</Pill>;
+  return <Pill tone="success" dot>Ativo</Pill>;
+}
 
-  const filtered = useMemo(() => {
-    return workouts.filter((w) => {
-      const name = w.name || '';
-      const student = w.student?.full_name || '';
-      const obj = w.objective || '';
-      const q = search.toLowerCase();
-      const matchesSearch = name.toLowerCase().includes(q) || student.toLowerCase().includes(q) || obj.toLowerCase().includes(q);
-      const matchesStatus = statusFilter === 'all' || w.status?.toLowerCase() === statusFilter.toLowerCase();
-      return matchesSearch && matchesStatus;
-    });
-  }, [workouts, search, statusFilter]);
-
-  const totalCount = workouts.length;
-  const activeCount = workouts.filter((w) => w.status === 'ativo').length;
-
+function SessionChip({ s, i, busy, onToggle }: { s: RawSession; i: number; busy: boolean; onToggle: () => void }) {
+  const name = sessionName(s, i);
+  const label = s.status === 'bloqueado' ? 'Bloqueado — clique para liberar' : s.status === 'rascunho' ? 'Rascunho — clique para liberar' : 'Liberado — clique para bloquear';
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, width: '100%', maxWidth: '100%' }}>
-      {/* 1. Header */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 16,
-          paddingBottom: 4,
-        }}
-      >
-        <div>
-          <h1 style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: -0.4 }}>
-            Fichas & Treinos
-          </h1>
-          <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
-            Prescreva, edite e acompanhe as fichas de musculação personalizadas dos seus alunos.
-          </p>
-        </div>
+    <button type="button" className={`wk-sess wk-sess--${s.status}`} disabled={busy} onClick={onToggle} title={`${name}: ${label}`} aria-label={`${name}: ${label}`}>
+      <b>{dayLetter(i)}</b>
+      <span>{name}</span>
+    </button>
+  );
+}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {/* View Toggle */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              backgroundColor: '#161616',
-              border: '1px solid #282828',
-              borderRadius: 'var(--radius-md)',
-              padding: 2,
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => setViewMode('grid')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '6px 10px',
-                borderRadius: 'var(--radius-sm)',
-                backgroundColor: viewMode === 'grid' ? '#242424' : 'transparent',
-                border: 'none',
-                color: viewMode === 'grid' ? '#FFFFFF' : 'var(--text-muted)',
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-              title="Visualização em Cards"
-            >
-              <LayoutGrid size={14} />
-              <span>Cards</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('table')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '6px 10px',
-                borderRadius: 'var(--radius-sm)',
-                backgroundColor: viewMode === 'table' ? '#242424' : 'transparent',
-                border: 'none',
-                color: viewMode === 'table' ? '#FFFFFF' : 'var(--text-muted)',
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-              title="Visualização em Tabela"
-            >
-              <List size={14} />
-              <span>Tabela</span>
-            </button>
-          </div>
-
-          <button
-            onClick={() => navigate('/treinos/novo')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '8px 18px',
-              fontSize: 13,
-              fontWeight: 800,
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: '#D90000',
-              color: '#FFFFFF',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              cursor: 'pointer',
-              transition: 'background-color 0.15s ease',
-              userSelect: 'none',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#B30000')}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#D90000')}
-          >
-            <Plus size={16} strokeWidth={2.5} />
-            <span>Novo Treino</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 2. Top 4 Sleek Minimalist Stat Cards */}
-      <div className="stats-grid-4">
-        <div className="stat-card-sleek">
-          <div className="stat-card-sleek-header">
-            <span className="stat-card-sleek-title">Total de Fichas</span>
-            <div className="icon-badge" style={{ width: 34, height: 34 }}>
-              <Dumbbell size={17} />
-            </div>
-          </div>
-          <div>
-            <div className="stat-card-sleek-value">{totalCount}</div>
-            <div className="stat-card-sleek-footer" style={{ marginTop: 4 }}>
-              <span>Catálogo e modelos</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="stat-card-sleek">
-          <div className="stat-card-sleek-header">
-            <span className="stat-card-sleek-title">Fichas Ativas</span>
-            <div className="icon-badge" style={{ width: 34, height: 34 }}>
-              <CheckCircle2 size={17} />
-            </div>
-          </div>
-          <div>
-            <div className="stat-card-sleek-value">{activeCount}</div>
-            <div className="stat-card-sleek-footer" style={{ marginTop: 4, color: 'var(--text-secondary)' }}>
-              <span>Vigentes nos alunos</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="stat-card-sleek">
-          <div className="stat-card-sleek-header">
-            <span className="stat-card-sleek-title">Frequência Padrão</span>
-            <div className="icon-badge" style={{ width: 34, height: 34 }}>
-              <Calendar size={17} />
-            </div>
-          </div>
-          <div>
-            <div className="stat-card-sleek-value">4 a 5x <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-muted)' }}>/ sem</span></div>
-            <div className="stat-card-sleek-footer" style={{ marginTop: 4 }}>
-              <span>Média da prescrição</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="stat-card-sleek">
-          <div className="stat-card-sleek-header">
-            <span className="stat-card-sleek-title">Sincronismo Mobile</span>
-            <div className="icon-badge" style={{ width: 34, height: 34 }}>
-              <Zap size={17} />
-            </div>
-          </div>
-          <div>
-            <div className="stat-card-sleek-value" style={{ fontSize: 18 }}>Tempo Real</div>
-            <div className="stat-card-sleek-footer" style={{ marginTop: 4, color: 'var(--text-secondary)' }}>
-              <span>Reflete no app do aluno</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Search and Filter Toolbar */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-          flexWrap: 'wrap',
-          backgroundColor: '#141414',
-          border: '1px solid #222222',
-          borderRadius: 'var(--radius-md)',
-          padding: '10px 14px',
-        }}
-      >
-        <div style={{ position: 'relative', flex: 1, minWidth: 260 }}>
-          <Search
-            size={16}
-            color="var(--text-muted)"
-            style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
-          />
-          <input
-            type="text"
-            placeholder="Buscar por treino, aluno ou objetivo..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{
-              width: '100%',
-              backgroundColor: '#1A1A1A',
-              border: '1px solid #2A2A2A',
-              borderRadius: 'var(--radius-sm)',
-              padding: '8px 34px 8px 36px',
-              fontSize: 13,
-              color: 'var(--text-primary)',
-              outline: 'none',
-              transition: 'border-color 0.15s ease',
-            }}
-            onFocus={(e) => (e.currentTarget.style.borderColor = '#D90000')}
-            onBlur={(e) => (e.currentTarget.style.borderColor = '#2A2A2A')}
-          />
-          {search && (
-            <button
-              onClick={() => setSearch('')}
-              style={{
-                position: 'absolute',
-                right: 10,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                background: 'none',
-                border: 'none',
-                color: 'var(--text-muted)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-              }}
-            >
-              <X size={14} />
-            </button>
-          )}
-        </div>
-
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <button
-            type="button"
-            onClick={() => setStatusFilter('all')}
-            style={{
-              padding: '6px 12px',
-              fontSize: 12,
-              fontWeight: 700,
-              borderRadius: 'var(--radius-sm)',
-              border: statusFilter === 'all' ? '1px solid #D90000' : '1px solid #282828',
-              backgroundColor: statusFilter === 'all' ? 'rgba(217, 0, 0, 0.14)' : '#1A1A1A',
-              color: statusFilter === 'all' ? '#FFFFFF' : 'var(--text-secondary)',
-              cursor: 'pointer',
-            }}
-          >
-            Todos ({totalCount})
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter('ativo')}
-            style={{
-              padding: '6px 12px',
-              fontSize: 12,
-              fontWeight: 700,
-              borderRadius: 'var(--radius-sm)',
-              border: statusFilter === 'ativo' ? '1px solid #D90000' : '1px solid #282828',
-              backgroundColor: statusFilter === 'ativo' ? 'rgba(217, 0, 0, 0.14)' : '#1A1A1A',
-              color: statusFilter === 'ativo' ? '#FFFFFF' : 'var(--text-secondary)',
-              cursor: 'pointer',
-            }}
-          >
-            Ativos ({activeCount})
-          </button>
-        </div>
-      </div>
-
-      {/* 4. Content Area: Grid vs Table */}
-      {loading ? (
-        <div style={{ padding: 60 }}>
-          <Loader text="Carregando fichas de treino..." />
-        </div>
-      ) : filtered.length === 0 ? (
-        <div
-          style={{
-            backgroundColor: '#141414',
-            border: '1px solid #222222',
-            borderRadius: 'var(--radius-lg)',
-            padding: '48px 24px',
-          }}
-        >
-          <EmptyState
-            icon={<Dumbbell size={40} />}
-            title="Nenhum treino cadastrado"
-            description="Crie fichas completas com exercícios, séries, repetições e descanso para seus alunos."
-            actionLabel="+ Montar Novo Treino"
-            onAction={() => navigate('/treinos/novo')}
-          />
-        </div>
-      ) : viewMode === 'grid' ? (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))',
-            gap: 16,
-          }}
-        >
-          {filtered.map((workout) => (
-            <div
-              key={workout.id}
-              style={{
-                backgroundColor: '#141414',
-                border: '1px solid #222222',
-                borderRadius: 'var(--radius-lg)',
-                padding: '18px 20px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 14,
-                transition: 'border-color 0.2s ease',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.borderColor = '#383838')}
-              onMouseLeave={(e) => (e.currentTarget.style.borderColor = '#222222')}
-            >
-              {/* Top: Icon + Title + Student + Status */}
-              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <div
-                    style={{
-                      width: 42,
-                      height: 42,
-                      borderRadius: 'var(--radius-md)',
-                      backgroundColor: '#1E1E1E',
-                      border: '1px solid #2A2A2A',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#FFFFFF',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <Dumbbell size={20} />
-                  </div>
-                  <div>
-                    <h3 style={{ fontSize: 15, fontWeight: 800, color: 'var(--text-primary)' }}>
-                      {workout.name}
-                    </h3>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 1 }}>
-                      Aluno: <strong style={{ color: 'var(--text-secondary)' }}>{workout.student?.full_name || 'Geral'}</strong>
-                    </div>
-                  </div>
-                </div>
-
-                <span
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 800,
-                    textTransform: 'uppercase',
-                    padding: '3px 8px',
-                    borderRadius: 'var(--radius-full)',
-                    backgroundColor:
-                      workout.status === 'ativo'
-                        ? 'rgba(16, 185, 129, 0.12)'
-                        : 'rgba(239, 68, 68, 0.12)',
-                    color: workout.status === 'ativo' ? '#34D399' : '#F87171',
-                    border:
-                      workout.status === 'ativo'
-                        ? '1px solid rgba(16, 185, 129, 0.25)'
-                        : '1px solid rgba(239, 68, 68, 0.25)',
-                  }}
-                >
-                  {workout.status?.toUpperCase() || 'ATIVO'}
-                </span>
-              </div>
-
-              {/* Info row */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: 8,
-                  backgroundColor: '#181818',
-                  border: '1px solid #222222',
-                  borderRadius: 'var(--radius-md)',
-                  padding: '10px 12px',
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                    Objetivo
-                  </div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', marginTop: 2 }}>
-                    {workout.objective || 'Hipertrofia'}
-                  </div>
-                </div>
-                <div>
-                  <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                    Validade da Ficha
-                  </div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', marginTop: 2 }}>
-                    {formatDate(workout.valid_until)}
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Footer */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  borderTop: '1px solid #1E1E1E',
-                  paddingTop: 10,
-                  gap: 8,
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => handleDuplicate(workout.id)}
-                  disabled={duplicatingId === workout.id}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    padding: '6px 12px',
-                    borderRadius: 'var(--radius-sm)',
-                    backgroundColor: '#1E1E1E',
-                    border: '1px solid #282828',
-                    color: 'var(--text-secondary)',
-                    fontSize: 12,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <Copy size={13} />
-                  <span>Duplicar</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => navigate(`/treinos/${workout.id}/editar`)}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    padding: '6px 14px',
-                    borderRadius: 'var(--radius-sm)',
-                    backgroundColor: '#242424',
-                    border: '1px solid #333333',
-                    color: '#FFFFFF',
-                    fontSize: 12,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#2E2E2E')}
-                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#242424')}
-                >
-                  <Edit2 size={13} />
-                  <span>Editar Ficha</span>
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        /* TABLE VIEW */
-        <div
-          style={{
-            backgroundColor: '#141414',
-            border: '1px solid #222222',
-            borderRadius: 'var(--radius-lg)',
-            overflow: 'hidden',
-          }}
-        >
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
-            <thead>
-              <tr style={{ backgroundColor: '#181818', borderBottom: '1px solid #242424' }}>
-                <th style={{ padding: '12px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                  Treino / Ficha
-                </th>
-                <th style={{ padding: '12px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                  Aluno
-                </th>
-                <th style={{ padding: '12px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                  Objetivo
-                </th>
-                <th style={{ padding: '12px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                  Status
-                </th>
-                <th style={{ padding: '12px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                  Validade
-                </th>
-                <th style={{ padding: '12px 16px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-muted)', textAlign: 'right' }}>
-                  Ações
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((workout) => (
-                <tr
-                  key={workout.id}
-                  style={{ borderBottom: '1px solid #1C1C1C', transition: 'background-color 0.15s ease' }}
-                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#181818')}
-                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                >
-                  <td style={{ padding: '12px 16px' }}>
-                    <div style={{ fontWeight: 800, color: 'var(--text-primary)' }}>{workout.name}</div>
-                  </td>
-                  <td style={{ padding: '12px 16px', color: 'var(--text-secondary)' }}>
-                    {workout.student?.full_name || 'Geral'}
-                  </td>
-                  <td style={{ padding: '12px 16px', color: 'var(--text-secondary)' }}>
-                    {workout.objective || 'Hipertrofia'}
-                  </td>
-                  <td style={{ padding: '12px 16px' }}>
-                    <span
-                      style={{
-                        fontSize: 10,
-                        fontWeight: 800,
-                        textTransform: 'uppercase',
-                        padding: '2px 7px',
-                        borderRadius: 'var(--radius-full)',
-                        backgroundColor:
-                          workout.status === 'ativo'
-                            ? 'rgba(16, 185, 129, 0.12)'
-                            : 'rgba(239, 68, 68, 0.12)',
-                        color: workout.status === 'ativo' ? '#34D399' : '#F87171',
-                      }}
-                    >
-                      {workout.status?.toUpperCase() || 'ATIVO'}
-                    </span>
-                  </td>
-                  <td style={{ padding: '12px 16px', color: 'var(--text-muted)' }}>
-                    {formatDate(workout.valid_until)}
-                  </td>
-                  <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                      <button
-                        type="button"
-                        onClick={() => handleDuplicate(workout.id)}
-                        disabled={duplicatingId === workout.id}
-                        style={{
-                          padding: '5px 10px',
-                          borderRadius: 'var(--radius-sm)',
-                          backgroundColor: '#1E1E1E',
-                          border: '1px solid #282828',
-                          color: 'var(--text-secondary)',
-                          fontSize: 11,
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Duplicar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/treinos/${workout.id}/editar`)}
-                        style={{
-                          padding: '5px 12px',
-                          borderRadius: 'var(--radius-sm)',
-                          backgroundColor: '#242424',
-                          border: '1px solid #333333',
-                          color: '#FFFFFF',
-                          fontSize: 11,
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Editar
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+function ExerciseStrip({ items }: { items: { name: string; group: string | null }[] }) {
+  if (items.length === 0) return null;
+  const shown = items.slice(0, 5);
+  return (
+    <div className="wk-strip" aria-label={`${items.length} exercícios`}>
+      {shown.map((e, i) => (
+        <ExerciseThumb key={`${e.name}-${i}`} name={e.name} group={e.group} size={30} />
+      ))}
+      {items.length > shown.length ? <span className="wk-strip__more dc-num">+{items.length - shown.length}</span> : null}
     </div>
   );
-};
+}
+
+export function WorkoutsPage() {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const [params, setParams] = useSearchParams();
+  const { students, refresh } = useWorkspace();
+  const [plans, setPlans] = useState<RawPlan[]>([]);
+  const [templates, setTemplates] = useState<WorkoutTemplate[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState<Set<string>>(() => new Set());
+  const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
+  const [confirmDelete, setConfirmDelete] = useState<WorkoutTemplate | null>(null);
+  const [applyOverride, setApplyOverride] = useState<{ source: ApplySource | null; students: string[] } | null>(null);
+
+  const tab: Tab = params.get('aba') === 'modelos' ? 'modelos' : 'alunos';
+  const filterParam = params.get('filtro');
+  const filter: FilterId = isFilter(filterParam) ? filterParam : 'all';
+  const aplicarPara = params.get('aplicarPara');
+  const aplicarTpl = params.get('aplicar');
+
+  const setParam = useCallback(
+    (patch: Record<string, string | null>) =>
+      setParams(
+        (cur) => {
+          const next = new URLSearchParams(cur);
+          for (const [k, v] of Object.entries(patch)) {
+            if (v === null) next.delete(k);
+            else next.set(k, v);
+          }
+          return next;
+        },
+        { replace: true },
+      ),
+    [setParams],
+  );
+
+  const load = useCallback(async () => {
+    const [w, t] = await Promise.allSettled([apiClient.get('/workouts', { params: { status: 'all' } }), apiClient.get('/workout-templates')]);
+    if (w.status === 'fulfilled') setPlans(w.value.data?.workouts ?? []);
+    if (t.status === 'fulfilled') setTemplates(t.value.data?.templates ?? []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const markBusy = (id: string, on: boolean) =>
+    setBusy((cur) => {
+      const next = new Set(cur);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
+  const patchPlan = (id: string, fn: (p: RawPlan) => RawPlan) => setPlans((cur) => cur.map((p) => (p.id === id ? fn(p) : p)));
+
+  const toggleSession = async (plan: RawPlan, s: RawSession) => {
+    const next = s.status === 'liberado' ? 'bloqueado' : 'liberado';
+    markBusy(s.id, true);
+    patchPlan(plan.id, (p) => ({ ...p, sessions: p.sessions?.map((x) => (x.id === s.id ? { ...x, status: next } : x)) }));
+    try {
+      const r = await apiClient.patch(`/workouts/${plan.id}/sessions/${s.id}`, { status: next });
+      patchPlan(plan.id, (p) => ({ ...p, status: r.data?.planStatus ?? p.status }));
+      toast.show(next === 'liberado' ? 'Dia liberado para o aluno.' : 'Dia bloqueado.');
+    } catch (e) {
+      patchPlan(plan.id, (p) => ({ ...p, sessions: p.sessions?.map((x) => (x.id === s.id ? { ...x, status: s.status } : x)) }));
+      toast.show(errMsg(e, 'Não foi possível alterar.'), 'error');
+    } finally {
+      markBusy(s.id, false);
+    }
+  };
+
+  const renew = async (plan: RawPlan, days = 30) => {
+    markBusy(plan.id, true);
+    try {
+      const r = await apiClient.post(`/workouts/${plan.id}/renew`, { days });
+      patchPlan(plan.id, (p) => ({ ...p, valid_until: r.data?.workout?.valid_until ?? p.valid_until, status: r.data?.workout?.status ?? p.status }));
+      toast.show(`Validade até ${shortDate((r.data?.workout?.valid_until ?? '').slice(0, 10) || null)}.`);
+      void refresh();
+    } catch (e) {
+      toast.show(errMsg(e, 'Não foi possível renovar.'), 'error');
+    } finally {
+      markBusy(plan.id, false);
+    }
+  };
+
+  const release = async (plan: RawPlan) => {
+    markBusy(plan.id, true);
+    try {
+      await apiClient.put(`/workouts/${plan.id}`, { status: 'ativo' });
+      patchPlan(plan.id, (p) => ({ ...p, status: 'ativo', sessions: p.sessions?.map((x) => (x.status === 'rascunho' ? { ...x, status: 'liberado' } : x)) }));
+      toast.show('Treino liberado para o aluno.');
+      void refresh();
+    } catch (e) {
+      toast.show(errMsg(e, 'Não foi possível liberar.'), 'error');
+    } finally {
+      markBusy(plan.id, false);
+    }
+  };
+
+  const archive = async (plan: RawPlan) => {
+    markBusy(plan.id, true);
+    try {
+      await apiClient.delete(`/workouts/${plan.id}`);
+      patchPlan(plan.id, (p) => ({ ...p, status: 'arquivado' }));
+      toast.show('Treino arquivado.');
+      void refresh();
+    } catch (e) {
+      toast.show(errMsg(e, 'Não foi possível arquivar.'), 'error');
+    } finally {
+      markBusy(plan.id, false);
+    }
+  };
+
+  const saveAsTemplate = async (plan: RawPlan) => {
+    markBusy(plan.id, true);
+    try {
+      const r = await apiClient.post('/workout-templates', { fromWorkoutId: plan.id });
+      setTemplates((cur) => [r.data.template, ...cur]);
+      toast.show('Modelo criado a partir do treino.');
+    } catch (e) {
+      toast.show(errMsg(e, 'Não foi possível criar o modelo.'), 'error');
+    } finally {
+      markBusy(plan.id, false);
+    }
+  };
+
+  const duplicateTemplate = async (t: WorkoutTemplate) => {
+    try {
+      const r = await apiClient.post(`/workout-templates/${t.id}/duplicate`);
+      setTemplates((cur) => [r.data.template, ...cur]);
+      toast.show('Modelo duplicado.');
+    } catch (e) {
+      toast.show(errMsg(e, 'Não foi possível duplicar.'), 'error');
+    }
+  };
+
+  const deleteTemplate = async (t: WorkoutTemplate) => {
+    try {
+      await apiClient.delete(`/workout-templates/${t.id}`);
+      setTemplates((cur) => cur.filter((x) => x.id !== t.id));
+      toast.show('Modelo excluído.');
+    } catch (e) {
+      toast.show(errMsg(e, 'Não foi possível excluir.'), 'error');
+    } finally {
+      setConfirmDelete(null);
+    }
+  };
+
+  const counts = useMemo(() => {
+    const out = {} as Record<FilterId, number>;
+    for (const f of FILTERS) out[f.id] = plans.filter(f.test).length;
+    return out;
+  }, [plans]);
+
+  const rows = useMemo(() => {
+    const test = FILTERS.find((f) => f.id === filter)!.test;
+    const q = deferredQuery.trim().toLowerCase();
+    return plans
+      .filter((p) => test(p) && (!q || `${p.name} ${p.student?.full_name ?? ''}`.toLowerCase().includes(q)))
+      .toSorted((a, b) => (daysUntil(a.valid_until) ?? 9999) - (daysUntil(b.valid_until) ?? 9999));
+  }, [plans, filter, deferredQuery]);
+
+  const withoutPlan = useMemo(() => {
+    const covered = new Set(plans.filter((p) => p.status === 'ativo' && (daysUntil(p.valid_until) ?? 0) >= 0).map((p) => p.student_id));
+    return students.filter((s) => s.active && !covered.has(s.id));
+  }, [plans, students]);
+
+  // Abertura do drawer de aplicar: via URL (?aplicarPara=ids ou ?aplicar=tplId) ou por ação local.
+  const applyFromUrl = params.has('aplicarPara') || aplicarTpl ? { source: aplicarTpl ? ({ kind: 'template', id: aplicarTpl } as ApplySource) : null, students: aplicarPara ? aplicarPara.split(',').filter(Boolean) : [] } : null;
+  const applyState = applyOverride ?? applyFromUrl;
+  const closeApply = () => {
+    setApplyOverride(null);
+    setParam({ aplicarPara: null, aplicar: null });
+  };
+
+  if (loading) return <Loader text="Carregando treinos…" />;
+
+  const activeCount = plans.filter((p) => p.status === 'ativo').length;
+
+  return (
+    <>
+      <div className="dc-page-head">
+        <div>
+          <h1 className="dc-page-title">Treinos</h1>
+          <p className="dc-page-sub">
+            {activeCount} ativos · {counts.expiring} vencendo · {counts.rascunho} rascunhos · {templates.length} {templates.length === 1 ? 'modelo' : 'modelos'}
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <Button icon={<Users size={16} />} onClick={() => setApplyOverride({ source: null, students: [] })}>
+            Aplicar modelo
+          </Button>
+          <Link to="/treinos/modelos/novo" className={buttonClass('secondary')}>
+            <LayoutTemplate size={16} /> Novo modelo
+          </Link>
+          <Link to="/treinos/novo" className={buttonClass('primary')}>
+            <Plus size={16} /> Montar treino
+          </Link>
+        </div>
+      </div>
+
+      <div style={{ marginBottom: 14 }}>
+        <Tabs
+          label="Visão de treinos"
+          value={tab}
+          onChange={(t) => setParam({ aba: t === 'alunos' ? null : t })}
+          items={[
+            { id: 'alunos', label: 'Por aluno', count: counts.all },
+            { id: 'modelos', label: 'Modelos', count: templates.length },
+          ]}
+        />
+      </div>
+
+      {tab === 'alunos' ? (
+        <>
+          <div className="dc-toolbar">
+            <SearchInput
+              className="dc-toolbar__search"
+              label="Buscar treinos"
+              placeholder="Buscar por aluno ou treino…"
+              shortcut="/"
+              data-page-search=""
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <div className="dc-filters" role="group" aria-label="Filtros">
+              {FILTERS.map((f) => (
+                <FilterPill key={f.id} active={filter === f.id} count={counts[f.id]} onClick={() => setParam({ filtro: f.id === 'all' ? null : f.id })}>
+                  {f.label}
+                </FilterPill>
+              ))}
+            </div>
+          </div>
+
+          {withoutPlan.length > 0 && filter === 'all' ? (
+            <div className="dc-inner" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 13 }}>
+                <b>{withoutPlan.length}</b> {withoutPlan.length === 1 ? 'aluno ativo está' : 'alunos ativos estão'} sem treino válido.
+              </span>
+              <Button size="sm" icon={<Send size={14} />} onClick={() => setApplyOverride({ source: null, students: withoutPlan.map((s) => s.id) })}>
+                Aplicar modelo a eles
+              </Button>
+            </div>
+          ) : null}
+
+          <Card flush>
+            {rows.length === 0 ? (
+              <EmptyState
+                icon={<Dumbbell size={20} />}
+                title={plans.length === 0 ? 'Nenhum treino ainda' : 'Nada neste filtro'}
+                text={plans.length === 0 ? 'Monte o primeiro treino ou aplique um modelo a vários alunos de uma vez.' : 'Troque o filtro ou a busca.'}
+                action={
+                  plans.length === 0 ? (
+                    <Link to="/treinos/novo" className={buttonClass('primary')}>
+                      <Plus size={16} /> Montar treino
+                    </Link>
+                  ) : undefined
+                }
+              />
+            ) : (
+              <div className="wk-list">
+                {rows.map((p) => {
+                  const sessions = orderedSessions(p);
+                  const d = daysUntil(p.valid_until);
+                  const isBusy = busy.has(p.id);
+                  return (
+                    <div className="wk-row" key={p.id}>
+                      <div className="dc-student-cell">
+                        <Avatar src={p.student?.avatar} name={p.student?.full_name ?? '?'} />
+                        <div className="wk-plan">
+                          <Link to={`/treinos/${p.id}/editar`} className="wk-plan__name">
+                            {p.name}
+                          </Link>
+                          <small>
+                            <Link to={`/alunos/${p.student_id}?aba=workouts`} style={{ color: 'inherit' }}>
+                              {p.student?.full_name ?? 'Aluno'}
+                            </Link>{' '}
+                            · {sessions.reduce((n, s) => n + sessionExerciseCount(s), 0)} exercícios
+                          </small>
+                        </div>
+                      </div>
+                      <div className="wk-mid">
+                        <div className="wk-sessions" aria-label="Dias do treino">
+                          {sessions.length === 0 ? <span className="dc-faint">Sem dias</span> : null}
+                          {sessions.map((s, i) => (
+                            <SessionChip key={s.id} s={s} i={i} busy={busy.has(s.id) || p.status === 'arquivado'} onToggle={() => void toggleSession(p, s)} />
+                          ))}
+                        </div>
+                        <ExerciseStrip items={planExercises(p)} />
+                      </div>
+                      <div className="wk-exp">
+                        <div className="wk-exp__line">
+                          <StatusPill p={p} />
+                        </div>
+                        <span className="dc-num dc-faint" style={{ fontSize: 12 }}>
+                          {p.valid_until ? `até ${shortDate(p.valid_until.slice(0, 10))}${d !== null ? ` · ${d < 0 ? `${-d}d atrás` : `${d}d`}` : ''}` : 'sem validade'}
+                        </span>
+                      </div>
+                      <div className="wk-actions">
+                        {p.status === 'rascunho' ? (
+                          <Button size="sm" variant="primary" icon={<Send size={14} />} disabled={isBusy} onClick={() => void release(p)}>
+                            Liberar
+                          </Button>
+                        ) : p.status !== 'arquivado' ? (
+                          <Button size="sm" icon={<CalendarPlus size={14} />} disabled={isBusy} onClick={() => void renew(p)} title="Estender validade em 30 dias">
+                            +30d
+                          </Button>
+                        ) : null}
+                        <Link to={`/treinos/${p.id}/editar`} className={buttonClass('ghost', 'sm', true)} aria-label={`Editar ${p.name}`} title="Editar">
+                          <Pencil size={15} />
+                        </Link>
+                        <Button size="sm" variant="ghost" iconOnly icon={<Users size={15} />} aria-label="Aplicar a outros alunos" title="Aplicar a outros alunos" onClick={() => setApplyOverride({ source: { kind: 'workout', id: p.id }, students: [] })} />
+                        <Button size="sm" variant="ghost" iconOnly icon={<BookmarkPlus size={15} />} aria-label="Salvar como modelo" title="Salvar como modelo" disabled={isBusy} onClick={() => void saveAsTemplate(p)} />
+                        {p.status !== 'arquivado' ? (
+                          <Button size="sm" variant="ghost" iconOnly className="we-danger" icon={<Archive size={15} />} aria-label="Arquivar" title="Arquivar" disabled={isBusy} onClick={() => void archive(p)} />
+                        ) : null}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+        </>
+      ) : (
+        <>
+          {templates.length === 0 ? (
+            <Card>
+              <EmptyState
+                icon={<LayoutTemplate size={20} />}
+                title="Sua biblioteca de modelos está vazia"
+                text="Crie um modelo (ex.: Hipertrofia ABC) e aplique a vários alunos em 1 clique. Também dá para salvar qualquer treino existente como modelo."
+                action={
+                  <Link to="/treinos/modelos/novo" className={buttonClass('primary')}>
+                    <Plus size={16} /> Novo modelo
+                  </Link>
+                }
+              />
+            </Card>
+          ) : (
+            <div className="wk-tpls">
+              {templates.map((t) => {
+                const exCount = (t.sessions ?? []).reduce((n, s) => n + (s.exercises?.length ?? 0), 0);
+                return (
+                  <Card key={t.id} className="wk-tpl" as="article">
+                    <Link to={`/treinos/modelos/${t.id}/editar`} className="wk-tpl__cover" tabIndex={-1} aria-hidden="true">
+                      <ExerciseCollage items={templateExercises(t)} />
+                    </Link>
+                    <div className="wk-tpl__head">
+                      <div style={{ minWidth: 0 }}>
+                        <Link to={`/treinos/modelos/${t.id}/editar`} className="wk-tpl__name">
+                          {t.name}
+                        </Link>
+                        <p className="dc-faint" style={{ fontSize: 12, marginTop: 2 }}>
+                          {t.objective || 'Sem objetivo'} · {t.duration_days ?? 60} dias
+                        </p>
+                      </div>
+                      <Button size="sm" variant="ghost" iconOnly className="we-danger" icon={<Trash2 size={15} />} aria-label={`Excluir ${t.name}`} title="Excluir" onClick={() => setConfirmDelete(t)} />
+                    </div>
+                    <ol className="wk-tpl__days">
+                      {(t.sessions ?? []).map((s, i) => (
+                        <li key={i}>
+                          <b>{dayLetter(i)}</b> {s.name}
+                        </li>
+                      ))}
+                    </ol>
+                    <div className="wk-tpl__stats">
+                      <span>
+                        <b>{t.sessions?.length ?? 0}</b> {(t.sessions?.length ?? 0) === 1 ? 'dia' : 'dias'}
+                      </span>
+                      <span>
+                        <b>{exCount}</b> exercícios
+                      </span>
+                      <span>
+                        aplicado <b>{t.times_applied ?? 0}</b>×
+                      </span>
+                    </div>
+                    <div className="wk-tpl__foot">
+                      <Button size="sm" variant="primary" icon={<Send size={14} />} onClick={() => setApplyOverride({ source: { kind: 'template', id: t.id }, students: [] })}>
+                        Aplicar
+                      </Button>
+                      <Button size="sm" icon={<Pencil size={14} />} onClick={() => navigate(`/treinos/modelos/${t.id}/editar`)}>
+                        Editar
+                      </Button>
+                      <Button size="sm" variant="ghost" icon={<Copy size={14} />} onClick={() => void duplicateTemplate(t)}>
+                        Duplicar
+                      </Button>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+
+      {applyState ? (
+        <ApplyDrawer
+          key={`${applyState.source?.id ?? 'x'}-${applyState.students.join(',')}`}
+          onClose={closeApply}
+          onApplied={() => {
+            setApplyOverride(null);
+            setParam({ aplicarPara: null, aplicar: null, aba: null, filtro: null });
+            void load();
+            void refresh();
+          }}
+          templates={templates}
+          workouts={plans.filter((p) => p.status !== 'arquivado')}
+          students={students}
+          initialSource={applyState.source}
+          initialStudents={applyState.students}
+        />
+      ) : null}
+
+      <Modal
+        open={!!confirmDelete}
+        onClose={() => setConfirmDelete(null)}
+        title="Excluir modelo?"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmDelete(null)}>
+              Cancelar
+            </Button>
+            <Button variant="danger" icon={<Trash2 size={15} />} onClick={() => confirmDelete && void deleteTemplate(confirmDelete)}>
+              Excluir
+            </Button>
+          </>
+        }
+      >
+        <p className="dc-muted" style={{ fontSize: 14 }}>
+          “{confirmDelete?.name}” sai da biblioteca. Os treinos já aplicados aos alunos não mudam.
+        </p>
+      </Modal>
+    </>
+  );
+}
+

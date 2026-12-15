@@ -47,6 +47,7 @@ import {
 import { AerobicProtocolEditor } from "@/components/aerobic-protocol-editor";
 import { AerobicExecutionRunner } from "@/components/aerobic-execution-runner";
 import { listStudentProfilesForTrainer, StudentProfile } from "@/services/student-profile-store";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -57,7 +58,7 @@ export default function AerobicProtocolsScreen() {
   const { session } = useCurrentSession();
   const { theme, isDark } = useAppTheme();
   const { primaryColor } = useTrainerBranding();
-  const brandColor = primaryColor || theme.primary || "#D90000";
+  const brandColor = primaryColor || theme.primary || getActiveBrandColor();
 
   const params = useLocalSearchParams<{ tab?: TabKey; studentId?: string }>();
   const [activeTab, setActiveTab] = useState<TabKey>(params.tab || "overview");
@@ -1055,7 +1056,7 @@ export default function AerobicProtocolsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0D0D0D",

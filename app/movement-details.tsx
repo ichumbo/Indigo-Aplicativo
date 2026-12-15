@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Image, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 type MovementDetail = {
   title: string;
@@ -153,7 +154,7 @@ export default function MovementDetailsScreen() {
   if (!movement) {
     return (
       <View style={[styles.container, { backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }]}>
-        <Ionicons name="alert-circle" size={48} color="#D90000" />
+        <Ionicons name="alert-circle" size={48} color={getActiveBrandColor()} />
         <Text style={[styles.notFoundText, { color: theme.text }]}>Movimento não encontrado</Text>
         <TouchableOpacity style={styles.backButtonError} onPress={() => router.back()}>
           <Text style={styles.backButtonText}>Voltar</Text>
@@ -225,7 +226,7 @@ export default function MovementDetailsScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <View style={styles.sectionIconContainer}>
-              <Ionicons name="play-circle" size={20} color="#D90000" />
+              <Ionicons name="play-circle" size={20} color={getActiveBrandColor()} />
             </View>
             <Text style={[styles.sectionTitle, { color: theme.text }]}>Demonstração Técnica</Text>
           </View>
@@ -241,7 +242,7 @@ export default function MovementDetailsScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <View style={styles.sectionIconContainer}>
-              <Ionicons name="information-circle" size={20} color="#D90000" />
+              <Ionicons name="information-circle" size={20} color={getActiveBrandColor()} />
             </View>
             <Text style={[styles.sectionTitle, { color: theme.text }]}>Sobre o Movimento</Text>
           </View>
@@ -254,7 +255,7 @@ export default function MovementDetailsScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <View style={styles.sectionIconContainer}>
-              <Ionicons name="body" size={20} color="#D90000" />
+              <Ionicons name="body" size={20} color={getActiveBrandColor()} />
             </View>
             <Text style={[styles.sectionTitle, { color: theme.text }]}>Músculos Trabalhados</Text>
           </View>
@@ -263,7 +264,7 @@ export default function MovementDetailsScreen() {
               <View key={index} style={[styles.muscleCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                 <View style={styles.muscleCardContent}>
                   <View style={styles.muscleIconContainer}>
-                    <Ionicons name="fitness" size={18} color="#D90000" />
+                    <Ionicons name="fitness" size={18} color={getActiveBrandColor()} />
                   </View>
                   <Text style={[styles.muscleCardText, { color: theme.text }]}>{muscle}</Text>
                 </View>
@@ -314,7 +315,7 @@ export default function MovementDetailsScreen() {
                 {movement.benefits.map((benefit, index) => (
                   <View key={index} style={styles.benefitItem}>
                     <View style={styles.benefitIcon}>
-                      <Ionicons name="checkmark-circle" size={16} color="#D90000" />
+                      <Ionicons name="checkmark-circle" size={16} color={getActiveBrandColor()} />
                     </View>
                     <Text style={[styles.benefitText, { color: theme.text }]}>{benefit}</Text>
                   </View>
@@ -342,7 +343,7 @@ export default function MovementDetailsScreen() {
       {/* Botão de ação fixo */}
       <View style={[styles.footer, { backgroundColor: theme.card, borderTopColor: theme.cardBorder }]}>
         <TouchableOpacity style={styles.footerBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back-outline" size={20} color="#D90000" />
+          <Ionicons name="arrow-back-outline" size={20} color={getActiveBrandColor()} />
           <Text style={[styles.footerText, { color: theme.text }]}>Voltar</Text>
         </TouchableOpacity>
 
@@ -352,7 +353,7 @@ export default function MovementDetailsScreen() {
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.footerBtn} onPress={() => setIsFavorite(!isFavorite)}>
-          <Ionicons name={isFavorite ? "heart" : "heart-outline"} size={20} color={isFavorite ? "#ef4444" : "#D90000"} />
+          <Ionicons name={isFavorite ? "heart" : "heart-outline"} size={20} color={isFavorite ? "#ef4444" : getActiveBrandColor()} />
           <Text style={[styles.footerText, { color: theme.text }]}>Favorito</Text>
         </TouchableOpacity>
       </View>
@@ -360,7 +361,7 @@ export default function MovementDetailsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0f0f0fff",

@@ -17,6 +17,7 @@ import {
   AerobicExecutionRecord,
   recordAerobicExecution,
 } from "@/services/aerobic-protocol-store";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 interface AerobicExecutionRunnerProps {
   visible: boolean;
@@ -44,7 +45,7 @@ export function AerobicExecutionRunner({
   protocol,
   dayPrescription,
   studentId,
-  brandColor = "#D90000",
+  brandColor = getActiveBrandColor(),
   onClose,
   onExecutionCompleted,
 }: AerobicExecutionRunnerProps) {
@@ -479,7 +480,7 @@ export function AerobicExecutionRunner({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0A0A0A",

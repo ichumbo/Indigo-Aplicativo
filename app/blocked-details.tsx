@@ -5,6 +5,7 @@ import { Image, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View 
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useCurrentSession } from "@/hooks/use-current-session";
 import { getEntitlementsForUser } from "@/services/subscription-service";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 type BlockedItem = {
   title: string;
@@ -125,7 +126,7 @@ export default function BlockedDetailsScreen() {
   if (!item) {
     return (
       <View style={[styles.container, { backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }]}>
-        <Ionicons name="alert-circle" size={48} color="#D90000" />
+        <Ionicons name="alert-circle" size={48} color={getActiveBrandColor()} />
         <Text style={[styles.notFoundText, { color: theme.text }]}>Item não encontrado</Text>
         <TouchableOpacity style={styles.backButtonError} onPress={() => router.back()}>
           <Text style={styles.backButtonText}>Voltar</Text>
@@ -156,7 +157,7 @@ export default function BlockedDetailsScreen() {
           {/* Ícone de bloqueado com animação */}
           <View style={styles.lockIconContainer}>
             <View style={styles.lockIconBg}>
-              <Ionicons name="lock-closed" size={28} color="#D90000" />
+              <Ionicons name="lock-closed" size={28} color={getActiveBrandColor()} />
             </View>
             <View style={styles.lockPulse} />
           </View>
@@ -197,13 +198,13 @@ export default function BlockedDetailsScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <View style={styles.sectionIconContainer}>
-              <Ionicons name="key" size={20} color="#D90000" />
+              <Ionicons name="key" size={20} color={getActiveBrandColor()} />
             </View>
             <Text style={[styles.sectionTitle, { color: theme.text }]}>Requisito para Desbloqueio</Text>
           </View>
           <View style={[styles.unlockCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <View style={styles.unlockIconContainer}>
-              <Ionicons name="trophy" size={24} color="#D90000" />
+              <Ionicons name="trophy" size={24} color={getActiveBrandColor()} />
             </View>
             <Text style={[styles.unlockText, { color: theme.text }]}>{item.unlockRequirement}</Text>
           </View>
@@ -213,7 +214,7 @@ export default function BlockedDetailsScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <View style={styles.sectionIconContainer}>
-              <Ionicons name="information-circle" size={20} color="#D90000" />
+              <Ionicons name="information-circle" size={20} color={getActiveBrandColor()} />
             </View>
             <Text style={[styles.sectionTitle, { color: theme.text }]}>Sobre o Movimento</Text>
           </View>
@@ -229,7 +230,7 @@ export default function BlockedDetailsScreen() {
               <View style={styles.premiumGradient}>
                 <View style={styles.premiumContent}>
                   <View style={styles.premiumIcon}>
-                    <Ionicons name="diamond" size={32} color="#D90000" />
+                    <Ionicons name="diamond" size={32} color={getActiveBrandColor()} />
                   </View>
                   <View style={styles.premiumText}>
                     <Text style={styles.premiumTitle}>DragonCorp PRO</Text>
@@ -252,7 +253,7 @@ export default function BlockedDetailsScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <View style={styles.sectionIconContainer}>
-              <Ionicons name="body" size={20} color="#D90000" />
+              <Ionicons name="body" size={20} color={getActiveBrandColor()} />
             </View>
             <Text style={[styles.sectionTitle, { color: theme.text }]}>Músculos Trabalhados</Text>
             {!isPremium && <Ionicons name="lock-closed" size={16} color={theme.textMuted} />}
@@ -263,7 +264,7 @@ export default function BlockedDetailsScreen() {
                 <View key={index} style={[styles.muscleCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                   <View style={styles.muscleCardContent}>
                     <View style={styles.muscleIconContainer}>
-                      <Ionicons name="fitness" size={18} color="#D90000" />
+                      <Ionicons name="fitness" size={18} color={getActiveBrandColor()} />
                     </View>
                     <Text style={[styles.muscleCardText, { color: theme.text }]}>{muscle}</Text>
                   </View>
@@ -308,7 +309,7 @@ export default function BlockedDetailsScreen() {
                   item.prerequisites.map((prereq, index) => (
                     <View key={index} style={styles.prereqItem}>
                       <View style={styles.prereqIcon}>
-                        <Ionicons name="checkmark-circle-outline" size={16} color="#D90000" />
+                        <Ionicons name="checkmark-circle-outline" size={16} color={getActiveBrandColor()} />
                       </View>
                       <Text style={[styles.prereqText, { color: theme.text }]}>{prereq}</Text>
                     </View>
@@ -318,7 +319,7 @@ export default function BlockedDetailsScreen() {
                     {item.prerequisites.slice(0, 2).map((prereq, index) => (
                       <View key={index} style={styles.prereqItem}>
                         <View style={styles.prereqIcon}>
-                          <Ionicons name="checkmark-circle-outline" size={16} color="#D90000" />
+                          <Ionicons name="checkmark-circle-outline" size={16} color={getActiveBrandColor()} />
                         </View>
                         <Text style={[styles.prereqText, { color: theme.text }]}>{prereq}</Text>
                       </View>
@@ -338,7 +339,7 @@ export default function BlockedDetailsScreen() {
                   item.benefits.map((benefit, index) => (
                     <View key={index} style={styles.benefitItem}>
                       <View style={styles.benefitIcon}>
-                        <Ionicons name="star" size={16} color="#D90000" />
+                        <Ionicons name="star" size={16} color={getActiveBrandColor()} />
                       </View>
                       <Text style={[styles.benefitText, { color: theme.text }]}>{benefit}</Text>
                     </View>
@@ -348,7 +349,7 @@ export default function BlockedDetailsScreen() {
                     {item.benefits.slice(0, 1).map((benefit, index) => (
                       <View key={index} style={styles.benefitItem}>
                         <View style={styles.benefitIcon}>
-                          <Ionicons name="star" size={16} color="#D90000" />
+                          <Ionicons name="star" size={16} color={getActiveBrandColor()} />
                         </View>
                         <Text style={[styles.benefitText, { color: theme.text }]}>{benefit}</Text>
                       </View>
@@ -368,7 +369,7 @@ export default function BlockedDetailsScreen() {
                   item.unlockTips.map((tip, index) => (
                     <View key={index} style={styles.tipItem}>
                       <View style={styles.tipIcon}>
-                        <Ionicons name="bulb" size={16} color="#D90000" />
+                        <Ionicons name="bulb" size={16} color={getActiveBrandColor()} />
                       </View>
                       <Text style={[styles.tipText, { color: theme.text }]}>{tip}</Text>
                     </View>
@@ -389,7 +390,7 @@ export default function BlockedDetailsScreen() {
       {/* Botão de ação fixo */}
       <View style={[styles.footer, { backgroundColor: theme.card, borderTopColor: theme.cardBorder }]}>
         <TouchableOpacity style={styles.footerBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back-outline" size={20} color="#D90000" />
+          <Ionicons name="arrow-back-outline" size={20} color={getActiveBrandColor()} />
           <Text style={[styles.footerText, { color: theme.text }]}>Voltar</Text>
         </TouchableOpacity>
 
@@ -399,7 +400,7 @@ export default function BlockedDetailsScreen() {
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.footerBtn}>
-          <Ionicons name="information-circle-outline" size={20} color="#D90000" />
+          <Ionicons name="information-circle-outline" size={20} color={getActiveBrandColor()} />
           <Text style={[styles.footerText, { color: theme.text }]}>Info</Text>
         </TouchableOpacity>
       </View>
@@ -407,7 +408,7 @@ export default function BlockedDetailsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0f0f0fff",

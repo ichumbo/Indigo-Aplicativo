@@ -94,7 +94,7 @@ export function UserAvatar({
           containerStyle,
           {
             backgroundColor: "#1C1C1E",
-            borderColor: "#D6282830",
+            borderColor: "#2C2C2E",
           },
           style,
         ]}

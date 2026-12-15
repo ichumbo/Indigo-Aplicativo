@@ -262,7 +262,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   roundBtnWithText: {
-    width: undefined,
+    width: "auto",
+    minWidth: 38,
     paddingHorizontal: 14,
   },
   btnDisabled: {

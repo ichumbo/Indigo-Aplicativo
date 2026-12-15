@@ -25,6 +25,7 @@ import { useAppTheme } from "@/hooks/use-app-theme";
 import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { useResponsiveLayout } from "@/constants/responsive";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 type IoniconName = React.ComponentProps<typeof Ionicons>["name"];
 const empty = "—";
@@ -140,7 +141,7 @@ export default function AssessmentCompareScreen() {
   if (loadingSession || loading) {
     return (
       <View style={styles.centerState}>
-        <ActivityIndicator color="#D90000" size="large" />
+        <ActivityIndicator color={getActiveBrandColor()} size="large" />
         <Text style={styles.centerText}>Carregando histórico de evolução...</Text>
       </View>
     );
@@ -203,7 +204,7 @@ export default function AssessmentCompareScreen() {
           {
             icon: demoMode ? "sparkles" : "sparkles-outline",
             onPress: () => setDemoMode(!demoMode),
-            color: demoMode ? "#D90000" : undefined,
+            color: demoMode ? getActiveBrandColor() : undefined,
             accessibilityLabel: "Modo Demonstração",
           },
         ]}
@@ -215,7 +216,7 @@ export default function AssessmentCompareScreen() {
           <View style={styles.baselineBannerCard}>
             <View style={styles.baselineBannerHeader}>
               <View style={styles.baselineIconBox}>
-                <Ionicons name="flag" size={20} color="#D90000" />
+                <Ionicons name="flag" size={20} color={getActiveBrandColor()} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.baselineBannerTitle}>Primeira Avaliação • Marco Zero</Text>
@@ -245,7 +246,7 @@ export default function AssessmentCompareScreen() {
                 onPress={() => setDemoMode(true)}
                 activeOpacity={0.85}
               >
-                <Ionicons name="sparkles-outline" size={15} color="#D90000" />
+                <Ionicons name="sparkles-outline" size={15} color={getActiveBrandColor()} />
                 <Text style={styles.baselineActionSecondaryText}>Simular Evolução</Text>
               </TouchableOpacity>
             </View>
@@ -256,7 +257,7 @@ export default function AssessmentCompareScreen() {
         {!isSingleAssessment && second ? (
           <View style={styles.selectorCard}>
             <View style={styles.selectorCardHeader}>
-              <Ionicons name="calendar-outline" size={16} color="#D90000" />
+              <Ionicons name="calendar-outline" size={16} color={getActiveBrandColor()} />
               <Text style={styles.selectorCardTitle}>Período Comparado</Text>
               {typeof daysBetween === "number" && (
                 <View style={styles.intervalBadge}>
@@ -318,7 +319,7 @@ export default function AssessmentCompareScreen() {
         {/* KPI Evolution Highlights (4 Cards) */}
         <View style={styles.sectionHeaderRow}>
           <View style={styles.sectionBullet} />
-          <Ionicons name="trending-up-outline" size={15} color="#D90000" />
+          <Ionicons name="trending-up-outline" size={15} color={getActiveBrandColor()} />
           <Text style={styles.sectionHeaderTitle}>Principais Indicadores de Evolução</Text>
         </View>
 
@@ -361,7 +362,7 @@ export default function AssessmentCompareScreen() {
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <View style={styles.cardIconBox}>
-              <Ionicons name="pie-chart-outline" size={17} color="#D90000" />
+              <Ionicons name="pie-chart-outline" size={17} color={getActiveBrandColor()} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.cardTitle}>Composição Corporal Detalhada</Text>
@@ -404,7 +405,7 @@ export default function AssessmentCompareScreen() {
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <View style={styles.cardIconBox}>
-              <Ionicons name="body-outline" size={17} color="#D90000" />
+              <Ionicons name="body-outline" size={17} color={getActiveBrandColor()} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.cardTitle}>Perímetros do Tronco</Text>
@@ -428,7 +429,7 @@ export default function AssessmentCompareScreen() {
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <View style={styles.cardIconBox}>
-              <Ionicons name="swap-horizontal-outline" size={17} color="#D90000" />
+              <Ionicons name="swap-horizontal-outline" size={17} color={getActiveBrandColor()} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.cardTitle}>Membros Bilaterais</Text>
@@ -452,7 +453,7 @@ export default function AssessmentCompareScreen() {
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <View style={styles.cardIconBox}>
-              <Ionicons name="camera-outline" size={17} color="#D90000" />
+              <Ionicons name="camera-outline" size={17} color={getActiveBrandColor()} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.cardTitle}>Comparação Visual de Fotos</Text>
@@ -518,7 +519,7 @@ export default function AssessmentCompareScreen() {
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <View style={styles.cardIconBox}>
-              <Ionicons name="document-text-outline" size={17} color="#D90000" />
+              <Ionicons name="document-text-outline" size={17} color={getActiveBrandColor()} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.cardTitle}>Observações e Metas Definidas</Text>
@@ -577,7 +578,7 @@ function KpiCompareTile({
   return (
     <View style={styles.kpiCard}>
       <View style={styles.kpiIconBox}>
-        <Ionicons name={icon} size={15} color="#D90000" />
+        <Ionicons name={icon} size={15} color={getActiveBrandColor()} />
       </View>
       <Text style={styles.kpiCardLabel}>{label}</Text>
       <Text style={styles.kpiCardCurrent}>
@@ -653,7 +654,7 @@ function CompareRow({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0a0a0a",

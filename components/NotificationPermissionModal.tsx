@@ -11,6 +11,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { NotificationPermissionStatus } from "@/services/native-notification-service";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 interface NotificationPermissionModalProps {
   visible: boolean;
@@ -55,7 +56,7 @@ export function NotificationPermissionModal({
             <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
               {/* ÍCONE DE DESTAQUE */}
               <View style={styles.iconCircle}>
-                <Ionicons name="notifications" size={32} color="#D90000" />
+                <Ionicons name="notifications" size={32} color={getActiveBrandColor()} />
               </View>
 
               {/* TÍTULO E SUBTÍTULO */}
@@ -73,7 +74,7 @@ export function NotificationPermissionModal({
               <View style={styles.benefitsList}>
                 <View style={styles.benefitItem}>
                   <View style={styles.benefitIconBox}>
-                    <Ionicons name="barbell" size={16} color="#D90000" />
+                    <Ionicons name="barbell" size={16} color={getActiveBrandColor()} />
                   </View>
                   <View style={styles.benefitTextCol}>
                     <Text style={[styles.benefitTitle, { color: theme.text }]}>Lembretes de Treino</Text>
@@ -141,7 +142,7 @@ export function NotificationPermissionModal({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   backdrop: {
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.75)",

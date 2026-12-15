@@ -21,7 +21,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children, title, subtitl
         fontFamily: 'var(--font-sans, system-ui, -apple-system, sans-serif)',
       }}
     >
-      {/* LEFT SIDE: Full-Bleed Edge-to-Edge capa-login.png */}
+      {/* LEFT SIDE: capa-login.webp (64 kB; PNG original 631 kB mantido só como fonte) */}
       <div
         className="auth-hero-banner"
         style={{
@@ -34,13 +34,35 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children, title, subtitl
           borderRight: '1px solid #1A1A1A',
         }}
       >
+        {/* Fundo desfocado da própria arte: preenche a faixa que sobra quando a coluna não é quadrada. */}
         <img
-          src="/capa-login.png"
-          alt="DragonCorp - Treine com seu Personal"
+          src="/capa-login.webp"
+          alt=""
+          aria-hidden="true"
           style={{
+            position: 'absolute',
+            inset: 0,
             width: '100%',
             height: '100%',
             objectFit: 'cover',
+            filter: 'blur(28px) brightness(0.75)',
+            transform: 'scale(1.15)',
+            userSelect: 'none',
+          }}
+        />
+        {/* Arte inteira (quadrada, 1080px) sem cortar logo nem título em telas largas. */}
+        <img
+          src="/capa-login.webp"
+          alt="DragonCorp - Treine com seu Personal"
+          width={1080}
+          height={1080}
+          fetchPriority="high"
+          decoding="async"
+          style={{
+            position: 'relative',
+            width: '100%',
+            height: '100%',
+            objectFit: 'contain',
             objectPosition: 'center',
             display: 'block',
             userSelect: 'none',

@@ -33,6 +33,7 @@ import { useCurrentSession } from "@/hooks/use-current-session";
 import { useResponsiveLayout } from "@/constants/responsive";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 export default function FeedbackDetailScreen() {
   const params = useLocalSearchParams<{ id?: string; role?: NotificationAudience; notificationId?: string }>();
@@ -138,7 +139,7 @@ export default function FeedbackDetailScreen() {
           key={star}
           name={value >= star ? "star" : "star-outline"}
           size={18}
-          color="#D90000"
+          color={getActiveBrandColor()}
         />
       ))}
     </View>
@@ -147,7 +148,7 @@ export default function FeedbackDetailScreen() {
   if (loadingSession || loading) {
     return (
       <View style={styles.centerState}>
-        <ActivityIndicator color="#D90000" />
+        <ActivityIndicator color={getActiveBrandColor()} />
         <Text style={styles.centerText}>Abrindo feedback...</Text>
       </View>
     );
@@ -195,7 +196,7 @@ export default function FeedbackDetailScreen() {
             <Image source={{ uri: feedback.studentAvatar }} style={styles.avatar} />
           ) : (
             <View style={styles.avatarFallback}>
-              <Ionicons name="person" size={20} color="#D90000" />
+              <Ionicons name="person" size={20} color={getActiveBrandColor()} />
             </View>
           )}
           <View style={styles.studentInfo}>
@@ -284,7 +285,7 @@ export default function FeedbackDetailScreen() {
           <Text style={styles.sectionTitle}>Exercícios</Text>
           {feedback.exercises.map((exercise) => (
             <View key={exercise.id} style={styles.exerciseItem}>
-              <Ionicons name="barbell-outline" size={18} color="#D90000" />
+              <Ionicons name="barbell-outline" size={18} color={getActiveBrandColor()} />
               <View style={styles.exerciseText}>
                 <Text style={styles.exerciseName}>{exercise.name}</Text>
                 <Text style={styles.mutedText}>{exercise.prescription}</Text>
@@ -345,13 +346,13 @@ export default function FeedbackDetailScreen() {
         {canTrainerAct && (
           <View style={styles.actionsGrid}>
             <TouchableOpacity style={styles.actionButton} onPress={() => handleStatusChange("visualizado")}>
-              <Ionicons name="eye-outline" size={18} color="#D90000" />
+              <Ionicons name="eye-outline" size={18} color={getActiveBrandColor()} />
               <Text style={styles.actionText}>Visualizado</Text>
             </TouchableOpacity>
 
             {feedback.status === "encerrado" ? (
               <TouchableOpacity style={styles.actionButton} onPress={reopen}>
-                <Ionicons name="refresh" size={18} color="#D90000" />
+                <Ionicons name="refresh" size={18} color={getActiveBrandColor()} />
                 <Text style={styles.actionText}>Reabrir</Text>
               </TouchableOpacity>
             ) : (
@@ -362,12 +363,12 @@ export default function FeedbackDetailScreen() {
             )}
 
             <TouchableOpacity style={styles.actionButton} onPress={() => router.push("/profile")}>
-              <Ionicons name="person-outline" size={18} color="#D90000" />
+              <Ionicons name="person-outline" size={18} color={getActiveBrandColor()} />
               <Text style={styles.actionText}>Perfil</Text>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.actionButton} onPress={() => router.push("/training")}>
-              <Ionicons name="fitness-outline" size={18} color="#D90000" />
+              <Ionicons name="fitness-outline" size={18} color={getActiveBrandColor()} />
               <Text style={styles.actionText}>Treino</Text>
             </TouchableOpacity>
           </View>
@@ -379,7 +380,7 @@ export default function FeedbackDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0f0f0fff",

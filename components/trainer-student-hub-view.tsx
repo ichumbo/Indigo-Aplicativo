@@ -12,6 +12,7 @@ import {
   Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { pickImageFromGallery } from "@/services/media-picker-service";
 import { useAppTheme } from "@/hooks/use-app-theme";
@@ -23,6 +24,7 @@ import {
   calculateAge,
   formatDateInput,
 } from "@/services/student-profile-store";
+import { createThemedStyleSheet } from "@/services/theme-store";
 
 export type TrainerStudentHubViewProps = {
   profile: StudentProfile;
@@ -422,6 +424,20 @@ export function TrainerStudentHubView({
         <Ionicons name="chevron-forward" size={16} color={theme.textMuted} style={{ marginLeft: "auto" }} />
       </TouchableOpacity>
 
+      {/* RELATÓRIO MENSAL */}
+      <TouchableOpacity
+        style={[styles.loadsEvolutionButton, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+        onPress={() => router.push(`/trainer-student-report?studentId=${encodeURIComponent(profile.id)}` as never)}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+      >
+        <View style={[styles.loadsIconContainer, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
+          <Ionicons name="document-outline" size={18} color={theme.primary} />
+        </View>
+        <Text style={[styles.loadsEvolutionText, { color: theme.text }]}>Relatório mensal (PDF)</Text>
+        <Ionicons name="chevron-forward" size={16} color={theme.textMuted} style={{ marginLeft: "auto" }} />
+      </TouchableOpacity>
+
       {/* PRIMARY LINK DE ACESSO BUTTON */}
       <TouchableOpacity
         style={[styles.primaryAccessLinkBtn, { backgroundColor: theme.primary }]}
@@ -448,7 +464,7 @@ export function TrainerStudentHubView({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#121212",

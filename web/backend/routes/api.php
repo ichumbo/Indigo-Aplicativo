@@ -12,6 +12,10 @@ use App\Http\Controllers\Api\V1\Admin\AdminUserController;
 use App\Http\Controllers\Api\V1\AgendaController;
 use App\Http\Controllers\Api\V1\AssessmentController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BillingController;
+use App\Http\Controllers\Api\V1\BillingReminderController;
+use App\Http\Controllers\Api\V1\BrandingController;
+use App\Http\Controllers\Api\V1\CheckinController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\EvolutionController;
 use App\Http\Controllers\Api\V1\ExerciseController;
@@ -22,27 +26,29 @@ use App\Http\Controllers\Api\V1\MigrationController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\ProtocolController;
+use App\Http\Controllers\Api\V1\RankingController;
 use App\Http\Controllers\Api\V1\RevenueCatController;
 use App\Http\Controllers\Api\V1\StoreWebhookController;
 use App\Http\Controllers\Api\V1\StudentController;
 use App\Http\Controllers\Api\V1\SubscriptionController;
 use App\Http\Controllers\Api\V1\SyncController;
 use App\Http\Controllers\Api\V1\WorkoutController;
+use App\Http\Controllers\Api\V1\WorkoutTemplateController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     // 1. Rotas Públicas de Autenticação & Ping de Conexão
     Route::get('/ping', fn () => response()->json(['status' => 'ok', 'timestamp' => now()->toIso8601String()]));
-    Route::post('/auth/login', [AuthController::class, 'login'])->name('login');
-    Route::post('/auth/register', [AuthController::class, 'register']);
-    Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
-    Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
-    Route::post('/auth/confirm-account', [AuthController::class, 'confirmAccount']);
+    Route::post('/auth/login', [AuthController::class, 'login'])->name('login')->middleware('throttle:10,1');
+    Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+    Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:10,1');
+    Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:10,1');
+    Route::post('/auth/confirm-account', [AuthController::class, 'confirmAccount'])->middleware('throttle:10,1');
 
     // 2. Sincronização Mobile <-> Web (Acessível pelo aplicativo mobile)
-    Route::get('/sync/pull', [SyncController::class, 'pull']);
-    Route::post('/sync/push', [SyncController::class, 'push']);
-    Route::post('/evolution/record-set', [EvolutionController::class, 'recordSet']);
+    Route::get('/sync/pull', [SyncController::class, 'pull'])->middleware(['throttle:60,1', 'sync.owner']);
+    Route::post('/sync/push', [SyncController::class, 'push'])->middleware(['throttle:60,1', 'sync.owner']);
+    Route::post('/evolution/record-set', [EvolutionController::class, 'recordSet'])->middleware(['throttle:60,1', 'sync.owner']);
 
     // 2.1 Webhooks Oficiais das Lojas (App Store Server Notifications e Google RTDN)
     Route::post('/webhooks/apple-iap', [StoreWebhookController::class, 'handleAppleNotification']);
@@ -56,6 +62,11 @@ Route::prefix('v1')->group(function () {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/profile', [ProfileController::class, 'show']);
         Route::put('/profile', [ProfileController::class, 'update']);
+
+        // Identidade visual do personal (somente o personal grava; alunos vinculados leem)
+        Route::get('/branding/{trainerId}', [BrandingController::class, 'show'])->middleware('throttle:60,1');
+        Route::put('/branding', [BrandingController::class, 'update'])->middleware('throttle:30,1');
+        Route::post('/branding/logo', [BrandingController::class, 'uploadLogo'])->middleware('throttle:10,1');
 
         // Dashboard do Personal
         Route::get('/dashboard', [DashboardController::class, 'index']);
@@ -76,6 +87,18 @@ Route::prefix('v1')->group(function () {
         Route::put('/workouts/{id}', [WorkoutController::class, 'update']);
         Route::post('/workouts/{id}/duplicate', [WorkoutController::class, 'duplicate']);
         Route::delete('/workouts/{id}', [WorkoutController::class, 'destroy']);
+        Route::post('/workouts/{id}/apply', [WorkoutController::class, 'apply'])->middleware('throttle:30,1');
+        Route::post('/workouts/{id}/renew', [WorkoutController::class, 'renew']);
+        Route::patch('/workouts/{id}/sessions/{sessionId}', [WorkoutController::class, 'sessionStatus']);
+
+        // Biblioteca de modelos de treino
+        Route::get('/workout-templates', [WorkoutTemplateController::class, 'index']);
+        Route::post('/workout-templates', [WorkoutTemplateController::class, 'store']);
+        Route::get('/workout-templates/{id}', [WorkoutTemplateController::class, 'show']);
+        Route::put('/workout-templates/{id}', [WorkoutTemplateController::class, 'update']);
+        Route::delete('/workout-templates/{id}', [WorkoutTemplateController::class, 'destroy']);
+        Route::post('/workout-templates/{id}/duplicate', [WorkoutTemplateController::class, 'duplicate']);
+        Route::post('/workout-templates/{id}/apply', [WorkoutTemplateController::class, 'apply'])->middleware('throttle:30,1');
 
         // Aliases /training-plans para compatibilidade resiliente
         Route::get('/training-plans', [WorkoutController::class, 'index']);
@@ -96,6 +119,8 @@ Route::prefix('v1')->group(function () {
         Route::post('/assessments', [AssessmentController::class, 'store']);
         Route::get('/assessments/compare', [AssessmentController::class, 'compare']);
         Route::get('/assessments/{id}', [AssessmentController::class, 'show']);
+        Route::put('/assessments/{id}', [AssessmentController::class, 'update']);
+        Route::delete('/assessments/{id}', [AssessmentController::class, 'destroy']);
 
         // Protocolos Aeróbios e de Força (Conconi, etc.)
         Route::get('/protocols', [ProtocolController::class, 'index']);
@@ -114,6 +139,7 @@ Route::prefix('v1')->group(function () {
 
         // Chat e Mensagens com Alunos
         Route::get('/messages', [MessageController::class, 'index']);
+        Route::post('/messages/broadcast', [MessageController::class, 'broadcast'])->middleware('throttle:20,1');
         Route::get('/messages/{studentId}', [MessageController::class, 'messages']);
         Route::post('/messages/send', [MessageController::class, 'send']);
 
@@ -132,6 +158,32 @@ Route::prefix('v1')->group(function () {
         // Agenda e Reavaliações
         Route::get('/agenda', [AgendaController::class, 'index']);
         Route::post('/agenda', [AgendaController::class, 'store']);
+        Route::put('/agenda/{id}', [AgendaController::class, 'update']);
+        Route::delete('/agenda/{id}', [AgendaController::class, 'destroy']);
+
+        // Financeiro do personal (planos/mensalidades e cobranças; sem gateway)
+        Route::get('/billing/plans', [BillingController::class, 'plans']);
+        Route::post('/billing/plans', [BillingController::class, 'storePlan']);
+        Route::put('/billing/plans/{id}', [BillingController::class, 'updatePlan']);
+        Route::delete('/billing/plans/{id}', [BillingController::class, 'destroyPlan']);
+        Route::get('/billing/charges', [BillingController::class, 'charges']);
+        Route::post('/billing/charges/generate', [BillingController::class, 'generate']);
+        Route::post('/billing/charges/{id}/pay', [BillingController::class, 'pay']);
+        Route::post('/billing/charges/{id}/undo', [BillingController::class, 'undo']);
+        Route::post('/billing/charges/{id}/cancel', [BillingController::class, 'cancel']);
+        Route::post('/billing/charges/{id}/restore', [BillingController::class, 'restore']);
+        Route::get('/billing/summary', [BillingController::class, 'summary']);
+        Route::get('/billing/settings', [BillingReminderController::class, 'showSettings']);
+        Route::put('/billing/settings', [BillingReminderController::class, 'updateSettings']);
+        Route::get('/billing/reminders', [BillingReminderController::class, 'reminders']);
+        Route::post('/billing/charges/{id}/reminded', [BillingReminderController::class, 'markReminded']);
+
+        // Check-ins semanais (aluno envia; personal lê dos vinculados)
+        Route::get('/checkins', [CheckinController::class, 'index']);
+        Route::post('/checkins', [CheckinController::class, 'store'])->middleware('throttle:20,1');
+
+        // Rankings da carteira
+        Route::get('/rankings', [RankingController::class, 'index']);
 
         // Assinatura e Limites
         Route::get('/subscription', [SubscriptionController::class, 'show']);

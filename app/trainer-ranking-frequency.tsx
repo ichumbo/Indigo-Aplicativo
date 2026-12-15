@@ -2,43 +2,35 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
-  FlatList,
-  Image,
-  Modal,
-  RefreshControl,
   ScrollView,
   StatusBar,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useCurrentSession } from "@/hooks/use-current-session";
-import { useResponsiveLayout } from "@/constants/responsive";
 import {
   StudentProfile,
   listStudentProfilesForTrainer,
 } from "@/services/student-profile-store";
-import { UserAvatar } from "@/components/user-avatar";
+import { RankingBoard, type RankingItem } from "@/components/trainer-ranking/ranking-board";
+import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { StandardScreenHeader } from "@/components/StandardScreenHeader";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 // Design Tokens - DragonCorp Crimson Red Visual Identity
 const BG_DARK = "#0f0f0f";
 const CARD_BG = "#181818";
 const CARD_SOFT = "#222222";
 const BORDER_COLOR = "#2e2e2e";
-const ACCENT_RED = "#D90000";
+const ACCENT_RED = getActiveBrandColor();
 const TEXT_WHITE = "#ffffff";
 const TEXT_MUTED = "#9a9a9a";
-const TEXT_SUBTLE = "#666666";
-const STAR_GOLD = "#f5a623";
 
-type PeriodFilterOption = "7d" | "30d" | "90d" | "365d" | "all" | "custom";
+type FrequencyPeriod = "7d" | "30d" | "90d" | "all";
 
 type StudentFrequencyItem = {
   id: string;
@@ -48,6 +40,8 @@ type StudentFrequencyItem = {
   monthlyWorkouts: Record<string, number>; // "2026-08": 6
   monthTrainingDays: number[]; // [3, 4, 5, 11, 12, 14]
   workoutHistory: WorkoutHistoryItem[];
+  /** Dias (YYYY-MM-DD) com treino registrado; ausente = sem histórico datado. */
+  trainingDayKeys?: string[];
 };
 
 type WorkoutHistoryItem = {
@@ -60,14 +54,24 @@ type WorkoutHistoryItem = {
   comment: string; // "Perfeito"
 };
 
-const PERIOD_FILTER_LABELS: { id: PeriodFilterOption; label: string }[] = [
-  { id: "7d", label: "Últimos 7 dias" },
-  { id: "30d", label: "Últimos 30 dias" },
-  { id: "90d", label: "Últimos 90 dias" },
-  { id: "365d", label: "Últimos 365 dias" },
-  { id: "all", label: "Período todo" },
-  { id: "custom", label: "Personalizado" },
+const FREQUENCY_PERIODS: { id: FrequencyPeriod; label: string }[] = [
+  { id: "7d", label: "7 dias" },
+  { id: "30d", label: "30 dias" },
+  { id: "90d", label: "90 dias" },
+  { id: "all", label: "Tudo" },
 ];
+
+const PERIOD_DAYS: Record<FrequencyPeriod, number | null> = { "7d": 7, "30d": 30, "90d": 90, all: null };
+
+// Estimativa usada só quando o aluno não tem treinos datados (dados de demonstração).
+const PERIOD_MULTIPLIER: Record<FrequencyPeriod, number> = { "7d": 0.08, "30d": 0.22, "90d": 0.5, all: 1 };
+
+function countTrainingDays(dayKeys: string[], period: FrequencyPeriod) {
+  const days = PERIOD_DAYS[period];
+  if (days === null) return dayKeys.length;
+  const since = Date.now() - days * 86400000;
+  return dayKeys.filter((key) => new Date(key).getTime() >= since).length;
+}
 
 // Dados completos e realistas baseados nas referências
 const DEFAULT_FREQUENCY_STUDENTS: StudentFrequencyItem[] = [
@@ -263,15 +267,16 @@ const MONTHS_NAMES = [
 
 export default function TrainerRankingFrequencyScreen() {
   const { session, loadingSession } = useCurrentSession();
-  const layout = useResponsiveLayout();
+  const { primaryColor } = useTrainerBranding();
+  const brandColor = primaryColor || ACCENT_RED;
+  const brandFill = { backgroundColor: brandColor, borderColor: brandColor };
   const [profiles, setProfiles] = useState<StudentProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   // Estados da tela de ranking
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedPeriod, setSelectedPeriod] = useState<PeriodFilterOption>("all");
-  const [showFilterModal, setShowFilterModal] = useState(false);
+  const [selectedPeriod, setSelectedPeriod] = useState<FrequencyPeriod>("30d");
 
   // Estado do aluno selecionado para a visão "Frequência do Aluno"
   const [selectedStudent, setSelectedStudent] = useState<StudentFrequencyItem | null>(null);
@@ -311,7 +316,11 @@ export default function TrainerRankingFrequencyScreen() {
   const studentsList = useMemo(() => {
     const fromProfiles: StudentFrequencyItem[] = profiles.map((p) => {
       const total = p.frequency.completedSessions || 12;
+      const trainingDayKeys = Array.from(
+        new Set(p.executedSets.filter((set) => set.completed && set.date).map((set) => set.date.slice(0, 10)))
+      );
       return {
+        trainingDayKeys: trainingDayKeys.length ? trainingDayKeys : undefined,
         id: p.id,
         name: p.registration.fullName,
         avatar: p.registration.avatar,
@@ -333,23 +342,31 @@ export default function TrainerRankingFrequencyScreen() {
       !searchQuery.trim() || item.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
     );
 
-    // Ajuste de número de treinos baseado no filtro de período
-    const periodMultiplier: Record<PeriodFilterOption, number> = {
-      "7d": 0.08,
-      "30d": 0.22,
-      "90d": 0.5,
-      "365d": 0.9,
-      "all": 1.0,
-      "custom": 0.35,
-    };
-
+    // Contagem por período: real quando há treinos datados; senão estimativa.
     return filtered
       .map((item) => ({
         ...item,
-        totalWorkouts: Math.max(1, Math.round(item.totalWorkouts * periodMultiplier[selectedPeriod])),
+        totalWorkouts: item.trainingDayKeys
+          ? countTrainingDays(item.trainingDayKeys, selectedPeriod)
+          : Math.max(1, Math.round(item.totalWorkouts * PERIOD_MULTIPLIER[selectedPeriod])),
       }))
       .sort((a, b) => b.totalWorkouts - a.totalWorkouts);
   }, [profiles, searchQuery, selectedPeriod]);
+
+  const rankingItems = useMemo<RankingItem[]>(
+    () =>
+      studentsList.map((item) => ({
+        id: item.id,
+        name: item.name,
+        avatar: item.avatar,
+        value: item.totalWorkouts,
+        display: String(item.totalWorkouts),
+        unit: item.totalWorkouts === 1 ? "treino" : "treinos",
+        subtitle:
+          item.totalWorkouts > 25 ? "Alta frequência" : item.totalWorkouts > 10 ? "Frequência regular" : "Iniciando treinos",
+      })),
+    [studentsList]
+  );
 
   // Contagem de treinos do aluno no mês atual
   const selectedStudentMonthCount = useMemo(() => {
@@ -400,16 +417,6 @@ export default function TrainerRankingFrequencyScreen() {
     }
   };
 
-  if (loadingSession || (loading && !refreshing)) {
-    return (
-      <View style={styles.centerContainer}>
-        <StatusBar barStyle="light-content" />
-        <ActivityIndicator size="large" color={ACCENT_RED} />
-        <Text style={styles.loadingText}>Carregando ranking de frequência...</Text>
-      </View>
-    );
-  }
-
   // =========================================================================
   // TELA 2: FREQUÊNCIA DO ALUNO (SCREENSHOT 3)
   // =========================================================================
@@ -425,13 +432,24 @@ export default function TrainerRankingFrequencyScreen() {
         <StandardScreenHeader
           title={selectedStudent.name}
           onBack={() => setSelectedStudent(null)}
+          actions={
+            profiles.some((p) => p.id === selectedStudent.id)
+              ? [
+                  {
+                    icon: "person-circle-outline",
+                    accessibilityLabel: "Abrir perfil do aluno",
+                    onPress: () => router.push({ pathname: "/profile" as never, params: { studentId: selectedStudent.id } }),
+                  },
+                ]
+              : undefined
+          }
         />
 
         <ScrollView style={styles.studentFreqScrollView} showsVerticalScrollIndicator={false}>
           {/* ABAS MÊS | ANO */}
           <View style={styles.freqTabsContainer}>
             <TouchableOpacity
-              style={[styles.freqTab, frequencyTab === "month" && styles.freqTabActive]}
+              style={[styles.freqTab, frequencyTab === "month" && [styles.freqTabActive, brandFill]]}
               onPress={() => setFrequencyTab("month")}
               activeOpacity={0.8}
             >
@@ -441,7 +459,7 @@ export default function TrainerRankingFrequencyScreen() {
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.freqTab, frequencyTab === "year" && styles.freqTabActive]}
+              style={[styles.freqTab, frequencyTab === "year" && [styles.freqTabActive, brandFill]]}
               onPress={() => setFrequencyTab("year")}
               activeOpacity={0.8}
             >
@@ -495,7 +513,7 @@ export default function TrainerRankingFrequencyScreen() {
                     return (
                       <View key={day} style={styles.calDayCell}>
                         {hasTrained ? (
-                          <View style={styles.calTrainedCircle}>
+                          <View style={[styles.calTrainedCircle, brandFill]}>
                             <Text style={styles.calTrainedText}>{day}</Text>
                           </View>
                         ) : (
@@ -510,12 +528,12 @@ export default function TrainerRankingFrequencyScreen() {
               {/* BANNER DE RESUMO (SEU ALUNO TREINOU X VEZES ESSE MÊS) */}
               <View style={styles.summaryMonthCard}>
                 <View style={styles.summaryMonthIconBox}>
-                  <Ionicons name="flame" size={18} color="#D90000" />
+                  <Ionicons name="flame" size={18} color={brandColor} />
                 </View>
                 <View style={styles.summaryMonthContent}>
                   <Text style={styles.summaryMonthLabel}>Frequência no Mês</Text>
                   <Text style={styles.summaryMonthText}>
-                    <Text style={styles.summaryMonthHighlight}>{selectedStudentMonthCount}</Text>{" "}
+                    <Text style={[styles.summaryMonthHighlight, { color: brandColor }]}>{selectedStudentMonthCount}</Text>{" "}
                     {selectedStudentMonthCount === 1 ? "treino realizado" : "treinos realizados"}
                   </Text>
                 </View>
@@ -582,14 +600,14 @@ export default function TrainerRankingFrequencyScreen() {
             <View style={styles.yearViewContainer}>
               <View style={styles.summaryMonthCard}>
                 <Text style={styles.summaryMonthText}>
-                  Total de <Text style={styles.summaryMonthHighlight}>{selectedStudent.totalWorkouts}</Text> treinos em {currentYear}
+                  Total de <Text style={[styles.summaryMonthHighlight, { color: brandColor }]}>{selectedStudent.totalWorkouts}</Text> treinos em {currentYear}
                 </Text>
               </View>
 
               <View style={styles.yearMonthsGrid}>
                 {MONTHS_NAMES.map((month, idx) => {
                   const key = `${currentYear}-${String(idx + 1).padStart(2, "0")}`;
-                  const count = selectedStudent.monthlyWorkouts[key] || (idx <= currentMonthIndex ? Math.floor(Math.random() * 5 + 4) : 0);
+                  const count = selectedStudent.monthlyWorkouts[key] || (idx <= currentMonthIndex ? ((idx * 7) % 5) + 4 : 0);
 
                   return (
                     <View key={month} style={styles.yearMonthCard}>
@@ -599,6 +617,7 @@ export default function TrainerRankingFrequencyScreen() {
                         <View
                           style={[
                             styles.yearProgressFill,
+                            brandFill,
                             { width: `${Math.min(100, (count / 12) * 100)}%` },
                           ]}
                         />
@@ -613,195 +632,33 @@ export default function TrainerRankingFrequencyScreen() {
       </View>
     );
   }
-
   // =========================================================================
-  // TELA 1: RANKING DE FREQUÊNCIA (SCREENSHOTS 1 & 2)
+  // TELA 1: RANKING DE FREQUÊNCIA (pódio + lista, base compartilhada)
   // =========================================================================
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" />
-
-      {/* TOP BAR / CABEÇALHO PADRONIZADO */}
-      <StandardScreenHeader
-        title="Ranking de Frequência"
-        actions={[
-          {
-            icon: "filter",
-            onPress: () => setShowFilterModal(true),
-            accessibilityLabel: "Filtrar",
-          },
-        ]}
-      />
-
-      {/* CAMPO DE BUSCA */}
-      <View style={styles.searchContainer}>
-        <Ionicons name="search-outline" size={18} color={TEXT_MUTED} style={styles.searchIcon} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Filtrar por nome"
-          placeholderTextColor={TEXT_SUBTLE}
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          returnKeyType="search"
-        />
-        {searchQuery.length > 0 && (
-          <TouchableOpacity onPress={() => setSearchQuery("")} style={styles.clearSearchBtn}>
-            <Ionicons name="close-circle" size={18} color={TEXT_MUTED} />
-          </TouchableOpacity>
-        )}
-      </View>
-
-      {/* LISTA RANQUEADA DE ALUNOS */}
-      <FlatList
-        data={studentsList}
-        keyExtractor={(item) => item.id}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.listContent}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => loadData(true)}
-            tintColor={ACCENT_RED}
-          />
-        }
-        renderItem={({ item, index }) => {
-          const rank = index + 1;
-          const isFirst = rank === 1;
-          const isSecond = rank === 2;
-          const isThird = rank === 3;
-          const avatarUrl = item.avatar || undefined;
-
-          return (
-            <TouchableOpacity
-              style={[
-                styles.rankingCard,
-                isFirst && styles.rankingCardFirst,
-                isSecond && styles.rankingCardSecond,
-                isThird && styles.rankingCardThird,
-              ]}
-              onPress={() => setSelectedStudent(item)}
-              activeOpacity={0.75}
-            >
-              {/* BADGE DE POSIÇÃO ORDINAL */}
-              <View
-                style={[
-                  styles.rankPositionBadge,
-                  isFirst && styles.rankBadgeFirst,
-                  isSecond && styles.rankBadgeSecond,
-                  isThird && styles.rankBadgeThird,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.rankPositionText,
-                    isFirst && styles.rankTextFirst,
-                    isSecond && styles.rankTextSecond,
-                    isThird && styles.rankTextThird,
-                  ]}
-                >
-                  {rank}º
-                </Text>
-              </View>
-
-              {/* AVATAR DO ALUNO */}
-              <UserAvatar
-                uri={avatarUrl}
-                size={40}
-                style={[
-                  styles.studentAvatar,
-                  isFirst && styles.studentAvatarFirst,
-                ]}
-              />
-
-              {/* NOME E SUBTÍTULO */}
-              <View style={styles.studentNameWrap}>
-                <Text style={styles.studentNameText} numberOfLines={1}>
-                  {item.name}
-                </Text>
-                <Text style={styles.studentSubtext} numberOfLines={1}>
-                  {item.totalWorkouts > 25 ? "Alta frequência" : item.totalWorkouts > 10 ? "Frequência regular" : "Iniciando treinos"}
-                </Text>
-              </View>
-
-              {/* NÚMERO DE TREINOS EM PÍLULA MINIMALISTA */}
-              <View style={[styles.frequencyPill, isFirst && styles.frequencyPillFirst]}>
-                <Text style={[styles.frequencyCountText, isFirst && styles.frequencyCountTextFirst]}>
-                  {item.totalWorkouts}
-                </Text>
-                <Text style={styles.frequencyUnitText}>treinos</Text>
-              </View>
-
-              {/* CHEVRON > */}
-              <Ionicons name="chevron-forward" size={16} color={ACCENT_RED} style={styles.chevronIcon} />
-            </TouchableOpacity>
-          );
-        }}
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Ionicons name="pulse-outline" size={48} color={TEXT_SUBTLE} />
-            <Text style={styles.emptyTitle}>Nenhum aluno encontrado</Text>
-            <Text style={styles.emptySubtitle}>
-              Tente buscar por outro termo ou alterar o filtro de período.
-            </Text>
-          </View>
-        }
-      />
-
-      {/* ========================================================================= */}
-      {/* MODAL / POPOVER DE FILTRO DE PERÍODO (SCREENSHOT 1) */}
-      {/* ========================================================================= */}
-      <Modal
-        visible={showFilterModal}
-        animationType="fade"
-        transparent={true}
-        onRequestClose={() => setShowFilterModal(false)}
-      >
-        <TouchableOpacity
-          style={[styles.modalBackdrop, { paddingTop: layout.safeHeaderTop + 44 }]}
-          activeOpacity={1}
-          onPress={() => setShowFilterModal(false)}
-        >
-          <View style={styles.popoverContainer} onStartShouldSetResponder={() => true}>
-            <View style={styles.popoverHeader}>
-              <Text style={styles.popoverTitle}>Filtrar Período</Text>
-              <TouchableOpacity onPress={() => setShowFilterModal(false)}>
-                <Ionicons name="close" size={20} color={TEXT_MUTED} />
-              </TouchableOpacity>
-            </View>
-
-            {PERIOD_FILTER_LABELS.map((option) => {
-              const isSelected = selectedPeriod === option.id;
-
-              return (
-                <TouchableOpacity
-                  key={option.id}
-                  style={[styles.popoverOptionRow, isSelected && styles.popoverOptionRowActive]}
-                  onPress={() => {
-                    setSelectedPeriod(option.id);
-                    setShowFilterModal(false);
-                  }}
-                  activeOpacity={0.7}
-                >
-                  {/* RADIO BUTTON */}
-                  <View style={[styles.radioCircle, isSelected && styles.radioCircleActive]}>
-                    {isSelected && <Ionicons name="checkmark" size={13} color="#ffffff" />}
-                  </View>
-
-                  {/* LABEL DA OPÇÃO */}
-                  <Text style={[styles.popoverOptionLabel, isSelected && styles.popoverOptionLabelActive]}>
-                    {option.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </TouchableOpacity>
-      </Modal>
-    </View>
+    <RankingBoard<FrequencyPeriod, never>
+      title="Ranking de Frequência"
+      metricLabel={`Treinos · ${FREQUENCY_PERIODS.find((p) => p.id === selectedPeriod)?.label ?? ""}`}
+      items={rankingItems}
+      loading={loadingSession || (loading && !refreshing)}
+      refreshing={refreshing}
+      onRefresh={() => loadData(true)}
+      onOpen={(item) => {
+        const student = studentsList.find((s) => s.id === item.id);
+        if (student) setSelectedStudent(student);
+      }}
+      query={searchQuery}
+      onQueryChange={setSearchQuery}
+      periods={FREQUENCY_PERIODS}
+      period={selectedPeriod}
+      onPeriodChange={setSelectedPeriod}
+      emptyTitle="Nenhum aluno encontrado"
+      emptyText="Tente outro nome ou outro período."
+    />
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: BG_DARK,

@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Dumbbell,
   FileCheck2,
   TrendingUp,
   Phone,
-  Mail,
   Edit,
   Plus,
   Activity,
@@ -15,12 +14,10 @@ import {
   CheckCircle2,
   UserCheck,
   UserX,
-  Utensils,
-  FileText,
-  Zap,
   Trash2,
   Printer,
   Sparkles,
+  Pencil,
 } from 'lucide-react';
 import { apiClient } from '../api/client';
 import { Loader } from '../components/common/Loader';
@@ -28,10 +25,18 @@ import { EmptyState } from '../components/common/EmptyState';
 import { useAuth } from '../context/AuthContext';
 import { printAnamnesisReport } from '../utils/student-anamnesis-pdf';
 import { StudentLegacyFilesTab } from '../components/students/StudentLegacyFilesTab';
+import { StudentFinanceTab } from '../finance/StudentFinanceTab';
+import { StudentCheckinsTab } from '../checkins/StudentCheckinsTab';
+import { ExerciseThumb } from '../components/ui/ExerciseThumb';
+import { activeVersion, dayLetter, daysUntil, orderedSessions, sessionName, type RawPlan } from '../workouts/model';
+
+const TAB_IDS = ['overview', 'workouts', 'assessments', 'protocols', 'evolution', 'frequency', 'anamnesis', 'feedbacks', 'messages', 'notes', 'legacy_files', 'finance', 'checkins'] as const;
 
 export const StudentDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get('aba');
   const { user, trainerProfile } = useAuth();
 
   const [student, setStudent] = useState<any | null>(null);
@@ -48,7 +53,12 @@ export const StudentDetailPage: React.FC = () => {
     | 'messages'
     | 'notes'
     | 'legacy_files'
-  >('overview');
+    | 'finance'
+    | 'checkins'
+  >(() => {
+    const aba = initialTab;
+    return aba && TAB_IDS.includes(aba as (typeof TAB_IDS)[number]) ? (aba as 'overview') : 'overview';
+  });
 
   // Edit Modal State
   const [editModal, setEditModal] = useState<boolean>(false);
@@ -313,368 +323,96 @@ export const StudentDetailPage: React.FC = () => {
   const feedbacks = student.feedbacks || [];
   const notes = student.private_trainer_notes || [];
 
+  const whatsappUrl = getWhatsAppUrl();
+  const isActive = student.status === 'ativo';
+  const summaryLinks: { id: typeof activeTab; label: string; value: string }[] = [
+    { id: 'workouts', label: 'Treinos', value: `${plans.length} ${plans.length === 1 ? 'ficha' : 'fichas'}` },
+    { id: 'assessments', label: 'Avaliações', value: `${assessments.length} ${assessments.length === 1 ? 'registrada' : 'registradas'}` },
+    { id: 'protocols', label: 'Protocolos', value: `${protocols.length} ${protocols.length === 1 ? 'ativo' : 'ativos'}` },
+    { id: 'anamnesis', label: 'Anamnese', value: student.anamnesis ? 'Preenchida' : 'Pendente' },
+    { id: 'feedbacks', label: 'Feedbacks', value: `${feedbacks.length}` },
+  ];
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      {/* 1. Breadcrumb and Action Buttons */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <button
-            onClick={() => navigate('/alunos')}
-            className="btn btn-secondary btn-sm"
-            style={{ padding: '6px 10px' }}
-          >
-            <ArrowLeft size={16} />
-          </button>
-          <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Alunos</span>
-          <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>/</span>
-          <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>{student.full_name}</span>
-        </div>
+    <div className="sd-page">
+      <nav className="sd-crumb" aria-label="Caminho">
+        <button type="button" className="dc-btn dc-btn--ghost dc-btn--sm dc-btn--icon" onClick={() => navigate('/alunos')} aria-label="Voltar para alunos">
+          <ArrowLeft size={16} />
+        </button>
+        <a href="/alunos" onClick={(e) => { e.preventDefault(); navigate('/alunos'); }}>Alunos</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{student.full_name}</span>
+      </nav>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
-            onClick={() => setEditModal(true)}
-            className="btn btn-secondary btn-sm"
-            style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-          >
-            <Edit size={14} />
-            <span>Editar Cadastro</span>
-          </button>
-          <button
-            onClick={handleToggleStatus}
-            className={`btn btn-sm ${student.status === 'ativo' ? 'btn-secondary' : 'btn-primary'}`}
-            style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-          >
-            {student.status === 'ativo' ? (
-              <>
-                <UserX size={14} />
-                <span>Inativar Aluno</span>
-              </>
-            ) : (
-              <>
-                <UserCheck size={14} />
-                <span>Ativar Aluno</span>
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* 2. Student Hero Card (Clean Minimalist Surface, Zero Gradient) */}
-      <div
-        style={{
-          backgroundColor: 'var(--card-bg)',
-          border: '1px solid var(--border-color)',
-          borderRadius: 'var(--radius-lg)',
-          padding: 'clamp(14px, 2.5vw, 22px)',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
-          gap: 20,
-          alignItems: 'center',
-        }}
-      >
-        {/* Left: Avatar + Identification + Badges */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-          <div style={{ position: 'relative', width: 80, height: 80, flexShrink: 0 }}>
-            <img
-              src={student.avatar_url || student.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=160'}
-              alt={student.full_name}
-              style={{
-                width: 80,
-                height: 80,
-                borderRadius: 'var(--radius-full)',
-                objectFit: 'cover',
-                border: '2px solid var(--border-color)',
-              }}
-            />
-            <span
-              style={{
-                position: 'absolute',
-                bottom: 2,
-                right: 2,
-                width: 14,
-                height: 14,
-                borderRadius: '50%',
-                backgroundColor: student.status === 'ativo' ? 'var(--color-success)' : 'var(--text-muted)',
-                border: '2px solid var(--card-bg)',
-              }}
-            />
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <h1 style={{ fontSize: 22, fontWeight: 800, color: '#FFFFFF', letterSpacing: -0.5 }}>
-                {student.full_name}
-              </h1>
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
-                  padding: '3px 10px',
-                  borderRadius: 'var(--radius-full)',
-                  backgroundColor: student.status === 'ativo' ? 'rgba(16, 185, 129, 0.12)' : '#1E1E1E',
-                  border: `1px solid ${student.status === 'ativo' ? 'rgba(16, 185, 129, 0.3)' : 'var(--border-color)'}`,
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: student.status === 'ativo' ? '#10B981' : 'var(--text-muted)',
-                  textTransform: 'uppercase',
-                }}
-              >
-                <span
-                  style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: '50%',
-                    backgroundColor: student.status === 'ativo' ? '#10B981' : '#71717A',
-                  }}
-                />
-                {student.status === 'ativo' ? 'Ativo' : 'Inativo'}
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 13 }}>
-              <span
-                style={{
-                  backgroundColor: '#1E1E1E',
-                  border: '1px solid var(--border-color)',
-                  color: 'var(--text-primary)',
-                  padding: '2px 8px',
-                  borderRadius: 'var(--radius-sm)',
-                  fontWeight: 600,
-                  fontSize: 12,
-                }}
-              >
-                {student.main_goal}
-              </span>
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>•</span>
-              <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                Ficha Atual: <strong style={{ color: '#FFFFFF' }}>{plans[0]?.name || 'Nenhum treino ativo'}</strong>
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 4, fontSize: 12, color: 'var(--text-muted)', flexWrap: 'wrap' }}>
-              {student.contact?.phone && (
-                <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <Phone size={13} style={{ color: 'var(--text-secondary)' }} /> {student.contact.phone}
-                </span>
-              )}
-              {student.contact?.email && (
-                <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <Mail size={13} style={{ color: 'var(--text-secondary)' }} /> {student.contact.email}
-                </span>
-              )}
-            </div>
+      <div className="sd-grid">
+      <aside className="sd-aside sd-sum" aria-label="Resumo do aluno">
+        <div className="sd-sum__id">
+          {student.avatar_url || student.avatar ? (
+            <img className="sd-sum__photo" src={student.avatar_url || student.avatar} alt="" width={64} height={64} />
+          ) : (
+            <span className="sd-sum__photo sd-sum__photo--empty" aria-hidden="true">
+              {student.full_name.split(/\s+/).filter(Boolean).slice(0, 2).map((p: string) => p[0]?.toUpperCase()).join('')}
+            </span>
+          )}
+          <div className="sd-sum__who">
+            <h1 className="sd-sum__name">{student.full_name}</h1>
+            <p className="sd-sum__status" data-active={isActive}>{isActive ? 'Ativo' : 'Inativo'}</p>
           </div>
         </div>
 
-        {/* Right: Quick Action Buttons */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, justifyContent: 'center' }}>
-          <button
-            type="button"
-            onClick={handleCopyAccessLink}
-            className="btn btn-primary"
-            style={{ width: '100%', padding: '10px 16px', fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
-          >
-            {copiedLink ? <CheckCircle2 size={16} /> : <Copy size={16} />}
-            <span>{copiedLink ? 'Link Copiado!' : 'Compartilhar Link de Acesso'}</span>
-          </button>
+        <dl className="sd-sum__facts">
+          {student.main_goal ? (
+            <div><dt>Objetivo</dt><dd>{student.main_goal}</dd></div>
+          ) : null}
+          <div><dt>Treino atual</dt><dd>{plans[0]?.name || 'Nenhum'}</dd></div>
+          {student.contact?.phone ? (
+            <div><dt>Telefone</dt><dd className="dc-num">{student.contact.phone}</dd></div>
+          ) : null}
+          {student.contact?.email ? (
+            <div><dt>E-mail</dt><dd className="sd-sum__mail">{student.contact.email}</dd></div>
+          ) : null}
+        </dl>
 
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button
-              onClick={() => navigate(`/treinos/novo?studentId=${student.id}`)}
-              className="btn btn-secondary"
-              style={{ flex: 1, fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
-            >
-              <Dumbbell size={14} style={{ color: 'var(--accent-red)' }} />
-              <span>+ Novo Treino</span>
+        <div className="sd-sum__actions">
+          <button type="button" className="dc-btn dc-btn--secondary" onClick={() => navigate(`/treinos/novo?studentId=${student.id}`)}>
+            <Plus size={16} /> Novo treino
+          </button>
+          <div className="sd-sum__row">
+            <button type="button" className="dc-btn dc-btn--secondary dc-btn--sm" onClick={() => navigate(`/avaliacoes?studentId=${student.id}&nova=1`)}>
+              Avaliar
             </button>
-            <button
-              onClick={() => navigate('/avaliacoes')}
-              className="btn btn-secondary"
-              style={{ flex: 1, fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
-            >
-              <Zap size={14} style={{ color: 'var(--accent-red)' }} />
-              <span>+ Avaliar</span>
+            <button type="button" className="dc-btn dc-btn--secondary dc-btn--sm" onClick={handleCopyAccessLink}>
+              {copiedLink ? <CheckCircle2 size={14} /> : <Copy size={14} />} {copiedLink ? 'Copiado' : 'Link de acesso'}
             </button>
-            {getWhatsAppUrl() && (
-              <a
-                href={getWhatsAppUrl()!}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-secondary"
-                style={{ color: '#25D366', fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '0 12px' }}
-                title="Abrir WhatsApp"
-              >
+            {whatsappUrl ? (
+              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="dc-btn dc-btn--secondary dc-btn--sm dc-btn--icon" aria-label="Abrir WhatsApp" title="WhatsApp">
                 <Phone size={14} />
               </a>
-            )}
+            ) : null}
           </div>
         </div>
-      </div>
 
-      {/* 3. 4-Card Navigation Hub (Minimalist Indicators) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 12 }}>
-        <button
-          type="button"
-          onClick={() => setActiveTab('protocols')}
-          style={{
-            backgroundColor: activeTab === 'protocols' ? '#1E1E1E' : 'var(--card-bg)',
-            border: activeTab === 'protocols' ? '1px solid var(--accent-red)' : '1px solid var(--border-color)',
-            borderRadius: 'var(--radius-lg)',
-            padding: '16px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 14,
-            cursor: 'pointer',
-            textAlign: 'left',
-            transition: 'all 0.15s ease',
-          }}
-        >
-          <div
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: '#1E1E1E',
-              border: '1px solid var(--border-color)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--accent-red)',
-              flexShrink: 0,
-            }}
-          >
-            <Utensils size={18} />
-          </div>
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--text-primary)' }}>Protocolos</div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
-              {protocols.length} {protocols.length === 1 ? 'ativo' : 'ativos'}
-            </div>
-          </div>
-        </button>
+        <ul className="sd-sum__nav" aria-label="Seções do aluno">
+          {summaryLinks.map((l) => (
+            <li key={l.id}>
+              <button type="button" aria-pressed={activeTab === l.id} onClick={() => setActiveTab(l.id)}>
+                <span>{l.label}</span>
+                <span className="dc-num">{l.value}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('anamnesis')}
-          style={{
-            backgroundColor: activeTab === 'anamnesis' ? '#1E1E1E' : 'var(--card-bg)',
-            border: activeTab === 'anamnesis' ? '1px solid var(--accent-red)' : '1px solid var(--border-color)',
-            borderRadius: 'var(--radius-lg)',
-            padding: '16px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 14,
-            cursor: 'pointer',
-            textAlign: 'left',
-            transition: 'all 0.15s ease',
-          }}
-        >
-          <div
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: '#1E1E1E',
-              border: '1px solid var(--border-color)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--accent-red)',
-              flexShrink: 0,
-            }}
-          >
-            <FileText size={18} />
-          </div>
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--text-primary)' }}>Anamnese</div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
-              {student.anamnesis ? 'Preenchida' : 'Pendente'}
-            </div>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('assessments')}
-          style={{
-            backgroundColor: activeTab === 'assessments' ? '#1E1E1E' : 'var(--card-bg)',
-            border: activeTab === 'assessments' ? '1px solid var(--accent-red)' : '1px solid var(--border-color)',
-            borderRadius: 'var(--radius-lg)',
-            padding: '16px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 14,
-            cursor: 'pointer',
-            textAlign: 'left',
-            transition: 'all 0.15s ease',
-          }}
-        >
-          <div
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: '#1E1E1E',
-              border: '1px solid var(--border-color)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--accent-red)',
-              flexShrink: 0,
-            }}
-          >
-            <Zap size={18} />
-          </div>
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--text-primary)' }}>Avaliações</div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
-              {assessments.length} {assessments.length === 1 ? 'realizada' : 'realizadas'}
-            </div>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('workouts')}
-          style={{
-            backgroundColor: activeTab === 'workouts' ? '#1E1E1E' : 'var(--card-bg)',
-            border: activeTab === 'workouts' ? '1px solid var(--accent-red)' : '1px solid var(--border-color)',
-            borderRadius: 'var(--radius-lg)',
-            padding: '16px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 14,
-            cursor: 'pointer',
-            textAlign: 'left',
-            transition: 'all 0.15s ease',
-          }}
-        >
-          <div
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: '#1E1E1E',
-              border: '1px solid var(--border-color)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--accent-red)',
-              flexShrink: 0,
-            }}
-          >
-            <Dumbbell size={18} />
-          </div>
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--text-primary)' }}>Treinos</div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
-              {plans.length} {plans.length === 1 ? 'ficha ativa' : 'fichas ativas'}
-            </div>
-          </div>
-        </button>
-      </div>
-
+        <div className="sd-sum__foot">
+          <button type="button" className="dc-btn dc-btn--ghost dc-btn--sm" onClick={() => setEditModal(true)}>
+            <Edit size={14} /> Editar cadastro
+          </button>
+          <button type="button" className="dc-btn dc-btn--ghost dc-btn--sm" onClick={handleToggleStatus}>
+            {isActive ? <UserX size={14} /> : <UserCheck size={14} />} {isActive ? 'Inativar' : 'Ativar'}
+          </button>
+        </div>
+      </aside>
+      <section className="sd-main">
       {/* 4. Horizontal Navigation Tabs */}
       <div
         style={{
@@ -698,6 +436,8 @@ export const StudentDetailPage: React.FC = () => {
           { id: 'messages', label: 'Mensagens' },
           { id: 'notes', label: `Anotações (${notes.length})` },
           { id: 'legacy_files', label: 'Arquivos Importados' },
+          { id: 'finance', label: 'Financeiro' },
+          { id: 'checkins', label: 'Check-ins' },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -709,7 +449,7 @@ export const StudentDetailPage: React.FC = () => {
               fontSize: 13,
               fontWeight: activeTab === tab.id ? 800 : 500,
               color: activeTab === tab.id ? '#FFFFFF' : 'var(--text-muted)',
-              borderBottom: activeTab === tab.id ? '2px solid var(--accent-red)' : '2px solid transparent',
+              borderBottom: activeTab === tab.id ? '2px solid #FFFFFF' : '2px solid transparent',
               cursor: 'pointer',
               transition: 'all 0.15s ease',
             }}
@@ -726,7 +466,7 @@ export const StudentDetailPage: React.FC = () => {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 20 }}>
           <div className="card">
             <h3 style={{ fontSize: 15, fontWeight: 800, marginBottom: 16, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
-              <UserCheck size={16} style={{ color: 'var(--accent-red)' }} />
+              <UserCheck size={16} style={{ color: 'var(--text-secondary)' }} />
               <span>Dados Cadastrais & Contato</span>
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, fontSize: 13 }}>
@@ -755,7 +495,7 @@ export const StudentDetailPage: React.FC = () => {
 
           <div className="card">
             <h3 style={{ fontSize: 15, fontWeight: 800, marginBottom: 16, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Activity size={16} style={{ color: 'var(--accent-red)' }} />
+              <Activity size={16} style={{ color: 'var(--text-secondary)' }} />
               <span>Acompanhamento & Metas</span>
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, fontSize: 13 }}>
@@ -794,7 +534,7 @@ export const StudentDetailPage: React.FC = () => {
       {activeTab === 'workouts' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ fontSize: 16, fontWeight: 800, color: '#FFFFFF' }}>Prescrições e Fichas de Treino</h3>
+            <h3 className="sd-tab-title">Treinos</h3>
             <button
               onClick={() => navigate(`/treinos/novo?studentId=${student.id}`)}
               className="btn btn-primary btn-sm"
@@ -809,46 +549,66 @@ export const StudentDetailPage: React.FC = () => {
             <EmptyState
               icon={Dumbbell}
               title="Nenhum treino prescrito"
-              description="Crie o primeiro programa de treino para este aluno."
-              actionLabel="Montar Treino"
+              description="Monte o primeiro treino ou aplique um modelo pronto na página Treinos."
+              actionLabel="Montar treino"
               onAction={() => navigate(`/treinos/novo?studentId=${student.id}`)}
             />
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
-              {plans.map((p: any) => (
-                <div key={p.id} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span className={`badge ${p.status === 'ativo' ? 'badge-green' : 'badge-neutral'}`}>
-                        {p.status?.toUpperCase()}
-                      </span>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Versão v{p.version || 1}</span>
+            <div className="sd-plans">
+              {plans.map((p: RawPlan) => {
+                const left = daysUntil(p.valid_until);
+                return (
+                  <section key={p.id} className="sd-plan" aria-label={p.name}>
+                    <header className="sd-plan__head">
+                      <div style={{ minWidth: 0 }}>
+                        <h4 className="sd-plan__name">{p.name}</h4>
+                        <p className="sd-plan__meta dc-num">
+                          <span className={`sd-plan__status sd-plan__status--${p.status}`}>{p.status === 'ativo' ? 'Ativo' : p.status === 'rascunho' ? 'Rascunho' : p.status === 'arquivado' ? 'Arquivado' : p.status}</span>
+                          {p.objective ? ` · ${p.objective}` : ''}
+                          {` · ${p.frequency_per_week || 3}x/sem`}
+                          {p.valid_until ? ` · ${left !== null && left < 0 ? `venceu há ${-left}d` : `vale até ${new Date(p.valid_until).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}`}` : ''}
+                        </p>
+                      </div>
+                      <div className="sd-plan__actions">
+                        <button type="button" onClick={() => navigate(`/treinos/${p.id}/editar`)} className="btn btn-secondary btn-sm">
+                          <Pencil size={14} /> Editar
+                        </button>
+                        <button type="button" onClick={() => navigate(`/treinos/novo?duplicateFrom=${p.id}`)} className="btn btn-secondary btn-sm" title="Duplicar treino" aria-label="Duplicar treino">
+                          <Copy size={14} />
+                        </button>
+                      </div>
+                    </header>
+                    <div className="sd-days">
+                      {orderedSessions(p).map((sess, i) => {
+                        const exs = activeVersion(sess)?.exercises ?? [];
+                        return (
+                          <div key={sess.id} className="sd-day">
+                            <p className="sd-day__title">
+                              <b>{dayLetter(i)}</b> {sessionName(sess, i)}
+                              <span className="dc-faint dc-num"> · {exs.length} {exs.length === 1 ? 'exercício' : 'exercícios'}</span>
+                              {sess.status === 'bloqueado' ? <span className="sd-day__lock">bloqueado</span> : null}
+                            </p>
+                            <ul className="sd-exlist">
+                              {exs.map((e, k) => (
+                                <li key={e.id ?? k}>
+                                  <ExerciseThumb name={e.name} group={e.muscle_group} size={40} />
+                                  <span className="sd-exlist__name">
+                                    {e.name}
+                                    <small>{e.muscle_group || 'Geral'}</small>
+                                  </span>
+                                  <span className="sd-exlist__sets dc-num">
+                                    {e.planned_sets ?? e.planned_set_details?.length ?? 3}×{e.planned_reps ?? e.planned_set_details?.[0]?.reps ?? '—'}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        );
+                      })}
                     </div>
-                    <h4 style={{ fontSize: 16, fontWeight: 800, color: '#FFFFFF', marginTop: 10 }}>{p.name}</h4>
-                    <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>{p.objective}</p>
-                    <div style={{ marginTop: 12, fontSize: 12, color: 'var(--text-muted)' }}>
-                      Sessões: <strong>{p.sessions?.length || 0} divisões</strong> (Frequência: {p.frequency_per_week || 3}x/sem)
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: 8, marginTop: 16, borderTop: '1px solid var(--border-color)', paddingTop: 12 }}>
-                    <button
-                      onClick={() => navigate(`/treinos/novo?duplicateFrom=${p.id}`)}
-                      className="btn btn-secondary btn-sm"
-                      style={{ flex: 1 }}
-                    >
-                      Editar Ficha
-                    </button>
-                    <button
-                      onClick={() => navigate(`/treinos/novo?duplicateFrom=${p.id}`)}
-                      className="btn btn-secondary btn-sm"
-                      title="Duplicar treino"
-                    >
-                      <Copy size={14} />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                  </section>
+                );
+              })}
             </div>
           )}
         </div>
@@ -1450,6 +1210,11 @@ export const StudentDetailPage: React.FC = () => {
           <StudentLegacyFilesTab studentId={id!} />
         </div>
       )}
+
+      {activeTab === 'finance' && <StudentFinanceTab studentId={id!} />}
+      {activeTab === 'checkins' && <StudentCheckinsTab studentId={id!} />}
+      </section>
+      </div>
 
       {/* Modal de Edição de Aluno */}
       {editModal && (

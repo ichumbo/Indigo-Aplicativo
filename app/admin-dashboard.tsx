@@ -43,6 +43,7 @@ import {
   SubscriptionRecord,
   SubscriptionSystemConfig,
 } from "@/services/subscription-service";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 type AdminTab = "metrics" | "users" | "subscriptions" | "settings" | "audit";
 
@@ -309,7 +310,7 @@ export default function AdminDashboardScreen() {
   if (loading && !refreshing) {
     return (
       <View style={styles.centerState}>
-        <ActivityIndicator color="#D90000" size="large" />
+        <ActivityIndicator color={getActiveBrandColor()} size="large" />
         <Text style={styles.centerText}>Carregando painel de administração...</Text>
       </View>
     );
@@ -330,7 +331,7 @@ export default function AdminDashboardScreen() {
             <Ionicons
               name={session?.user.role === "SUPER_ADMIN" && !router.canGoBack() ? "log-out-outline" : "chevron-back"}
               size={18}
-              color="#D90000"
+              color={getActiveBrandColor()}
             />
           </TouchableOpacity>
 
@@ -504,7 +505,7 @@ export default function AdminDashboardScreen() {
                 <View style={styles.kpiCardHeader}>
                   <Text style={styles.kpiCardLabel}>FATURAMENTO MRR</Text>
                   <View style={styles.kpiIconBoxRed}>
-                    <Ionicons name="card-outline" size={13} color="#D90000" />
+                    <Ionicons name="card-outline" size={13} color={getActiveBrandColor()} />
                   </View>
                 </View>
                 <Text style={styles.kpiCardMainVal}>
@@ -537,7 +538,7 @@ export default function AdminDashboardScreen() {
             {/* CENTRO DE AÇÕES RÁPIDAS EXECUTIVAS */}
             <View style={styles.blockCard}>
               <View style={styles.blockCardHeader}>
-                <Ionicons name="flash-outline" size={14} color="#D90000" />
+                <Ionicons name="flash-outline" size={14} color={getActiveBrandColor()} />
                 <Text style={styles.blockTitle}>Comandos Rápidos</Text>
               </View>
 
@@ -548,7 +549,7 @@ export default function AdminDashboardScreen() {
                   activeOpacity={0.8}
                 >
                   <View style={styles.actionTileIconBox}>
-                    <Ionicons name="megaphone-outline" size={16} color="#D90000" />
+                    <Ionicons name="megaphone-outline" size={16} color={getActiveBrandColor()} />
                   </View>
                   <View style={styles.actionTileTextCol}>
                     <Text style={styles.actionTileTitle}>Comunicado Global</Text>
@@ -882,7 +883,7 @@ export default function AdminDashboardScreen() {
                   return (
                     <View key={sub.id} style={styles.userCard}>
                       <View style={styles.userCardLeft}>
-                        <View style={[styles.userAvatarBox, isPro && { backgroundColor: "#D90000" }]}>
+                        <View style={[styles.userAvatarBox, isPro && { backgroundColor: getActiveBrandColor() }]}>
                           <Ionicons
                             name={isPro ? "star" : "person"}
                             size={16}
@@ -929,7 +930,7 @@ export default function AdminDashboardScreen() {
                           onPress={() => handleSubOverride(sub)}
                           activeOpacity={0.8}
                         >
-                          <Ionicons name="create-outline" size={15} color="#D90000" />
+                          <Ionicons name="create-outline" size={15} color={getActiveBrandColor()} />
                         </TouchableOpacity>
                       </View>
                     </View>
@@ -945,7 +946,7 @@ export default function AdminDashboardScreen() {
           <View style={styles.tabSection}>
             <View style={styles.blockCard}>
               <View style={styles.blockCardHeader}>
-                <Ionicons name="toggle-outline" size={15} color="#D90000" />
+                <Ionicons name="toggle-outline" size={15} color={getActiveBrandColor()} />
                 <Text style={styles.blockTitle}>Feature Flags do Aplicativo</Text>
               </View>
               <Text style={styles.blockSubtitle}>
@@ -961,7 +962,7 @@ export default function AdminDashboardScreen() {
                 <Switch
                   value={settings.enableHydrationModule}
                   onValueChange={(val) => handleToggleSetting("enableHydrationModule", val)}
-                  trackColor={{ false: "#262626", true: "#D90000" }}
+                  trackColor={{ false: "#262626", true: getActiveBrandColor() }}
                   thumbColor="#fff"
                 />
               </View>
@@ -975,7 +976,7 @@ export default function AdminDashboardScreen() {
                 <Switch
                   value={settings.enablePhotoAssessments}
                   onValueChange={(val) => handleToggleSetting("enablePhotoAssessments", val)}
-                  trackColor={{ false: "#262626", true: "#D90000" }}
+                  trackColor={{ false: "#262626", true: getActiveBrandColor() }}
                   thumbColor="#fff"
                 />
               </View>
@@ -989,7 +990,7 @@ export default function AdminDashboardScreen() {
                 <Switch
                   value={settings.enableChatMessaging}
                   onValueChange={(val) => handleToggleSetting("enableChatMessaging", val)}
-                  trackColor={{ false: "#262626", true: "#D90000" }}
+                  trackColor={{ false: "#262626", true: getActiveBrandColor() }}
                   thumbColor="#fff"
                 />
               </View>
@@ -1003,7 +1004,7 @@ export default function AdminDashboardScreen() {
                 <Switch
                   value={settings.enableAutoNotifications}
                   onValueChange={(val) => handleToggleSetting("enableAutoNotifications", val)}
-                  trackColor={{ false: "#262626", true: "#D90000" }}
+                  trackColor={{ false: "#262626", true: getActiveBrandColor() }}
                   thumbColor="#fff"
                 />
               </View>
@@ -1026,7 +1027,7 @@ export default function AdminDashboardScreen() {
             {/* CARD DISPARO DE BROADCAST */}
             <View style={styles.blockCard}>
               <View style={styles.blockCardHeader}>
-                <Ionicons name="megaphone-outline" size={15} color="#D90000" />
+                <Ionicons name="megaphone-outline" size={15} color={getActiveBrandColor()} />
                 <Text style={styles.blockTitle}>Comunicado Oficial em Massa</Text>
               </View>
               <Text style={styles.blockSubtitle}>
@@ -1121,7 +1122,7 @@ export default function AdminDashboardScreen() {
           <View style={styles.modalCard}>
             <View style={styles.modalHeaderRow}>
               <View style={styles.modalTitleBlock}>
-                <Ionicons name="person-add" size={17} color="#D90000" />
+                <Ionicons name="person-add" size={17} color={getActiveBrandColor()} />
                 <Text style={styles.modalTitle}>Cadastrar Novo Usuário</Text>
               </View>
               <TouchableOpacity onPress={() => setUserModalVisible(false)}>
@@ -1217,7 +1218,7 @@ export default function AdminDashboardScreen() {
           <View style={styles.modalCard}>
             <View style={styles.modalHeaderRow}>
               <View style={styles.modalTitleBlock}>
-                <Ionicons name="megaphone" size={17} color="#D90000" />
+                <Ionicons name="megaphone" size={17} color={getActiveBrandColor()} />
                 <Text style={styles.modalTitle}>Disparo de Notificação</Text>
               </View>
               <TouchableOpacity onPress={() => setBroadcastModalVisible(false)}>
@@ -1371,7 +1372,7 @@ export default function AdminDashboardScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: "#0a0a0a",

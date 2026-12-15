@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { createThemedStyleSheet } from "@/services/theme-store";
 
 interface LoadingScreenProps {
   onFinish?: () => void;
@@ -265,7 +266,7 @@ export default function LoadingScreen({ onFinish }: LoadingScreenProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: '#D90000',

@@ -3,7 +3,6 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import {
   FlatList,
-  Image,
   Modal,
   RefreshControl,
   ScrollView,
@@ -14,7 +13,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import Svg, { Circle, Line, Path } from "react-native-svg";
 
 import { useCurrentSession } from "@/hooks/use-current-session";
 import { useAppTheme } from "@/hooks/use-app-theme";
@@ -27,13 +25,17 @@ import {
   formatShortDate,
 } from "@/services/exercise-performance";
 import { getExercisePerformanceDashboard } from "@/services/training-plan-store";
+import { useTrainerBranding } from "@/hooks/use-trainer-branding";
+import { EvolutionSummary } from "@/components/evolution/EvolutionSummary";
+import { ExerciseEvolutionRow } from "@/components/evolution/ExerciseEvolutionRow";
+import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 
 // Design Tokens - DragonCorp Crimson Red Visual Identity
 const BG_DARK = "#0f0f0f";
 const CARD_BG = "#181818";
 const CARD_SOFT = "#222222";
 const BORDER_COLOR = "#2a2a2a";
-const ACCENT_RED = "#D90000";
+const ACCENT_RED = getActiveBrandColor();
 const TEXT_WHITE = "#ffffff";
 const TEXT_MUTED = "#9a9a9a";
 const TEXT_SUBTLE = "#666666";
@@ -273,7 +275,9 @@ export default function ExercisePerformanceScreen() {
 
   const { session, loadingSession } = useCurrentSession();
   const { theme, isDark } = useAppTheme();
-  const studentName = params.studentName || "Charles Nóbrega";
+  const { primaryColor } = useTrainerBranding();
+  const accent = primaryColor || theme.primary;
+  const studentName = params.studentName || (session?.user.role === "STUDENT" ? session.user.name : "") || "Aluno";
   const studentAvatar =
     params.studentAvatar ||
     session?.user.avatar ||
@@ -450,78 +454,26 @@ export default function ExercisePerformanceScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => loadDashboard(true)}
-            tintColor={ACCENT_RED}
+            tintColor={accent}
           />
         }
         ListHeaderComponent={
           <View>
-            {/* TÍTULO DE SEÇÃO */}
-            <Text style={[styles.sectionHeading, { color: theme.text }]}>Evolução de Cargas</Text>
-
-            {/* ABAS DE PERÍODO (4 SEM | 3 MESES | 6 MESES | TUDO) */}
-            <View style={[styles.periodTabsContainer, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
-              {PERIOD_TABS.map((tab) => {
-                const isActive = periodPreset === tab.id;
-                return (
-                  <TouchableOpacity
-                    key={tab.id}
-                    style={[styles.periodTab, isActive && styles.periodTabActive]}
-                    onPress={() => handleSelectPeriod(tab.id)}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={[styles.periodTabText, { color: theme.textSecondary }, isActive && styles.periodTabTextActive]}>
-                      {tab.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            {/* BANNER DE KPIS (EM EVOLUÇÃO | ESTÁVEIS | EM QUEDA) */}
-            <View style={[styles.kpiBanner, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-              <TouchableOpacity
-                style={[styles.kpiColumn, statusFilter === "evolving" && styles.kpiColumnActive]}
-                onPress={() => setStatusFilter((prev) => (prev === "evolving" ? "all" : "evolving"))}
-                activeOpacity={0.75}
-              >
-                <View style={styles.kpiTitleRow}>
-                  <View style={[styles.kpiDot, { backgroundColor: "#2ecc71" }]} />
-                  <Text style={[styles.kpiNumber, { color: theme.text }]}>{evolvingCount}</Text>
-                </View>
-                <Text style={[styles.kpiLabel, { color: theme.textMuted }]}>EM EVOLUÇÃO</Text>
-              </TouchableOpacity>
-
-              <View style={[styles.kpiDivider, { backgroundColor: theme.divider }]} />
-
-              <TouchableOpacity
-                style={[styles.kpiColumn, statusFilter === "stable" && styles.kpiColumnActive]}
-                onPress={() => setStatusFilter((prev) => (prev === "stable" ? "all" : "stable"))}
-                activeOpacity={0.75}
-              >
-                <View style={styles.kpiTitleRow}>
-                  <View style={[styles.kpiDot, { backgroundColor: "#9a9a9a" }]} />
-                  <Text style={[styles.kpiNumber, { color: theme.text }]}>{stableCount}</Text>
-                </View>
-                <Text style={[styles.kpiLabel, { color: theme.textMuted }]}>ESTÁVEIS</Text>
-              </TouchableOpacity>
-
-              <View style={[styles.kpiDivider, { backgroundColor: theme.divider }]} />
-
-              <TouchableOpacity
-                style={[styles.kpiColumn, statusFilter === "declining" && styles.kpiColumnActive]}
-                onPress={() => setStatusFilter((prev) => (prev === "declining" ? "all" : "declining"))}
-                activeOpacity={0.75}
-              >
-                <View style={styles.kpiTitleRow}>
-                  <View style={[styles.kpiDot, { backgroundColor: "#ff4d4d" }]} />
-                  <Text style={[styles.kpiNumber, { color: theme.text }]}>{decliningCount}</Text>
-                </View>
-                <Text style={[styles.kpiLabel, { color: theme.textMuted }]}>EM QUEDA</Text>
-              </TouchableOpacity>
-            </View>
+            <EvolutionSummary
+              accent={accent}
+              periodTabs={PERIOD_TABS}
+              periodPreset={periodPreset}
+              onSelectPeriod={handleSelectPeriod}
+              onOpenCalendar={() => setShowCalendarModal(true)}
+              evolvingCount={evolvingCount}
+              stableCount={stableCount}
+              decliningCount={decliningCount}
+              statusFilter={statusFilter}
+              onToggleStatus={(status) => setStatusFilter((prev) => (prev === status ? "all" : status))}
+            />
 
             {/* CAMPO DE BUSCA */}
-            <View style={[styles.searchContainer, { backgroundColor: theme.inputBackground, borderColor: theme.inputBorder }]}>
+            <View style={[styles.searchContainer, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
               <Ionicons name="search-outline" size={18} color={theme.textMuted} style={styles.searchIcon} />
               <TextInput
                 style={[styles.searchInput, { color: theme.text }]}
@@ -532,95 +484,30 @@ export default function ExercisePerformanceScreen() {
                 returnKeyType="search"
               />
               {searchQuery.length > 0 && (
-                <TouchableOpacity onPress={() => setSearchQuery("")} style={styles.clearButton}>
+                <TouchableOpacity onPress={() => setSearchQuery("")} style={styles.clearButton} accessibilityLabel="Limpar busca">
                   <Ionicons name="close-circle" size={18} color={theme.textMuted} />
                 </TouchableOpacity>
               )}
             </View>
+
+            <View style={styles.listHeadRow}>
+              <Text style={[styles.listHeadTitle, { color: theme.text }]}>Exercícios</Text>
+              <Text style={[styles.listHeadCount, { color: theme.textSecondary }]}>
+                {filteredExercises.length}
+              </Text>
+            </View>
           </View>
         }
-        renderItem={({ item }) => {
-          return (
-            <TouchableOpacity
-              style={[styles.exerciseCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
-              onPress={() => handleOpenExerciseDetail(item)}
-              activeOpacity={0.75}
-            >
-              {/* LADO ESQUERDO: NOME E ÚLTIMA EXECUÇÃO */}
-              <View style={styles.exerciseInfo}>
-                <Text style={[styles.exerciseName, { color: theme.text }]} numberOfLines={1}>
-                  {item.name}
-                </Text>
-                <Text style={[styles.exerciseLastInfo, { color: theme.textSecondary }]} numberOfLines={1}>
-                  {item.lastInfo}
-                </Text>
-              </View>
-
-              {/* LADO DIREITO: SPARKLINE + BADGE */}
-              <View style={styles.exerciseRightAction}>
-                {/* SPARKLINE GRÁFICO SVG */}
-                {item.trendType === "ascending" && (
-                  <View style={styles.sparklineWrap}>
-                    <Svg width={56} height={20}>
-                      {/* Linha ascendente com pontos */}
-                      <Path
-                        d="M 4 16 L 20 16 L 36 10 L 50 4"
-                        stroke={ACCENT_RED}
-                        strokeWidth={2.2}
-                        fill="none"
-                      />
-                      <Circle cx={4} cy={16} r={2} fill={ACCENT_RED} />
-                      <Circle cx={20} cy={16} r={2} fill={ACCENT_RED} />
-                      <Circle cx={36} cy={10} r={2} fill={ACCENT_RED} />
-                      <Circle cx={50} cy={4} r={2.5} fill={ACCENT_RED} />
-                    </Svg>
-                  </View>
-                )}
-
-                {item.trendType === "flat" && (
-                  <View style={styles.sparklineWrap}>
-                    <Svg width={56} height={20}>
-                      {/* Linha plana com pontos */}
-                      <Line x1={4} y1={10} x2={50} y2={10} stroke={ACCENT_RED} strokeWidth={2.2} />
-                      <Circle cx={4} cy={10} r={2} fill={ACCENT_RED} />
-                      <Circle cx={18} cy={10} r={2} fill={ACCENT_RED} />
-                      <Circle cx={34} cy={10} r={2} fill={ACCENT_RED} />
-                      <Circle cx={50} cy={10} r={2.5} fill={ACCENT_RED} />
-                    </Svg>
-                  </View>
-                )}
-
-                {/* BADGE DE STATUS */}
-                <View
-                  style={[
-                    styles.statusBadge,
-                    item.status === "evolving" && { backgroundColor: theme.badgeSuccess },
-                    item.status === "stable" && { backgroundColor: theme.badgeNeutral, borderColor: theme.badgeNeutralBorder, borderWidth: 1 },
-                    item.status === "bodyweight" && { backgroundColor: theme.badgeNeutral, borderColor: theme.badgeNeutralBorder, borderWidth: 1 },
-                    item.status === "declining" && { backgroundColor: theme.badgeError },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.statusBadgeText,
-                      item.status === "evolving" && { color: theme.badgeSuccessText, fontWeight: "800" },
-                      item.status === "stable" && { color: theme.badgeNeutralText, fontWeight: "700" },
-                      item.status === "bodyweight" && { color: theme.badgeNeutralText, fontWeight: "800" },
-                      item.status === "declining" && { color: theme.badgeErrorText, fontWeight: "800" },
-                    ]}
-                  >
-                    {item.badgeLabel}
-                  </Text>
-                </View>
-              </View>
-            </TouchableOpacity>
-          );
-        }}
+        renderItem={({ item, index }) => (
+          <ExerciseEvolutionRow item={item} index={index} accent={accent} onPress={handleOpenExerciseDetail} />
+        )}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Ionicons name="barbell-outline" size={44} color={TEXT_SUBTLE} />
-            <Text style={styles.emptyTitle}>Nenhum exercício encontrado</Text>
-            <Text style={styles.emptySubtitle}>
+            <View style={[styles.emptyIcon, { backgroundColor: `${accent}1F` }]}>
+              <Ionicons name="barbell-outline" size={22} color={accent} />
+            </View>
+            <Text style={[styles.emptyTitle, { color: theme.text }]}>Nenhum exercício encontrado</Text>
+            <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
               Tente buscar por outro nome ou remover o filtro de período.
             </Text>
           </View>
@@ -741,7 +628,7 @@ export default function ExercisePerformanceScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyleSheet({
   container: {
     flex: 1,
     backgroundColor: BG_DARK,
@@ -802,7 +689,7 @@ const styles = StyleSheet.create({
   // LIST CONTENT
   listContent: {
     paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingTop: 14,
     paddingBottom: 40,
   },
 
@@ -899,11 +786,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: CARD_BG,
-    borderRadius: 10,
-    paddingHorizontal: 12,
+    borderRadius: 14,
+    paddingHorizontal: 14,
     borderWidth: 1,
     borderColor: BORDER_COLOR,
-    height: 42,
+    height: 46,
     marginBottom: 12,
   },
   searchIcon: {
@@ -997,6 +884,11 @@ const styles = StyleSheet.create({
   statusBadgeTextDeclining: {
     color: RED_BADGE_TEXT,
   },
+
+  listHeadRow: { flexDirection: "row", alignItems: "baseline", gap: 8, marginTop: 6, marginBottom: 10 },
+  listHeadTitle: { fontSize: 17, fontWeight: "800" },
+  listHeadCount: { fontSize: 13, fontWeight: "700" },
+  emptyIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },
 
   // ESTADO VAZIO
   emptyContainer: {

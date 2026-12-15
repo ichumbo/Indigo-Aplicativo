@@ -1,1251 +1,710 @@
-import React, { useEffect, useState, useMemo, useRef } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import {
-  ArrowLeft,
-  Plus,
-  Trash2,
-  Save,
-  CheckCircle2,
-  AlertCircle,
-  Dumbbell,
-  Copy,
-  Link2,
-  Unlink,
-  Eye,
-  FileText,
-  TrendingUp,
-  X,
-  Search,
-  Smartphone,
-  ChevronDown,
-  ChevronUp,
-  Clock,
-  Check,
-  Share2,
-  Sliders,
-  Layers,
-  ArrowUp,
-  ArrowDown,
-  Sparkles,
-  Info,
-  User
-} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Check, CloudOff, Copy, Dumbbell, Keyboard, Library, Loader2, Plus, Redo2, Send, Trash2, Undo2, Users } from 'lucide-react';
 import { apiClient } from '../api/client';
-import { StudentProfile, Exercise } from '../types';
-import { Modal } from '../components/common/Modal';
+import type { Exercise } from '../types';
+import { useWorkspace } from '../workspace/WorkspaceContext';
+import { useToast } from '../components/ui/Toast';
+import { Button } from '../components/ui/Button';
+import { buttonClass } from '../components/ui/buttonClass';
+import { Drawer, Modal } from '../components/ui/Overlay';
+import { EmptyState } from '../components/ui/EmptyState';
 import { Loader } from '../components/common/Loader';
-import '../workout-editor.css';
+import { editorHistoryReducer, comboInfo, historyGroup, type EditorAction } from '../workouts/editorReducer';
+import { initHistory } from '../workouts/history';
+import { useTouchDrag, type DragPayload, type DropTarget } from '../workouts/useTouchDrag';
+import { ExerciseCatalog, CATALOG_MIME, type CatalogPick } from '../workouts/ExerciseCatalog';
+import { ExerciseCard, EX_MIME } from '../workouts/ExerciseCard';
+import {
+  addDaysIso,
+  dayLetter,
+  daysFromPlan,
+  daysFromStructure,
+  newDay,
+  toApiSessions,
+  validateDays,
+  type EditorDay,
+  type RawPlan,
+  type SessionStatus,
+  type WorkoutTemplate,
+} from '../workouts/model';
+import '../styles/workouts.css';
+import '../styles/editor-touch.css';
 
-export interface WorkoutSetDetail {
-  id: string;
-  setNumber: number;
-  reps: string;
-  load: string;
-  restSeconds: number;
-  notes?: string;
-}
+type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'local' | 'error';
 
-export interface WorkoutSubstitution {
-  alternativeName: string;
-  reason: string;
-}
-
-export interface WorkoutExerciseItem {
-  id: string;
+interface Meta {
   name: string;
-  category: string;
-  muscleGroup: string;
-  videoUrl?: string;
-  thumbnailUrl?: string;
-  observation?: string;
-  cadence?: string;
-  sets: WorkoutSetDetail[];
-  sectionId?: string;
-  combinationId?: string;
-  combinationLabel?: string;
-  substitutions?: WorkoutSubstitution[];
-}
-
-export interface WorkoutSectionHeader {
-  id: string;
-  title: string;
-  order: number;
-  icon?: string;
-}
-
-export interface WorkoutGeneralInfo {
-  name: string;
-  startDate: string;
-  endDate: string;
+  objective: string;
+  studentId: string;
+  validUntil: string;
   notes: string;
-  releaseToStudent: boolean;
-  notifyExpiration: boolean;
-  splitByWeekDay: boolean;
-  recommendedDays: string[];
-  coverUrl?: string;
+  durationDays: number;
+  status: string;
 }
 
-// Fallback images
-const getExerciseImage = (ex: { name: string; category?: string; thumbnail_url?: string; thumbnailUrl?: string }): string => {
-  if (ex.thumbnail_url) return ex.thumbnail_url;
-  if (ex.thumbnailUrl) return ex.thumbnailUrl;
+const AUTOSAVE_MS = 1500;
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+const MOD = isMac ? '⌘' : 'Ctrl';
 
-  const name = (ex.name || '').toLowerCase();
-  if (name.includes('supino reto')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Bench_Press_-_Medium_Grip/0.jpg';
-  if (name.includes('inclinado') || name.includes('crucifixo')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Incline_Dumbbell_Press/0.jpg';
-  if (name.includes('puxada')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Close-Grip_Front_Lat_Pulldown/0.jpg';
-  if (name.includes('remada')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Bent_Over_Barbell_Row/0.jpg';
-  if (name.includes('agachamento')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Full_Squat/0.jpg';
-  if (name.includes('leg press')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Leg_Press/0.jpg';
-  if (name.includes('rosca') || name.includes('bíceps') || name.includes('biceps')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/EZ-Bar_Curl/0.jpg';
-  if (name.includes('tríceps') || name.includes('triceps') || name.includes('corda')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Triceps_Pushdown_-_Rope_Attachment/0.jpg';
-  if (name.includes('elevação lateral') || name.includes('ombro') || name.includes('desenvolvimento')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Side_Lateral_Raise/0.jpg';
-  if (name.includes('rodinha') || name.includes('abdominal') || name.includes('core') || name.includes('prancha')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Ab_Roller/0.jpg';
-  if (name.includes('terra') || name.includes('deadlift')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Deadlift/0.jpg';
+const STATUS_LABEL: Record<SessionStatus, string> = { liberado: 'Liberado', bloqueado: 'Bloqueado', rascunho: 'Rascunho' };
 
-  return 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=600';
-};
+function SaveIndicator({ state, at, live }: { state: SaveState; at: string | null; live: boolean }) {
+  const map: Record<SaveState, { icon: ReactNode; text: string }> = {
+    idle: { icon: <Check size={14} />, text: 'Sem alterações' },
+    dirty: { icon: <span className="we-dot" />, text: live ? 'Alterações não publicadas' : 'Alterado…' },
+    saving: { icon: <Loader2 size={14} className="we-spin" />, text: 'Salvando…' },
+    saved: { icon: <Check size={14} />, text: at ? `Salvo às ${at}` : 'Salvo' },
+    local: { icon: <Check size={14} />, text: at ? `Rascunho local · ${at}` : 'Rascunho local' },
+    error: { icon: <CloudOff size={14} />, text: 'Falha ao salvar' },
+  };
+  const m = map[state];
+  return (
+    <span className={`we-save we-save--${state}`} role="status" aria-live="polite">
+      {m.icon}
+      {m.text}
+    </span>
+  );
+}
 
-const WORKOUT_COVER_PRESETS = [
-  { id: 'chest', label: 'Força / Supino', url: 'https://images.unsplash.com/photo-1534367507873-d2d7e24c797f?w=800&auto=format&fit=crop&q=60' },
-  { id: 'back', label: 'Costas / Halteres', url: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=800&auto=format&fit=crop&q=60' },
-  { id: 'legs', label: 'Pernas / Agachamento', url: 'https://images.unsplash.com/photo-1574680096145-d05b474e2155?w=800&auto=format&fit=crop&q=60' },
-  { id: 'cardio', label: 'Cardio / Corrida', url: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=800&auto=format&fit=crop&q=60' },
-];
+const nowTime = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
-export const WorkoutEditorPage: React.FC = () => {
+export function WorkoutEditorPage() {
+  const { id, templateId } = useParams<{ id?: string; templateId?: string }>();
+  const location = useLocation();
+  const isTemplate = location.pathname.startsWith('/treinos/modelos');
+  const entityId = isTemplate ? templateId : id;
+  const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { id } = useParams<{ id: string }>();
-  const [searchParams] = useSearchParams();
-  const preselectedStudentId = searchParams.get('studentId') || searchParams.get('student_id') || '';
+  const toast = useToast();
+  const { students, refresh } = useWorkspace();
 
-  const [students, setStudents] = useState<StudentProfile[]>([]);
-  const [exercisesCatalog, setExercisesCatalog] = useState<Exercise[]>([]);
-  const [loadingInitial, setLoadingInitial] = useState<boolean>(true);
-
-  // Core Data
-  const [studentId, setStudentId] = useState<string>(preselectedStudentId);
-  const [info, setInfo] = useState<WorkoutGeneralInfo>({
-    name: 'Treino A — Foco Hipertrofia',
-    startDate: new Date().toISOString().slice(0, 10),
-    endDate: new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10),
+  const [hist, dispatchHist] = useReducer(editorHistoryReducer, [] as EditorDay[], initHistory);
+  const days = hist.present;
+  const canUndo = hist.past.length > 0;
+  const canRedo = hist.future.length > 0;
+  const [activeDay, setActiveDay] = useState<string | null>(null);
+  const [meta, setMeta] = useState<Meta>(() => ({
+    name: '',
+    objective: 'Hipertrofia',
+    studentId: params.get('studentId') ?? '',
+    validUntil: addDaysIso(60),
     notes: '',
-    releaseToStudent: true,
-    notifyExpiration: true,
-    splitByWeekDay: false,
-    recommendedDays: ['Segunda', 'Quarta', 'Sexta'],
-    coverUrl: WORKOUT_COVER_PRESETS[0].url,
-  });
+    durationDays: 60,
+    status: 'rascunho',
+  }));
+  const [catalog, setCatalog] = useState<Exercise[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [dragOver, setDragOver] = useState<{ key: string; pos: 'before' | 'after' } | null>(null);
 
-  const [sections, setSections] = useState<WorkoutSectionHeader[]>([
-    { id: 'sec-1', title: 'Aquecimento & Mobilidade', order: 1, icon: 'flame' },
-    { id: 'sec-2', title: 'Exercícios Principais', order: 2, icon: 'shield' },
-  ]);
+  const editVersion = useRef(0);
+  const savedVersion = useRef(0);
+  const savingRef = useRef(false);
+  const skipLoad = useRef<string | null>(null);
+  const focusedEx = useRef<string | null>(null);
+  const pendingFocus = useRef<string | null>(null);
 
-  const [exercises, setExercises] = useState<WorkoutExerciseItem[]>([]);
+  const draftKey = `dc_workout_draft_${isTemplate ? 'tpl' : 'plan'}_${entityId ?? 'new'}`;
+  const live = !isTemplate && !!entityId && meta.status === 'ativo';
 
-  // UI Panels
-  const [showMobilePreview, setShowMobilePreview] = useState(false);
-  const [showCatalogSidebar, setShowCatalogSidebar] = useState(true);
-  const [showAddSectionModal, setShowAddSectionModal] = useState(false);
-  const [newSectionTitle, setNewSectionTitle] = useState('');
+  const dispatch = useCallback((a: EditorAction) => {
+    editVersion.current += 1;
+    dispatchHist({ type: 'do', action: a, group: historyGroup(a), at: Date.now() });
+    setSaveState('dirty');
+  }, []);
 
-  // Catalog Filters
-  const [catalogSearch, setCatalogSearch] = useState('');
-  const [catalogCategory, setCatalogCategory] = useState('Todos');
+  const undo = useCallback(() => {
+    editVersion.current += 1;
+    dispatchHist({ type: 'undo' });
+    setSaveState('dirty');
+  }, []);
+  const redo = useCallback(() => {
+    editVersion.current += 1;
+    dispatchHist({ type: 'redo' });
+    setSaveState('dirty');
+  }, []);
 
-  // Autosave and Change Tracking
-  const [isDirty, setIsDirty] = useState(false);
-  const [lastAutoSaveTime, setLastAutoSaveTime] = useState<string | null>(null);
+  const patchMeta = useCallback((p: Partial<Meta>) => {
+    editVersion.current += 1;
+    setMeta((m) => ({ ...m, ...p }));
+    setSaveState('dirty');
+  }, []);
 
-  // Saving & Publishing States
-  const [saving, setSaving] = useState(false);
-  const [publishing, setPublishing] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [validationErrors, setValidationErrors] = useState<string[]>([]);
-  const [publishedWorkout, setPublishedWorkout] = useState<any | null>(null);
-
-  // Normalizer for accent-free search
-  const normalizeText = (text: string) => {
-    return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  };
-
-  // 1. Initial Data Load
+  // ---------- Carga inicial ----------
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [studentsRes, exercisesRes] = await Promise.all([
-          apiClient.get('/students'),
-          apiClient.get('/exercises'),
-        ]);
-        setStudents(studentsRes.data.students || []);
-        setExercisesCatalog(exercisesRes.data.exercises || []);
-
-        if (id) {
-          try {
-            const planRes = await apiClient.get(`/workouts/${id}`);
-            const plan = planRes.data.workout || planRes.data.trainingPlan || planRes.data;
-            if (plan) {
-              setInfo({
-                name: plan.name || 'Treino',
-                startDate: plan.start_at || plan.created_at?.slice(0, 10) || new Date().toISOString().slice(0, 10),
-                endDate: plan.valid_until || new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10),
-                notes: plan.notes || '',
-                releaseToStudent: plan.status === 'ativo',
-                notifyExpiration: true,
-                splitByWeekDay: false,
-                recommendedDays: ['Segunda', 'Quarta', 'Sexta'],
-                coverUrl: plan.cover_image_url || WORKOUT_COVER_PRESETS[0].url,
-              });
-              if (plan.student_id) setStudentId(plan.student_id);
-
-              const activeSession = plan.sessions?.[0];
-              const activeVersion = activeSession?.active_version || activeSession?.versions?.[0];
-              const loadedExercises = activeVersion?.exercises;
-              if (Array.isArray(loadedExercises) && loadedExercises.length > 0) {
-                setExercises(
-                  loadedExercises.map((lex: any, idx: number) => ({
-                    id: lex.id || `ex-${idx}`,
-                    name: lex.name,
-                    category: lex.muscle_group || 'Geral',
-                    muscleGroup: lex.muscle_group || 'Geral',
-                    cadence: lex.tempo || '3-0-1-0',
-                    observation: lex.observation || '',
-                    combinationId: lex.combination_id || undefined,
-                    combinationLabel: lex.combination_label || undefined,
-                    videoUrl: lex.video_url || undefined,
-                    thumbnailUrl: getExerciseImage(lex),
-                    sets: Array.isArray(lex.planned_set_details) && lex.planned_set_details.length > 0
-                      ? lex.planned_set_details
-                      : Array.from({ length: lex.planned_sets || 3 }).map((_, sIdx) => ({
-                          id: `s-${sIdx + 1}`,
-                          setNumber: sIdx + 1,
-                          reps: String(lex.planned_reps || 10),
-                          load: String(lex.planned_load || 20),
-                          restSeconds: lex.rest_seconds || 60,
-                        })),
-                  }))
-                );
-              }
-            }
-          } catch (fetchErr) {
-            console.warn('Erro ao carregar treino existente:', fetchErr);
-          }
-        } else {
-          // Default initial exercise if brand new workout
-          setExercises((prev) =>
-            prev.length > 0
-              ? prev
-              : [
-                  {
-                    id: 'ex-init-1',
-                    name: 'Supino Reto com Barra',
-                    category: 'Peito',
-                    muscleGroup: 'Peito',
-                    cadence: '3-0-1-0',
-                    thumbnailUrl: 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Bench_Press_-_Medium_Grip/0.jpg',
-                    observation: 'Escápulas firmes no banco. Controle na fase excêntrica.',
-                    sets: [
-                      { id: 's1', setNumber: 1, reps: '10', load: '30', restSeconds: 90 },
-                      { id: 's2', setNumber: 2, reps: '10', load: '35', restSeconds: 90 },
-                      { id: 's3', setNumber: 3, reps: '8', load: '40', restSeconds: 90 },
-                    ],
-                  },
-                ]
-          );
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoadingInitial(false);
-      }
+    let cancelled = false;
+    apiClient
+      .get('/exercises')
+      .then((r) => {
+        if (!cancelled) setCatalog(r.data?.exercises ?? []);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
     };
-    fetchData();
-  }, [id]);
+  }, []);
 
-  // 2. Draft Storage Key
-  const draftKey = `dragoncorp_workout_draft_${id || 'new'}`;
-
-  // 3. Debounced Autosave to localStorage (FASE 19)
+  const initialStudent = params.get('studentId');
   useEffect(() => {
-    if (loadingInitial) return;
-    setIsDirty(true);
-
-    const timer = setTimeout(() => {
-      const draftPayload = { info, studentId, exercises, sections, updatedAt: new Date().toISOString() };
-      localStorage.setItem(draftKey, JSON.stringify(draftPayload));
-      setLastAutoSaveTime(new Date().toLocaleTimeString('pt-BR'));
-    }, 1200);
-
-    return () => clearTimeout(timer);
-  }, [info, studentId, exercises, sections, loadingInitial, draftKey]);
-
-  // 4. Warn beforeunload if unsaved
-  useEffect(() => {
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (isDirty) {
-        e.preventDefault();
-        e.returnValue = '';
-      }
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [isDirty]);
-
-  // 5. Catalog Filter with Accent Insensitive Debounce
-  const filteredCatalog = useMemo(() => {
-    const q = normalizeText(catalogSearch);
-    return exercisesCatalog.filter((ex) => {
-      const matchesCat = catalogCategory === 'Todos' || ex.category === catalogCategory;
-      const matchesSearch = !q || normalizeText(ex.name).includes(q) || normalizeText(ex.category).includes(q);
-      return matchesCat && matchesSearch;
-    });
-  }, [exercisesCatalog, catalogCategory, catalogSearch]);
-
-  // Exercise Actions
-  const handleAddExerciseFromCatalog = (catalogItem: Exercise) => {
-    const newEx: WorkoutExerciseItem = {
-      id: `ex-${Date.now()}`,
-      name: catalogItem.name,
-      category: catalogItem.category,
-      muscleGroup: catalogItem.category,
-      thumbnailUrl: catalogItem.thumbnail_url || getExerciseImage(catalogItem),
-      videoUrl: catalogItem.video_url,
-      cadence: '3-0-1-0',
-      observation: '',
-      sets: [
-        { id: `s-${Date.now()}-1`, setNumber: 1, reps: '10', load: '20', restSeconds: 60 },
-        { id: `s-${Date.now()}-2`, setNumber: 2, reps: '10', load: '20', restSeconds: 60 },
-        { id: `s-${Date.now()}-3`, setNumber: 3, reps: '10', load: '20', restSeconds: 60 },
-      ],
-    };
-    setExercises((prev) => [...prev, newEx]);
-  };
-
-  const handleRemoveExercise = (index: number) => {
-    setExercises((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const handleDuplicateExercise = (index: number) => {
-    const target = exercises[index];
-    const duplicated: WorkoutExerciseItem = {
-      ...target,
-      id: `ex-${Date.now()}`,
-      name: `${target.name} (Cópia)`,
-      sets: target.sets.map((s, idx) => ({ ...s, id: `s-${Date.now()}-${idx}` })),
-    };
-    const updated = [...exercises];
-    updated.splice(index + 1, 0, duplicated);
-    setExercises(updated);
-  };
-
-  const handleMoveExercise = (index: number, direction: 'up' | 'down') => {
-    const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= exercises.length) return;
-    const updated = [...exercises];
-    const temp = updated[index];
-    updated[index] = updated[targetIndex];
-    updated[targetIndex] = temp;
-    setExercises(updated);
-  };
-
-  // Series Spreadsheet Actions (FASE 13 & 14)
-  const handleAddSet = (exerciseIndex: number) => {
-    setExercises((prev) => {
-      const next = [...prev];
-      const target = next[exerciseIndex];
-      const lastSet = target.sets[target.sets.length - 1];
-      const newSet: WorkoutSetDetail = {
-        id: `s-${Date.now()}`,
-        setNumber: target.sets.length + 1,
-        reps: lastSet ? lastSet.reps : '10',
-        load: lastSet ? lastSet.load : '20',
-        restSeconds: lastSet ? lastSet.restSeconds : 60,
-      };
-      target.sets = [...target.sets, newSet];
-      return next;
-    });
-  };
-
-  const handleRemoveSet = (exerciseIndex: number, setIndex: number) => {
-    setExercises((prev) => {
-      const next = [...prev];
-      const target = next[exerciseIndex];
-      if (target.sets.length <= 1) return prev; // Keep at least 1 set
-      target.sets = target.sets.filter((_, i) => i !== setIndex).map((s, idx) => ({ ...s, setNumber: idx + 1 }));
-      return next;
-    });
-  };
-
-  const handleUpdateSetField = (exerciseIndex: number, setIndex: number, field: keyof WorkoutSetDetail, value: any) => {
-    setExercises((prev) => {
-      const next = [...prev];
-      const target = next[exerciseIndex];
-      target.sets = target.sets.map((s, i) => i === setIndex ? { ...s, [field]: value } : s);
-      return next;
-    });
-  };
-
-  const handleReplicateSetOneToAll = (exerciseIndex: number) => {
-    setExercises((prev) => {
-      const next = [...prev];
-      const target = next[exerciseIndex];
-      if (!target.sets.length) return prev;
-      const firstSet = target.sets[0];
-      target.sets = target.sets.map((s) => ({
-        ...s,
-        load: firstSet.load,
-        reps: firstSet.reps,
-        restSeconds: firstSet.restSeconds,
-      }));
-      return next;
-    });
-  };
-
-  // Bi-set / Tri-set Actions (FASE 15)
-  const handleToggleBiSet = (index: number) => {
-    if (index >= exercises.length - 1) return;
-    const next = [...exercises];
-    const current = next[index];
-    const following = next[index + 1];
-
-    if (current.combinationId) {
-      // Unlink
-      current.combinationId = undefined;
-      current.combinationLabel = undefined;
-      following.combinationId = undefined;
-      following.combinationLabel = undefined;
-    } else {
-      // Link as BI-SET
-      const comboId = `combo-${Date.now()}`;
-      current.combinationId = comboId;
-      current.combinationLabel = 'BI-SET';
-      following.combinationId = comboId;
-      following.combinationLabel = 'BI-SET';
-    }
-    setExercises(next);
-  };
-
-  // Pre-publication Validation (FASE 21)
-  const validateWorkout = (): boolean => {
-    const errors: string[] = [];
-    if (!studentId) {
-      errors.push('Selecione o aluno destinatário deste treino.');
-    }
-    if (!info.name.trim() || info.name.trim().length < 3) {
-      errors.push('Informe um nome com pelo menos 3 caracteres para o treino.');
-    }
-    if (exercises.length === 0) {
-      errors.push('Adicione ao menos um exercício à ficha de musculação.');
-    }
-    exercises.forEach((ex, i) => {
-      if (!ex.sets || ex.sets.length === 0) {
-        errors.push(`O exercício ${i + 1} (${ex.name}) precisa de pelo menos uma série.`);
-      }
-    });
-
-    setValidationErrors(errors);
-    return errors.length === 0;
-  };
-
-  // Save as Draft or Publish
-  const handleSave = async (status: 'ativo' | 'rascunho') => {
-    if (!validateWorkout()) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (entityId && skipLoad.current === entityId) {
+      skipLoad.current = null;
       return;
     }
-
-    if (status === 'ativo') {
-      setPublishing(true);
-    } else {
-      setSaving(true);
+    let cancelled = false;
+    const finish = (d: EditorDay[], m?: Partial<Meta>) => {
+      if (cancelled) return;
+      dispatchHist({ type: 'reset', present: d });
+      setActiveDay(d[0]?.key ?? null);
+      if (m) setMeta((cur) => ({ ...cur, ...m }));
+      editVersion.current = 0;
+      savedVersion.current = 0;
+      setLoading(false);
+    };
+    if (!entityId) {
+      const raw = localStorage.getItem(draftKey);
+      if (raw) {
+        try {
+          const draft = JSON.parse(raw) as { days: EditorDay[]; meta: Meta };
+          finish(draft.days, { ...draft.meta, studentId: initialStudent ?? draft.meta.studentId });
+          setSaveState('local');
+          return;
+        } catch {
+          localStorage.removeItem(draftKey);
+        }
+      }
+      finish([newDay(0)], { name: isTemplate ? 'Novo modelo' : '' });
+      setSaveState('idle');
+      return;
     }
-    setErrorMessage(null);
+    const req = isTemplate ? apiClient.get(`/workout-templates/${entityId}`) : apiClient.get(`/workouts/${entityId}`);
+    req
+      .then((r) => {
+        if (isTemplate) {
+          const t = r.data.template as WorkoutTemplate;
+          finish(daysFromStructure(t.sessions ?? []), { name: t.name, objective: t.objective ?? '', notes: t.notes ?? '', durationDays: t.duration_days ?? 60 });
+        } else {
+          const p = r.data.workout as RawPlan;
+          finish(daysFromPlan(p), {
+            name: p.name,
+            objective: p.objective ?? '',
+            studentId: p.student_id,
+            validUntil: (p.valid_until ?? addDaysIso(60)).slice(0, 10),
+            notes: p.notes ?? '',
+            status: p.status,
+          });
+        }
+        if (!cancelled) setSaveState('idle');
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError(isTemplate ? 'Modelo não encontrado.' : 'Treino não encontrado.');
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [entityId, isTemplate, draftKey, initialStudent]);
 
-    try {
-      const sessionExercises = exercises.map((ex, order) => ({
-        name: ex.name,
-        muscleGroup: ex.category || ex.muscleGroup || 'Peito',
-        order: order + 1,
-        combinationId: ex.combinationId || null,
-        combinationLabel: ex.combinationLabel || null,
-        plannedSets: ex.sets.length || 3,
-        plannedSetDetails: ex.sets,
-        plannedReps: parseInt(ex.sets[0]?.reps) || 10,
-        plannedLoad: parseFloat(ex.sets[0]?.load) || 0,
-        loadUnit: 'kg',
-        restSeconds: ex.sets[0]?.restSeconds || 60,
-        observation: ex.observation || '',
-        videoUrl: ex.videoUrl || null,
-      }));
-
-      const payload = {
-        studentId: studentId,
-        name: info.name.trim(),
-        objective: 'Hipertrofia e Força',
-        frequencyPerWeek: info.recommendedDays.length || 3,
-        validUntil: info.endDate,
-        notes: info.notes,
-        status: status,
-        coverImageUrl: info.coverUrl,
-        sessions: [
-          {
-            name: info.name || 'Sessão Principal',
-            identifier: 'Treino A',
-            objective: 'Hipertrofia e Força',
-            level: 'intermediario',
-            exercises: sessionExercises,
-          },
-        ],
-        exercises: sessionExercises,
+  // ---------- Salvamento ----------
+  const save = useCallback(
+    async (opts: { publish?: boolean; silent?: boolean } = {}) => {
+      if (savingRef.current) return false;
+      const problem = validateDays(days);
+      const fail = (msg: string) => {
+        if (!opts.silent) toast.show(msg, 'error');
+        return false;
       };
+      if (meta.name.trim().length < 3) return fail('Dê um nome ao treino (mín. 3 letras).');
+      if (problem) return fail(problem);
+      if (!isTemplate && !meta.studentId) return fail('Escolha o aluno.');
 
-      let res;
-      if (id) {
-        res = await apiClient.put(`/workouts/${id}`, payload);
-      } else {
-        res = await apiClient.post('/workouts', payload);
+      savingRef.current = true;
+      const versionAtStart = editVersion.current;
+      setSaveState('saving');
+      try {
+        let newId: string | null = null;
+        if (isTemplate) {
+          const body = {
+            name: meta.name.trim(),
+            objective: meta.objective || null,
+            notes: meta.notes || null,
+            durationDays: meta.durationDays,
+            frequencyPerWeek: Math.min(7, days.length),
+            sessions: toApiSessions(days, false),
+          };
+          const res = entityId ? await apiClient.put(`/workout-templates/${entityId}`, body) : await apiClient.post('/workout-templates', body);
+          if (!entityId) newId = res.data.template.id;
+        } else {
+          const status = opts.publish ? 'ativo' : entityId ? meta.status : 'rascunho';
+          const body = {
+            studentId: meta.studentId,
+            name: meta.name.trim(),
+            objective: meta.objective || 'Hipertrofia',
+            notes: meta.notes || null,
+            validUntil: meta.validUntil,
+            frequencyPerWeek: Math.min(7, days.length),
+            status,
+            sessions: toApiSessions(days, true),
+          };
+          const res = entityId ? await apiClient.put(`/workouts/${entityId}`, body) : await apiClient.post('/workouts', body);
+          const plan = res.data.workout as RawPlan;
+          const fresh = daysFromPlan(plan);
+          // sincroniza ids/status das sessões criadas no servidor sem perder o que foi digitado durante o envio
+          // aplica também ao histórico, para desfazer não "perder" ids e duplicar sessões no próximo salvamento
+          const byKey = new Map(days.map((d, i) => [d.key, { id: fresh[i]?.id ?? d.id, status: fresh[i]?.status ?? d.status }]));
+          dispatchHist({
+            type: 'mapAll',
+            fn: (snap) => snap.map((d) => {
+              const f = byKey.get(d.key);
+              return f && (f.id !== d.id || f.status !== d.status) ? { ...d, id: f.id, status: f.status } : d;
+            }),
+          });
+          setMeta((m) => ({ ...m, status: plan.status }));
+          if (!entityId) newId = plan.id;
+        }
+        localStorage.removeItem(draftKey);
+        savedVersion.current = versionAtStart;
+        setSavedAt(nowTime());
+        setSaveState(editVersion.current === versionAtStart ? 'saved' : 'dirty');
+        if (!opts.silent) toast.show(opts.publish ? 'Treino publicado para o aluno.' : isTemplate ? 'Modelo salvo.' : 'Treino salvo.');
+        if (newId) {
+          skipLoad.current = newId;
+          navigate(isTemplate ? `/treinos/modelos/${newId}/editar` : `/treinos/${newId}/editar`, { replace: true });
+        }
+        if (!isTemplate) void refresh();
+        return true;
+      } catch (err) {
+        const msg = (err as { response?: { data?: { message?: string } } }).response?.data?.message ?? 'Falha ao salvar.';
+        setSaveState('error');
+        return fail(msg);
+      } finally {
+        savingRef.current = false;
       }
+    },
+    [days, meta, isTemplate, entityId, draftKey, navigate, toast, refresh],
+  );
 
-      // Clear local draft upon confirmed save
-      localStorage.removeItem(draftKey);
-      setIsDirty(false);
-
-      if (status === 'ativo') {
-        setPublishedWorkout(res.data.workout || payload);
-      } else {
-        alert('Rascunho de treino salvo com sucesso!');
-        navigate('/treinos');
+  // Autosave: servidor para modelos e rascunhos existentes; local para novos. Treinos publicados só salvam ao publicar.
+  useEffect(() => {
+    if (loading || saveState !== 'dirty') return;
+    const t = window.setTimeout(() => {
+      const serverAutosave = !!entityId && (isTemplate || meta.status === 'rascunho');
+      if (serverAutosave && !validateDays(days)) {
+        void save({ silent: true });
+      } else if (!entityId) {
+        localStorage.setItem(draftKey, JSON.stringify({ days, meta }));
+        setSavedAt(nowTime());
+        setSaveState('local');
       }
-    } catch (err: any) {
-      setErrorMessage(err.response?.data?.message || 'Falha ao salvar o treino. Verifique os campos e tente novamente.');
-    } finally {
-      setSaving(false);
-      setPublishing(false);
+    }, AUTOSAVE_MS);
+    return () => window.clearTimeout(t);
+  }, [days, meta, loading, saveState, entityId, isTemplate, draftKey, save]);
+
+  useEffect(() => {
+    const onBefore = (e: BeforeUnloadEvent) => {
+      if (entityId && editVersion.current !== savedVersion.current) e.preventDefault();
+    };
+    window.addEventListener('beforeunload', onBefore);
+    return () => window.removeEventListener('beforeunload', onBefore);
+  }, [entityId]);
+
+  // Foco pendente (nova série via Enter)
+  useEffect(() => {
+    if (!pendingFocus.current) return;
+    const el = document.querySelector<HTMLElement>(`[data-focus="${pendingFocus.current}"]`);
+    if (el) {
+      el.focus();
+      if (el instanceof HTMLInputElement) el.select();
+      pendingFocus.current = null;
     }
-  };
+  });
+  const requestFocus = useCallback((fid: string) => {
+    pendingFocus.current = fid;
+  }, []);
 
-  const handleBackWithCheck = () => {
-    if (isDirty) {
-      const confirmLeave = window.confirm('Você possui alterações não salvas. Deseja realmente sair do montador de treino?');
-      if (!confirmLeave) return;
+  const day = days.find((d) => d.key === activeDay) ?? days[0];
+  const dayKey = day?.key;
+
+  const saveRef = useRef(save);
+  const undoRef = useRef(undo);
+  const redoRef = useRef(redo);
+  useEffect(() => {
+    saveRef.current = save;
+    undoRef.current = undo;
+    redoRef.current = redo;
+  }, [save, undo, redo]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      const key = e.key.toLowerCase();
+      const native = e.target instanceof Element && !!e.target.closest('[data-native-undo]');
+      if (mod && key === 'z' && !native && !e.altKey) {
+        e.preventDefault();
+        if (e.shiftKey) redoRef.current();
+        else undoRef.current();
+      } else if (mod && key === 'y' && !e.shiftKey && !native && !isMac) {
+        e.preventDefault();
+        redoRef.current();
+      } else if (mod && key === 's') {
+        e.preventDefault();
+        void saveRef.current();
+      } else if (mod && key === 'd') {
+        e.preventDefault();
+        if (focusedEx.current && dayKey) dispatch({ type: 'duplicateExercise', day: dayKey, ex: focusedEx.current });
+      } else if (e.key === '/' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement)) {
+        const el = document.querySelector<HTMLInputElement>('.we-side [data-catalog-search]');
+        if (el && el.offsetParent) {
+          e.preventDefault();
+          e.stopPropagation();
+          el.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [dayKey, dispatch]);
+
+  const onPick = useCallback(
+    (p: CatalogPick) => {
+      if (!dayKey) return;
+      dispatch({ type: 'addExercise', day: dayKey, ...p });
+      setCatalogOpen(false);
+      window.requestAnimationFrame(() => {
+        const items = document.querySelectorAll('.we-ex');
+        items[items.length - 1]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      });
+    },
+    [dayKey, dispatch],
+  );
+
+  const onFocusEx = useCallback((k: string) => {
+    focusedEx.current = k;
+  }, []);
+
+  const onDragOverCard = useCallback((key: string, pos: 'before' | 'after') => {
+    setDragOver((cur) => (cur?.key === key && cur.pos === pos ? cur : { key, pos }));
+  }, []);
+
+  const handleDrop = useCallback(
+    (e: DragEvent, targetIndex: number) => {
+      if (!dayKey) return;
+      e.preventDefault();
+      setDragOver(null);
+      const moving = e.dataTransfer.getData(EX_MIME);
+      if (moving) {
+        dispatch({ type: 'moveExercise', day: dayKey, ex: moving, to: targetIndex });
+        return;
+      }
+      const raw = e.dataTransfer.getData(CATALOG_MIME);
+      if (!raw) return;
+      try {
+        const p = JSON.parse(raw) as CatalogPick;
+        dispatch({ type: 'addExercise', day: dayKey, ...p, index: targetIndex });
+      } catch {
+        /* payload inválido: ignora */
+      }
+    },
+    [dayKey, dispatch],
+  );
+
+  const exercisesOfDay = day?.exercises;
+  const touchDrag = useTouchDrag({
+    onOver: (t: DropTarget) => setDragOver(t),
+    onDrop: (t: DropTarget, p: DragPayload) => {
+      setDragOver(null);
+      if (!t || !dayKey || !exercisesOfDay) return;
+      const idx = t.key === '__end' ? exercisesOfDay.length : exercisesOfDay.findIndex((x) => x.key === t.key) + (t.pos === 'after' ? 1 : 0);
+      if (p.kind === 'ex') dispatch({ type: 'moveExercise', day: dayKey, ex: p.key, to: idx });
+      else {
+        dispatch({ type: 'addExercise', day: dayKey, ...p.pick, index: idx });
+        setCatalogOpen(false);
+      }
+    },
+  });
+  const onDropCard = useCallback(
+    (e: DragEvent, key: string) => {
+      const idx = exercisesOfDay?.findIndex((x) => x.key === key) ?? -1;
+      const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      handleDrop(e, idx + (e.clientY < r.top + r.height / 2 ? 0 : 1));
+    },
+    [exercisesOfDay, handleDrop],
+  );
+
+  const combos = useMemo(() => comboInfo(exercisesOfDay ?? []), [exercisesOfDay]);
+  const studentName = students.find((s) => s.id === meta.studentId)?.name;
+  const totals = useMemo(() => {
+    let ex = 0;
+    let sets = 0;
+    for (const d of days) {
+      ex += d.exercises.length;
+      for (const e of d.exercises) sets += e.sets.length;
     }
-    navigate('/treinos');
-  };
+    return { ex, sets };
+  }, [days]);
 
-  if (loadingInitial) return <Loader text="Carregando montador de treino profissional..." />;
+  if (loading) return <Loader text="Abrindo editor…" />;
+  if (error) {
+    return (
+      <EmptyState
+        icon={<Dumbbell size={20} />}
+        title={error}
+        action={
+          <Link to="/treinos" className={buttonClass('secondary')}>
+            Voltar para Treinos
+          </Link>
+        }
+      />
+    );
+  }
 
-  const selectedStudentObj = students.find((s) => s.id === studentId);
+  const catalogEl = <ExerciseCatalog exercises={catalog} onPick={onPick} target={day?.name || 'o dia'} onTouchDrag={touchDrag} />;
+  const published = meta.status === 'ativo' && !!entityId;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, width: '100%', minHeight: '100vh', paddingBottom: 60 }}>
-      {/* 1. FIXED COMPACT STICKY HEADER (FASE 10) */}
-      <div className="workout-sticky-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-          <button
-            type="button"
-            onClick={handleBackWithCheck}
-            className="admin-btn admin-btn-secondary"
-            style={{ padding: '6px 10px' }}
-            title="Voltar para a lista de treinos"
-          >
-            <ArrowLeft size={15} />
-          </button>
-
-          <div>
+    <div className="we">
+      <header className="we-top">
+        <div className="we-top__left">
+          <Link to={isTemplate ? '/treinos?aba=modelos' : '/treinos'} className={buttonClass('ghost', 'sm', true)} aria-label="Voltar para Treinos">
+            <ArrowLeft size={18} />
+          </Link>
+          <div className="we-top__title">
+            <span className="dc-eyebrow">{isTemplate ? 'Modelo de treino' : entityId ? `Treino${studentName ? ` · ${studentName}` : ''}` : 'Novo treino'}</span>
             <input
-              type="text"
-              value={info.name}
-              onChange={(e) => setInfo({ ...info, name: e.target.value })}
-              className="workout-header-title-input"
-              placeholder="Nome da ficha de treino..."
-              title="Clique para editar o nome da ficha"
+              className="we-title"
+              data-native-undo=""
+              value={meta.name}
+              placeholder={isTemplate ? 'Nome do modelo' : 'Nome do treino (ex.: Hipertrofia ABC)'}
+              aria-label="Nome do treino"
+              onChange={(e) => patchMeta({ name: e.target.value })}
             />
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, color: '#A1A1AA', paddingLeft: 8 }}>
-              <span>{exercises.length} exercícios adicionados</span>
-              <span>•</span>
-              {lastAutoSaveTime ? (
-                <span style={{ color: '#10B981', display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <Check size={11} /> Salvo auto às {lastAutoSaveTime}
-                </span>
-              ) : (
-                <span>Rascunho local ativo</span>
-              )}
-            </div>
           </div>
         </div>
-
-        {/* Action Controls */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {/* Mobile Preview Toggle */}
-          <button
-            type="button"
-            onClick={() => setShowMobilePreview(!showMobilePreview)}
-            className="admin-btn admin-btn-secondary"
-            style={{ 
-              borderColor: showMobilePreview ? '#D90000' : '#2C2C2C',
-              color: showMobilePreview ? '#FFFFFF' : '#A1A1AA',
-              backgroundColor: showMobilePreview ? 'rgba(217, 0, 0, 0.15)' : '#1E1E1E'
-            }}
-          >
-            <Smartphone size={14} color={showMobilePreview ? '#D90000' : 'currentColor'} />
-            <span>Prévia Mobile</span>
-          </button>
-
-          {/* Toggle Catalog in desktop */}
-          <button
-            type="button"
-            onClick={() => setShowCatalogSidebar(!showCatalogSidebar)}
-            className="admin-btn admin-btn-secondary"
-            title="Ocultar/Exibir Biblioteca de Exercícios"
-          >
-            <Dumbbell size={14} />
-            <span>Biblioteca</span>
-          </button>
-
-          {/* Save Draft */}
-          <button
-            type="button"
-            onClick={() => handleSave('rascunho')}
-            disabled={saving || publishing}
-            className="admin-btn admin-btn-secondary"
-          >
-            <Save size={14} />
-            <span>{saving ? 'Gravando...' : 'Salvar Rascunho'}</span>
-          </button>
-
-          {/* Publish Main CTA */}
-          <button
-            type="button"
-            onClick={() => handleSave('ativo')}
-            disabled={saving || publishing}
-            className="admin-btn admin-btn-primary"
-            style={{ padding: '8px 20px', fontWeight: 800 }}
-          >
-            <CheckCircle2 size={15} />
-            <span>{publishing ? 'Publicando...' : 'Publicar Treino'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Validation Errors Notice (FASE 21) */}
-      {validationErrors.length > 0 && (
-        <div style={{ 
-          backgroundColor: 'rgba(239, 68, 68, 0.12)', 
-          border: '1px solid #EF4444', 
-          borderRadius: 8, 
-          padding: 14, 
-          color: '#FCA5A5',
-          fontSize: 12.5,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 6
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
-            <AlertCircle size={16} color="#EF4444" />
-            <span>Pendências para publicação do treino:</span>
+        <div className="we-top__right">
+          <SaveIndicator state={saveState} at={savedAt} live={live} />
+          <div className="we-history" role="group" aria-label="Histórico de edição">
+            <Button variant="ghost" size="sm" iconOnly icon={<Undo2 size={16} />} aria-label="Desfazer" title={`Desfazer (${MOD} Z)`} disabled={!canUndo} onClick={undo} />
+            <Button variant="ghost" size="sm" iconOnly icon={<Redo2 size={16} />} aria-label="Refazer" title={`Refazer (${isMac ? '⇧⌘ Z' : 'Ctrl Y'})`} disabled={!canRedo} onClick={redo} />
           </div>
-          <ul style={{ paddingLeft: 24, margin: 0 }}>
-            {validationErrors.map((err, idx) => (
-              <li key={idx}>{err}</li>
-            ))}
-          </ul>
+          <Button variant="ghost" size="sm" iconOnly icon={<Keyboard size={16} />} aria-label="Atalhos de teclado" title="Atalhos" onClick={() => setHelpOpen(true)} />
+          {isTemplate ? (
+            <>
+              {entityId ? (
+                <Button size="sm" icon={<Users size={15} />} onClick={() => navigate(`/treinos?aba=modelos&aplicar=${entityId}`)}>
+                  Aplicar a alunos
+                </Button>
+              ) : null}
+              <Button variant="primary" size="sm" icon={<Check size={15} />} onClick={() => void save()}>
+                Salvar modelo
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button size="sm" onClick={() => void save()}>
+                {published ? 'Salvar' : 'Salvar rascunho'}
+              </Button>
+              <Button variant="primary" size="sm" icon={<Send size={15} />} onClick={() => void save({ publish: true })}>
+                {published ? 'Publicar alterações' : 'Publicar'}
+              </Button>
+            </>
+          )}
         </div>
-      )}
+      </header>
 
-      {errorMessage && (
-        <div style={{ backgroundColor: 'rgba(239, 68, 68, 0.1)', border: '1px solid #EF4444', borderRadius: 8, padding: 14, color: '#FCA5A5', fontSize: 13 }}>
-          {errorMessage}
-        </div>
-      )}
-
-      {/* 2. TOP CONTEXT BAR: Student Selector & Expiration Dates (FASE 11) */}
-      <div className="admin-card" style={{ padding: 14 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, alignItems: 'center' }}>
-          {/* Student Selector */}
-          <div>
-            <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#A1A1AA', marginBottom: 4, textTransform: 'uppercase' }}>
-              Aluno Destinatário <span style={{ color: '#EF4444' }}>*</span>
-            </label>
-            <select
-              value={studentId}
-              onChange={(e) => setStudentId(e.target.value)}
-              className="admin-filter-select"
-              style={{ width: '100%', borderColor: !studentId ? '#EF4444' : '#2C2C2C' }}
-            >
-              <option value="">Selecione o aluno...</option>
-              {students.map((st) => (
-                <option key={st.id} value={st.id}>
-                  {st.full_name} ({st.main_goal || 'Consultoria'})
+      <div className="we-meta">
+        {isTemplate ? (
+          <label className="we-meta__f">
+            <span>Duração padrão</span>
+            <select className="dc-input" value={meta.durationDays} onChange={(e) => patchMeta({ durationDays: Number(e.target.value) })}>
+              {[30, 45, 60, 90].map((d) => (
+                <option key={d} value={d}>
+                  {d} dias
                 </option>
               ))}
             </select>
-          </div>
-
-          {/* Valid until date */}
-          <div>
-            <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#A1A1AA', marginBottom: 4, textTransform: 'uppercase' }}>
-              Validade da Ficha
+          </label>
+        ) : (
+          <>
+            <label className="we-meta__f we-meta__f--grow">
+              <span>Aluno</span>
+              <select className="dc-input" value={meta.studentId} disabled={!!entityId} onChange={(e) => patchMeta({ studentId: e.target.value })}>
+                <option value="">Escolha o aluno…</option>
+                {students.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+                {meta.studentId && !studentName ? <option value={meta.studentId}>Aluno vinculado</option> : null}
+              </select>
             </label>
-            <input
-              type="date"
-              value={info.endDate}
-              onChange={(e) => setInfo({ ...info, endDate: e.target.value })}
-              className="admin-filter-input"
-              style={{ width: '100%' }}
-            />
-          </div>
-
-          {/* Days per week */}
-          <div>
-            <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#A1A1AA', marginBottom: 4, textTransform: 'uppercase' }}>
-              Frequência Semanal
+            <label className="we-meta__f">
+              <span>Válido até</span>
+              <input type="date" className="dc-input" value={meta.validUntil} onChange={(e) => patchMeta({ validUntil: e.target.value })} />
             </label>
-            <div style={{ display: 'flex', gap: 4 }}>
-              {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((day) => {
-                const isSelected = info.recommendedDays.includes(day);
-                return (
-                  <button
-                    key={day}
-                    type="button"
-                    onClick={() => {
-                      const next = isSelected 
-                        ? info.recommendedDays.filter((d) => d !== day)
-                        : [...info.recommendedDays, day];
-                      setInfo({ ...info, recommendedDays: next });
-                    }}
-                    style={{
-                      flex: 1,
-                      padding: '6px 2px',
-                      fontSize: 11,
-                      fontWeight: 700,
-                      borderRadius: 4,
-                      border: isSelected ? '1px solid #D90000' : '1px solid #282828',
-                      backgroundColor: isSelected ? 'rgba(217, 0, 0, 0.2)' : '#1E1E1E',
-                      color: isSelected ? '#FFFFFF' : '#71717A',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    {day}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* General Notes */}
-          <div>
-            <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#A1A1AA', marginBottom: 4, textTransform: 'uppercase' }}>
-              Orientações Gerais do Treino
-            </label>
-            <input
-              type="text"
-              placeholder="Ex: Aquecer 5min no elíptico antes de iniciar..."
-              value={info.notes}
-              onChange={(e) => setInfo({ ...info, notes: e.target.value })}
-              className="admin-filter-input"
-              style={{ width: '100%' }}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* 3. WORKSPACE 3-AREA LAYOUT (FASE 9) */}
-      <div className="workout-workspace-grid">
-        {/* AREA 2: EXERCISE CATALOG SIDEBAR (FASE 12) */}
-        {showCatalogSidebar && (
-          <div className="workout-catalog-sidebar">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Dumbbell size={16} color="#D90000" />
-                <span style={{ fontSize: 13, fontWeight: 800, color: '#FFFFFF' }}>Biblioteca de Exercícios</span>
-              </div>
-              <span style={{ fontSize: 11, color: '#71717A' }}>{filteredCatalog.length} itens</span>
-            </div>
-
-            {/* Catalog Search */}
-            <div style={{ position: 'relative' }}>
-              <Search size={14} style={{ position: 'absolute', left: 10, top: 10, color: '#71717A' }} />
-              <input
-                type="text"
-                placeholder="Buscar (sem acentos)..."
-                value={catalogSearch}
-                onChange={(e) => setCatalogSearch(e.target.value)}
-                className="admin-filter-input"
-                style={{ width: '100%', paddingLeft: 32, fontSize: 12, height: 34 }}
-              />
-            </div>
-
-            {/* Muscle Group Chips */}
-            <div style={{ display: 'flex', gap: 4, overflowX: 'auto', paddingBottom: 4 }}>
-              {['Todos', 'Peito', 'Costas', 'Pernas', 'Braços', 'Ombros', 'Core'].map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setCatalogCategory(cat)}
-                  style={{
-                    padding: '4px 8px',
-                    borderRadius: 4,
-                    fontSize: 10.5,
-                    fontWeight: 700,
-                    border: catalogCategory === cat ? '1px solid #D90000' : '1px solid #282828',
-                    backgroundColor: catalogCategory === cat ? '#D90000' : '#1C1C1C',
-                    color: '#FFFFFF',
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap'
-                  }}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-
-            {/* Exercises List */}
-            <div className="workout-catalog-list">
-              {filteredCatalog.length === 0 ? (
-                <div style={{ padding: '30px 10px', textAlign: 'center', color: '#71717A', fontSize: 12 }}>
-                  Nenhum exercício encontrado.
-                </div>
-              ) : (
-                filteredCatalog.slice(0, 40).map((exItem) => (
-                  <div
-                    key={exItem.id}
-                    className="workout-catalog-item"
-                    onClick={() => handleAddExerciseFromCatalog(exItem)}
-                    title="Clique para adicionar imediatamente à ficha"
-                  >
-                    <img
-                      src={exItem.thumbnail_url || getExerciseImage(exItem)}
-                      alt={exItem.name}
-                      style={{ width: 38, height: 38, borderRadius: 6, objectFit: 'cover', backgroundColor: '#000' }}
-                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                    />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: '#FFFFFF', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {exItem.name}
-                      </div>
-                      <div style={{ fontSize: 10.5, color: '#A1A1AA' }}>{exItem.category}</div>
-                    </div>
-                    <button
-                      type="button"
-                      style={{
-                        backgroundColor: '#D90000',
-                        color: '#FFFFFF',
-                        border: 'none',
-                        borderRadius: 4,
-                        width: 26,
-                        height: 26,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer',
-                        flexShrink: 0
-                      }}
-                      title="Adicionar à ficha"
-                    >
-                      <Plus size={14} />
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
+          </>
         )}
-
-        {/* AREA 3: PRESCRIPTION WORKSPACE (FASE 13 & 14) */}
-        <div className="workout-prescription-area">
-          {exercises.length === 0 ? (
-            <div className="admin-card" style={{ padding: 40, textAlign: 'center' }}>
-              <Dumbbell size={40} color="#71717A" style={{ margin: '0 auto 12px' }} />
-              <h3 style={{ fontSize: 16, color: '#FFFFFF', marginBottom: 6 }}>Nenhum exercício na ficha ainda</h3>
-              <p style={{ fontSize: 13, color: '#A1A1AA', marginBottom: 16 }}>
-                Selecione exercícios na biblioteca lateral para compor a ficha de treino do aluno.
-              </p>
-            </div>
-          ) : (
-            exercises.map((ex, exIndex) => {
-              const isBiSet = Boolean(ex.combinationId);
-              return (
-                <div
-                  key={ex.id}
-                  className={`workout-exercise-card ${isBiSet ? 'workout-biset-group' : ''}`}
-                >
-                  {/* Exercise Top Row */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <span style={{ 
-                        width: 24, 
-                        height: 24, 
-                        borderRadius: '50%', 
-                        backgroundColor: '#1E1E1E', 
-                        color: '#D90000', 
-                        fontSize: 12, 
-                        fontWeight: 800, 
-                        display: 'flex', 
-                        alignItems: 'center', 
-                        justifyContent: 'center' 
-                      }}>
-                        {exIndex + 1}
-                      </span>
-
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <h4 style={{ fontSize: 14, fontWeight: 800, color: '#FFFFFF', margin: 0 }}>{ex.name}</h4>
-                          {isBiSet && (
-                            <span className="workout-biset-chip">
-                              <Link2 size={10} /> {ex.combinationLabel || 'BI-SET'}
-                            </span>
-                          )}
-                        </div>
-                        <span style={{ fontSize: 11, color: '#71717A' }}>
-                          {ex.category} • {ex.sets.length} séries planejadas
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Top Action Pills */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      {/* Move Up/Down */}
-                      <button
-                        type="button"
-                        onClick={() => handleMoveExercise(exIndex, 'up')}
-                        disabled={exIndex === 0}
-                        className="quick-pill-btn"
-                        title="Mover para cima"
-                      >
-                        <ArrowUp size={12} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleMoveExercise(exIndex, 'down')}
-                        disabled={exIndex === exercises.length - 1}
-                        className="quick-pill-btn"
-                        title="Mover para baixo"
-                      >
-                        <ArrowDown size={12} />
-                      </button>
-
-                      {/* Bi-Set Conjugate Toggle */}
-                      {exIndex < exercises.length - 1 && (
-                        <button
-                          type="button"
-                          onClick={() => handleToggleBiSet(exIndex)}
-                          className="quick-pill-btn"
-                          style={{ color: isBiSet ? '#EF4444' : '#FFFFFF' }}
-                          title="Agrupar com o próximo exercício em Bi-set"
-                        >
-                          {isBiSet ? <Unlink size={12} /> : <Link2 size={12} />}
-                          <span>{isBiSet ? 'Desagrupar' : 'Bi-Set'}</span>
-                        </button>
-                      )}
-
-                      {/* Duplicate */}
-                      <button
-                        type="button"
-                        onClick={() => handleDuplicateExercise(exIndex)}
-                        className="quick-pill-btn"
-                        title="Duplicar este exercício"
-                      >
-                        <Copy size={12} />
-                      </button>
-
-                      {/* Remove */}
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveExercise(exIndex)}
-                        className="quick-pill-btn"
-                        style={{ color: '#EF4444' }}
-                        title="Remover exercício da ficha"
-                      >
-                        <Trash2 size={12} />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* SERIES SPREADSHEET TABLE (FASE 13 & 14) */}
-                  <div className="series-table-container">
-                    <table className="series-table">
-                      <thead>
-                        <tr>
-                          <th style={{ width: 50 }}>Série</th>
-                          <th style={{ width: 90 }}>Carga (kg)</th>
-                          <th style={{ width: 90 }}>Reps</th>
-                          <th style={{ width: 90 }}>Descanso</th>
-                          <th>Observação / Variação da Série</th>
-                          <th style={{ width: 40, textAlign: 'right' }}></th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {ex.sets.map((s, sIdx) => (
-                          <tr key={s.id}>
-                            <td style={{ fontWeight: 700, color: '#A1A1AA' }}>
-                              #{s.setNumber}
-                            </td>
-                            <td>
-                              <input
-                                type="text"
-                                value={s.load}
-                                onChange={(e) => handleUpdateSetField(exIndex, sIdx, 'load', e.target.value)}
-                                className="series-input-small"
-                                placeholder="0"
-                              />
-                            </td>
-                            <td>
-                              <input
-                                type="text"
-                                value={s.reps}
-                                onChange={(e) => handleUpdateSetField(exIndex, sIdx, 'reps', e.target.value)}
-                                className="series-input-small"
-                                placeholder="10"
-                              />
-                            </td>
-                            <td>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                                <input
-                                  type="number"
-                                  value={s.restSeconds}
-                                  onChange={(e) => handleUpdateSetField(exIndex, sIdx, 'restSeconds', parseInt(e.target.value, 10) || 60)}
-                                  className="series-input-small"
-                                  style={{ width: 52 }}
-                                />
-                                <span style={{ fontSize: 10, color: '#71717A' }}>s</span>
-                              </div>
-                            </td>
-                            <td>
-                              <input
-                                type="text"
-                                value={s.notes || ''}
-                                onChange={(e) => handleUpdateSetField(exIndex, sIdx, 'notes', e.target.value)}
-                                placeholder="Ex: drop-set na última repetição..."
-                                style={{
-                                  width: '100%',
-                                  backgroundColor: 'transparent',
-                                  border: 'none',
-                                  color: '#D4D4D8',
-                                  fontSize: 12,
-                                  outline: 'none'
-                                }}
-                              />
-                            </td>
-                            <td style={{ textAlign: 'right' }}>
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveSet(exIndex, sIdx)}
-                                style={{ background: 'none', border: 'none', color: '#71717A', cursor: 'pointer', padding: 2 }}
-                                title="Excluir série"
-                              >
-                                <X size={13} />
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Fast Action Buttons for Sets */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <button
-                        type="button"
-                        onClick={() => handleAddSet(exIndex)}
-                        className="quick-pill-btn"
-                        style={{ color: '#FFFFFF', backgroundColor: '#222222' }}
-                      >
-                        <Plus size={12} />
-                        <span>Adicionar Série</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleReplicateSetOneToAll(exIndex)}
-                        className="quick-pill-btn"
-                        title="Copia os valores da série 1 para todas as séries deste exercício"
-                      >
-                        <Copy size={12} />
-                        <span>Replicar Série 1 para Todas</span>
-                      </button>
-                    </div>
-
-                    <div style={{ fontSize: 11, color: '#71717A' }}>
-                      Cadência sugerida: <code style={{ color: '#D90000' }}>{ex.cadence || '3-0-1-0'}</code>
-                    </div>
-                  </div>
-
-                  {/* General Exercise Observation */}
-                  <div>
-                    <input
-                      type="text"
-                      placeholder="Instrução técnica para o aluno (ex: não estender totalmente os cotovelos)..."
-                      value={ex.observation || ''}
-                      onChange={(e) => {
-                        const next = [...exercises];
-                        next[exIndex].observation = e.target.value;
-                        setExercises(next);
-                      }}
-                      className="admin-filter-input"
-                      style={{ width: '100%', fontSize: 12 }}
-                    />
-                  </div>
-                </div>
-              );
-            })
-          )}
+        <label className="we-meta__f">
+          <span>Objetivo</span>
+          <input className="dc-input" data-native-undo="" value={meta.objective} onChange={(e) => patchMeta({ objective: e.target.value })} placeholder="Hipertrofia" />
+        </label>
+        <div className="we-meta__stats" aria-label="Resumo do treino">
+          <span>
+            <b className="dc-num">{days.length}</b> {days.length === 1 ? 'dia' : 'dias'}
+          </span>
+          <span>
+            <b className="dc-num">{totals.ex}</b> exercícios
+          </span>
+          <span>
+            <b className="dc-num">{totals.sets}</b> séries
+          </span>
         </div>
       </div>
 
-      {/* 4. REAL-TIME MOBILE PREVIEW DRAWER (FASE 20) */}
-      {showMobilePreview && (
-        <div className="mobile-simulator-drawer">
-          <div className="mobile-simulator-header">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Smartphone size={16} color="#D90000" />
-              <span style={{ fontSize: 13, fontWeight: 700, color: '#FFFFFF' }}>Visão Real do Aluno (Mobile)</span>
-            </div>
+      <div className="we-grid">
+        <aside className="we-side" aria-label="Biblioteca de exercícios">
+          {catalogEl}
+        </aside>
+
+        <section className="we-build" aria-label="Montagem do treino">
+          <div className="we-days" role="tablist" aria-label="Dias do treino">
+            {days.map((d, i) => (
+              <button key={d.key} type="button" role="tab" aria-selected={d.key === day?.key} className="we-day" onClick={() => setActiveDay(d.key)}>
+                <span className="we-day__letter">{dayLetter(i)}</span>
+                <span className="we-day__name">{d.name}</span>
+                <span className="we-day__count dc-num">{d.exercises.length}</span>
+                {!isTemplate ? <span className={`we-day__st we-day__st--${d.status}`} title={STATUS_LABEL[d.status]} /> : null}
+              </button>
+            ))}
             <button
               type="button"
-              onClick={() => setShowMobilePreview(false)}
-              style={{ background: 'none', border: 'none', color: '#71717A', cursor: 'pointer' }}
+              className="we-day we-day--add"
+              onClick={() => {
+                dispatch({ type: 'addDay' });
+                setActiveDay(null);
+                window.requestAnimationFrame(() => {
+                  const tabs = document.querySelectorAll<HTMLButtonElement>('.we-day:not(.we-day--add)');
+                  tabs[tabs.length - 1]?.click();
+                });
+              }}
             >
-              <X size={18} />
+              <Plus size={15} /> Dia
             </button>
           </div>
 
-          <div className="mobile-simulator-screen">
-            {/* Mobile Header Mockup */}
-            <div style={{ backgroundColor: '#1A1A1A', borderRadius: 8, padding: 12, border: '1px solid #282828' }}>
-              <div style={{ fontSize: 10, color: '#D90000', fontWeight: 800, textTransform: 'uppercase' }}>
-                Treino Vigente
-              </div>
-              <div style={{ fontSize: 15, fontWeight: 800, color: '#FFFFFF', marginTop: 2 }}>
-                {info.name}
-              </div>
-              <div style={{ fontSize: 11, color: '#A1A1AA', marginTop: 2 }}>
-                Aluno: {selectedStudentObj?.full_name || 'Aluno'} • {exercises.length} exercícios
-              </div>
-            </div>
-
-            {/* Mobile Exercises Cards */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {exercises.map((ex, idx) => (
-                <div
-                  key={ex.id}
-                  style={{
-                    backgroundColor: '#161616',
-                    border: ex.combinationId ? '1px solid #D90000' : '1px solid #242424',
-                    borderRadius: 8,
-                    padding: 10,
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <img
-                      src={ex.thumbnailUrl}
-                      alt={ex.name}
-                      style={{ width: 34, height: 34, borderRadius: 6, objectFit: 'cover' }}
-                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                    />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: '#FFFFFF', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {idx + 1}. {ex.name}
-                      </div>
-                      <div style={{ fontSize: 10, color: '#A1A1AA' }}>
-                        {ex.sets.length} séries • Descanso {ex.sets[0]?.restSeconds || 60}s
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Sets Pills */}
-                  <div style={{ display: 'flex', gap: 4, marginTop: 8, flexWrap: 'wrap' }}>
-                    {ex.sets.map((s) => (
-                      <span
-                        key={s.id}
-                        style={{
-                          backgroundColor: '#222222',
-                          color: '#FFFFFF',
-                          fontSize: 9.5,
-                          fontWeight: 600,
-                          padding: '2px 6px',
-                          borderRadius: 4
-                        }}
-                      >
-                        {s.reps} reps @ {s.load}kg
-                      </span>
-                    ))}
-                  </div>
+          {day ? (
+            <div className="we-dayhead">
+              <input className="dc-input we-dayhead__name" value={day.name} aria-label="Nome do dia" onChange={(e) => dispatch({ type: 'renameDay', day: day.key, name: e.target.value })} />
+              {!isTemplate ? (
+                <div className="we-seg" role="group" aria-label="Situação do dia para o aluno">
+                  {(['liberado', 'bloqueado'] as SessionStatus[]).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      aria-pressed={day.status === st || (st === 'liberado' && day.status === 'rascunho')}
+                      onClick={() => dispatch({ type: 'dayStatus', day: day.key, status: st })}
+                    >
+                      {STATUS_LABEL[st]}
+                    </button>
+                  ))}
                 </div>
+              ) : null}
+              <Button size="sm" variant="ghost" icon={<Copy size={15} />} onClick={() => dispatch({ type: 'duplicateDay', day: day.key })}>
+                Duplicar dia
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                iconOnly
+                className="we-danger"
+                icon={<Trash2 size={15} />}
+                aria-label="Excluir dia"
+                title="Excluir dia"
+                disabled={days.length <= 1}
+                onClick={() => {
+                  const idx = days.findIndex((d) => d.key === day.key);
+                  dispatch({ type: 'removeDay', day: day.key });
+                  setActiveDay(days[idx - 1]?.key ?? days[idx + 1]?.key ?? null);
+                }}
+              />
+              <Button size="sm" className="we-cat-btn" icon={<Library size={15} />} onClick={() => setCatalogOpen(true)}>
+                Exercício
+              </Button>
+            </div>
+          ) : null}
+
+          {day ? (
+            <ol
+              className="we-list"
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOver(null);
+              }}
+            >
+              {day.exercises.map((ex, i) => (
+                <ExerciseCard
+                  key={ex.key}
+                  day={day.key}
+                  ex={ex}
+                  index={i}
+                  combo={combos.get(ex.key)}
+                  linkedToNext={!!ex.comboId && day.exercises[i + 1]?.comboId === ex.comboId}
+                  hasNext={i < day.exercises.length - 1}
+                  dropPos={dragOver?.key === ex.key ? dragOver.pos : null}
+                  dispatch={dispatch}
+                  requestFocus={requestFocus}
+                  onFocusEx={onFocusEx}
+                  onDragOverCard={onDragOverCard}
+                  onDropCard={onDropCard}
+                  onTouchDrag={touchDrag}
+                />
               ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 5. SUCCESS CELEBRATION MODAL (FASE 22) */}
-      {publishedWorkout && (
-        <div className="admin-modal-overlay" style={{ zIndex: 1200 }}>
-          <div className="admin-modal-card" style={{ maxWidth: 520, textAlign: 'center', padding: 28 }}>
-            <div style={{ 
-              width: 52, 
-              height: 52, 
-              borderRadius: '50%', 
-              backgroundColor: 'rgba(16, 185, 129, 0.15)', 
-              color: '#10B981',
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'center',
-              margin: '0 auto 16px'
-            }}>
-              <CheckCircle2 size={28} />
-            </div>
-
-            <h3 style={{ fontSize: 18, fontWeight: 800, color: '#FFFFFF', marginBottom: 6 }}>
-              Treino Publicado com Sucesso!
-            </h3>
-            <p style={{ fontSize: 13, color: '#A1A1AA', lineHeight: 1.5, marginBottom: 20 }}>
-              A ficha <strong>{info.name}</strong> foi liberada e já está sincronizada em tempo real com o aplicativo mobile do aluno.
-            </p>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              <button
-                type="button"
-                onClick={() => {
-                  setPublishedWorkout(null);
-                  setShowMobilePreview(true);
+              <li
+                className={`we-drop${dragOver?.key === '__end' ? ' is-over' : ''}`}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  onDragOverCard('__end', 'after');
                 }}
-                className="admin-btn admin-btn-secondary"
-                style={{ justifyContent: 'center' }}
+                onDrop={(e) => handleDrop(e, day.exercises.length)}
               >
-                <Smartphone size={14} />
-                <span>Ver no Mobile</span>
-              </button>
+                {day.exercises.length === 0 ? 'Arraste exercícios da biblioteca para cá ou clique neles para adicionar.' : 'Solte aqui para adicionar ao fim'}
+              </li>
+            </ol>
+          ) : null}
 
-              <button
-                type="button"
-                onClick={() => {
-                  setPublishedWorkout(null);
-                  navigate(`/alunos/${studentId}`);
-                }}
-                className="admin-btn admin-btn-secondary"
-                style={{ justifyContent: 'center' }}
-              >
-                <User size={14} />
-                <span>Abrir Perfil do Aluno</span>
-              </button>
+          <label className="we-notes">
+            <span>Orientações gerais para o aluno</span>
+            <textarea className="dc-input" data-native-undo="" value={meta.notes} onChange={(e) => patchMeta({ notes: e.target.value })} placeholder="Aquecimento, progressão de carga, cuidados…" />
+          </label>
+        </section>
+      </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setPublishedWorkout(null);
-                  navigate('/treinos');
-                }}
-                className="admin-btn admin-btn-primary"
-                style={{ gridColumn: 'span 2', justifyContent: 'center' }}
-              >
-                <span>Voltar à Lista de Treinos</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Drawer open={catalogOpen} onClose={() => setCatalogOpen(false)} title="Adicionar exercício" className="we-cat-drawer">
+        {catalogOpen ? catalogEl : null}
+      </Drawer>
+
+      <Modal open={helpOpen} onClose={() => setHelpOpen(false)} title="Atalhos do editor">
+        <dl className="we-keys">
+          <dt><kbd className="dc-kbd">Enter</kbd></dt>
+          <dd>Nova série (com o cursor numa série)</dd>
+          <dt><kbd className="dc-kbd">{MOD} D</kbd></dt>
+          <dd>Duplicar o exercício em foco</dd>
+          <dt><kbd className="dc-kbd">{MOD} Z</kbd></dt>
+          <dd>Desfazer</dd>
+          <dt><kbd className="dc-kbd">{isMac ? '⇧⌘ Z' : 'Ctrl Y'}</kbd></dt>
+          <dd>Refazer</dd>
+          <dt><kbd className="dc-kbd">{MOD} S</kbd></dt>
+          <dd>Salvar agora</dd>
+          <dt><kbd className="dc-kbd">/</kbd></dt>
+          <dd>Buscar na biblioteca</dd>
+          <dt><kbd className="dc-kbd">{MOD} K</kbd></dt>
+          <dd>Paleta de comandos</dd>
+        </dl>
+        <p className="dc-muted we-keys__note">Modelos e rascunhos salvam sozinhos. Treinos já publicados guardam as edições até você clicar em “Publicar alterações”.</p>
+      </Modal>
     </div>
   );
-};
+}
