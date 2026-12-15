@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Controllers\Concerns\ScopesTrainerStudents;
 use App\Http\Controllers\Controller;
 use App\Models\ChatMessage;
 use App\Models\StudentProfile;
@@ -12,6 +13,8 @@ use Illuminate\Support\Str;
 
 class MessageController extends Controller
 {
+    use ScopesTrainerStudents;
+
     public function index(Request $request): JsonResponse
     {
         $trainer = $request->user();
@@ -56,6 +59,9 @@ class MessageController extends Controller
     public function messages(Request $request, string $studentId): JsonResponse
     {
         $trainer = $request->user();
+        if (! $this->isLinked($trainer, $studentId)) {
+            return response()->json(['message' => 'Aluno não vinculado a você.'], 403);
+        }
         $convId = "conv_{$trainer->id}_{$studentId}";
 
         $messages = ChatMessage::where('conversation_id', $convId)
@@ -87,11 +93,56 @@ class MessageController extends Controller
             return response()->json(['message' => 'studentId ou receiverId é obrigatório.'], 422);
         }
 
+        if (! $this->isLinked($trainer, $targetStudentId)) {
+            return response()->json(['message' => 'Aluno não vinculado a você.'], 403);
+        }
         $student = StudentProfile::findOrFail($targetStudentId);
+
+        $msg = $this->createMessage($trainer, $student, $validated['text'], $validated['tag'] ?? 'geral');
+
+        return response()->json([
+            'message' => 'Mensagem enviada com sucesso.',
+            'chatMessage' => $msg,
+        ], 201);
+    }
+
+    /**
+     * Envio em massa: mesma mensagem para vários alunos. Tudo ou nada —
+     * se algum id não for aluno vinculado (ACTIVE), nada é enviado (403).
+     */
+    public function broadcast(Request $request): JsonResponse
+    {
+        $trainer = $request->user();
+        if ($deny = $this->trainerOnly($trainer)) {
+            return $deny;
+        }
+        $validated = $request->validate([
+            'studentIds' => 'required|array|min:1|max:500',
+            'studentIds.*' => 'required|string|distinct',
+            'text' => 'required|string|min:1|max:1000',
+            'tag' => 'nullable|string|max:40',
+        ]);
+        if (! $this->allLinked($trainer, $validated['studentIds'])) {
+            return response()->json(['message' => 'Um ou mais alunos não estão vinculados a você. Nada foi enviado.'], 403);
+        }
+        $students = StudentProfile::whereIn('id', $validated['studentIds'])->get();
+        $sent = \Illuminate\Support\Facades\DB::transaction(fn () => $students->map(
+            fn ($s) => $this->createMessage($trainer, $s, $validated['text'], $validated['tag'] ?? 'aviso')
+        ));
+
+        return response()->json([
+            'message' => "Mensagem enviada para {$sent->count()} aluno(s).",
+            'sent' => $sent->count(),
+            'messages' => $sent->values(),
+        ], 201);
+    }
+
+    private function createMessage($trainer, StudentProfile $student, string $text, string $tag): ChatMessage
+    {
         $convId = "conv_{$trainer->id}_{$student->id}";
 
-        $msg = ChatMessage::create([
-            'id' => 'msg-' . Str::random(10),
+        return ChatMessage::create([
+            'id' => 'msg-' . Str::random(16),
             'conversation_id' => $convId,
             'sender_id' => $trainer->id,
             'sender_name' => $trainer->name,
@@ -99,14 +150,9 @@ class MessageController extends Controller
             'receiver_id' => $student->id,
             'receiver_name' => $student->full_name,
             'receiver_role' => 'STUDENT',
-            'text' => $validated['text'],
-            'tag' => $validated['tag'] ?? 'geral',
+            'text' => $text,
+            'tag' => $tag,
             'read' => false,
         ]);
-
-        return response()->json([
-            'message' => 'Mensagem enviada com sucesso.',
-            'chatMessage' => $msg,
-        ], 201);
     }
 }

@@ -2,87 +2,51 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Controllers\Concerns\ScopesTrainerStudents;
 use App\Http\Controllers\Controller;
+use App\Models\AgendaEvent;
 use App\Models\StudentProfile;
-use App\Models\TrainerStudent;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
+/**
+ * Agenda do personal persistida em agenda_events.
+ * Política: só o dono lê/edita; aluno vinculado (ACTIVE) quando informado.
+ */
 class AgendaController extends Controller
 {
+    use ScopesTrainerStudents;
+
+    private const TYPES = 'session,training,assessment,reassessment,consultation,expiration,manual';
+
+    private const STATUS_LABEL = ['scheduled' => 'Agendado', 'confirmed' => 'Confirmado', 'done' => 'Concluído', 'cancelled' => 'Cancelado'];
+
     public function index(Request $request): JsonResponse
     {
         $trainer = $request->user();
-        $studentIds = TrainerStudent::where('trainer_id', $trainer->id)
-            ->where('status', 'ACTIVE')
-            ->pluck('student_id');
+        $from = $request->query('from') ? Carbon::parse($request->query('from'))->startOfDay() : now()->subDays(31)->startOfDay();
+        $to = $request->query('to') ? Carbon::parse($request->query('to'))->endOfDay() : now()->addDays(92)->endOfDay();
 
-        $students = StudentProfile::whereIn('id', $studentIds)->get();
+        $events = AgendaEvent::where('trainer_id', $trainer->id)
+            ->whereBetween('start_at', [$from, $to])
+            ->with('student:id,full_name,avatar')
+            ->orderBy('start_at')
+            ->get()
+            ->map(fn ($e) => $this->present($e))
+            ->values();
 
-        $events = [];
-
-        // 1. Generate real assessment events
-        foreach ($students as $index => $student) {
-            $assessDate = now()->addDays(2 + $index)->setTime(9, 0);
-            $events[] = [
-                'id' => 'evt-assess-' . $student->id,
-                'trainerId' => $trainer->id,
-                'trainer_id' => $trainer->id,
-                'type' => 'assessment',
-                'title' => 'Reavaliação Física Periódica',
-                'detail' => 'Reavaliação de composição corporal e bioimpedância de ' . $student->full_name,
-                'notes' => 'Reavaliação de composição corporal e bioimpedância de ' . $student->full_name,
-                'startAt' => $assessDate->toIso8601String(),
-                'endAt' => $assessDate->copy()->addHour()->toIso8601String(),
-                'date' => $assessDate->format('Y-m-d'),
-                'time' => $assessDate->format('H:i'),
-                'studentId' => $student->id,
-                'student_id' => $student->id,
-                'studentName' => $student->full_name,
-                'student_name' => $student->full_name,
-                'studentAvatar' => $student->avatar,
-                'status' => 'scheduled',
-                'statusLabel' => 'Agendado',
-                'tone' => 'attention',
-                'createdAt' => now()->toIso8601String(),
-                'updatedAt' => now()->toIso8601String(),
-            ];
-
-            // 2. Training Session Follow-up
-            $sessionDate = now()->addDays(1 + $index)->setTime(14, 30);
-            $events[] = [
-                'id' => 'evt-session-' . $student->id,
-                'trainerId' => $trainer->id,
-                'trainer_id' => $trainer->id,
-                'type' => 'training',
-                'title' => 'Acompanhamento de Treino A',
-                'detail' => 'Sessão de hipertrofia e monitoramento de carga: ' . $student->full_name,
-                'notes' => 'Sessão de hipertrofia e monitoramento de carga: ' . $student->full_name,
-                'startAt' => $sessionDate->toIso8601String(),
-                'endAt' => $sessionDate->copy()->addHour()->toIso8601String(),
-                'date' => $sessionDate->format('Y-m-d'),
-                'time' => $sessionDate->format('H:i'),
-                'studentId' => $student->id,
-                'student_id' => $student->id,
-                'studentName' => $student->full_name,
-                'student_name' => $student->full_name,
-                'studentAvatar' => $student->avatar,
-                'status' => 'confirmed',
-                'statusLabel' => 'Confirmado',
-                'tone' => 'default',
-                'createdAt' => now()->toIso8601String(),
-                'updatedAt' => now()->toIso8601String(),
-            ];
-        }
+        $today = now()->toDateString();
 
         return response()->json([
             'events' => $events,
             'data' => $events,
             'summary' => [
-                'totalAppointments' => count($events),
-                'assessmentsThisWeek' => count($students),
-                'sessionsToday' => 1,
+                'totalAppointments' => $events->count(),
+                'assessmentsThisWeek' => $events->filter(fn ($e) => in_array($e['type'], ['assessment', 'reassessment'], true)
+                    && $e['date'] >= $today && $e['date'] <= now()->addDays(7)->toDateString())->count(),
+                'sessionsToday' => $events->where('date', $today)->count(),
             ],
         ]);
     }
@@ -90,82 +54,134 @@ class AgendaController extends Controller
     public function store(Request $request): JsonResponse
     {
         $trainer = $request->user();
-        
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'detail' => 'nullable|string',
-            'notes' => 'nullable|string',
-            'type' => 'required|string|in:session,training,assessment,reassessment,consultation,expiration,manual',
-            'startAt' => 'nullable|date',
-            'date' => 'nullable|string',
-            'time' => 'nullable|string',
-            'studentId' => 'nullable|string',
-            'student_id' => 'nullable|string',
-            'studentName' => 'nullable|string',
-            'student_name' => 'nullable|string',
+        if ($deny = $this->trainerOnly($trainer)) {
+            return $deny;
+        }
+        $v = $this->validated($request, true);
+        $studentId = $v['studentId'] ?? $v['student_id'] ?? null;
+        if ($studentId && ! $this->isLinked($trainer, $studentId)) {
+            return response()->json(['message' => 'Aluno não vinculado a você.'], 403);
+        }
+
+        $event = AgendaEvent::create([
+            'id' => 'evt-'.Str::lower(Str::random(14)),
+            'trainer_id' => $trainer->id,
+            'student_id' => $studentId,
+            'type' => $v['type'] === 'session' ? 'training' : $v['type'],
+            'title' => $v['title'],
+            'notes' => $v['notes'] ?? $v['detail'] ?? null,
+            'start_at' => $this->startFrom($v) ?? now()->addDay()->setTime(9, 0),
+            'duration_minutes' => $v['durationMinutes'] ?? 60,
+            'status' => $v['status'] ?? 'scheduled',
         ]);
 
-        $detailText = $validated['notes'] ?? $validated['detail'] ?? $validated['title'];
-        $studentId = $validated['student_id'] ?? $validated['studentId'] ?? null;
-        $studentName = $validated['student_name'] ?? $validated['studentName'] ?? null;
+        $out = $this->present($event->load('student'));
 
-        if (! $studentName && $studentId) {
-            $student = StudentProfile::find($studentId);
-            if ($student) {
-                $studentName = $student->full_name;
+        return response()->json(['message' => 'Compromisso agendado com sucesso!', 'event' => $out, 'data' => $out], 201);
+    }
+
+    public function update(Request $request, string $id): JsonResponse
+    {
+        $trainer = $request->user();
+        $event = AgendaEvent::where('trainer_id', $trainer->id)->find($id);
+        if (! $event) {
+            return response()->json(['message' => 'Compromisso não encontrado.'], 404);
+        }
+        $v = $this->validated($request, false);
+        if (array_key_exists('studentId', $v)) {
+            if ($v['studentId'] && ! $this->isLinked($trainer, $v['studentId'])) {
+                return response()->json(['message' => 'Aluno não vinculado a você.'], 403);
+            }
+            $event->student_id = $v['studentId'];
+        }
+        foreach (['title' => 'title', 'notes' => 'notes', 'status' => 'status', 'durationMinutes' => 'duration_minutes'] as $in => $col) {
+            if (array_key_exists($in, $v)) {
+                $event->{$col} = $v[$in];
             }
         }
+        if (isset($v['type'])) {
+            $event->type = $v['type'] === 'session' ? 'training' : $v['type'];
+        }
+        if ($start = $this->startFrom($v, $event->start_at)) {
+            $event->start_at = $start;
+        }
+        $event->save();
+        $out = $this->present($event->load('student'));
 
-        $dateStr = $validated['date'] ?? null;
-        $timeStr = $validated['time'] ?? '09:00';
+        return response()->json(['message' => 'Compromisso atualizado.', 'event' => $out, 'data' => $out]);
+    }
 
-        if (! empty($validated['startAt'])) {
-            $start = Carbon::parse($validated['startAt']);
-            $dateStr = $start->format('Y-m-d');
-            $timeStr = $start->format('H:i');
-            $startAtIso = $start->toIso8601String();
-        } elseif ($dateStr) {
-            $start = Carbon::parse("{$dateStr} {$timeStr}");
-            $startAtIso = $start->toIso8601String();
-        } else {
-            $start = now()->addDay()->setTime(9, 0);
-            $dateStr = $start->format('Y-m-d');
-            $timeStr = $start->format('H:i');
-            $startAtIso = $start->toIso8601String();
+    public function destroy(Request $request, string $id): JsonResponse
+    {
+        $deleted = AgendaEvent::where('trainer_id', $request->user()->id)->where('id', $id)->delete();
+
+        return $deleted
+            ? response()->json(['message' => 'Compromisso removido.'])
+            : response()->json(['message' => 'Compromisso não encontrado.'], 404);
+    }
+
+    private function validated(Request $request, bool $creating): array
+    {
+        $req = $creating ? 'required' : 'sometimes';
+
+        return $request->validate([
+            'title' => [$req, 'string', 'max:255'],
+            'detail' => 'nullable|string|max:2000',
+            'notes' => 'nullable|string|max:2000',
+            'type' => [$req, 'string', 'in:'.self::TYPES],
+            'startAt' => 'nullable|date',
+            'date' => 'nullable|date_format:Y-m-d',
+            'time' => ['nullable', 'regex:/^\d{2}:\d{2}$/'],
+            'durationMinutes' => 'nullable|integer|min:5|max:720',
+            'status' => 'nullable|in:scheduled,confirmed,done,cancelled',
+            'studentId' => 'nullable|string',
+            'student_id' => 'nullable|string',
+        ]);
+    }
+
+    private function startFrom(array $v, ?Carbon $current = null): ?Carbon
+    {
+        if (! empty($v['startAt'])) {
+            return Carbon::parse($v['startAt'])->setTimezone(config('app.timezone'));
+        }
+        if (! empty($v['date']) || ! empty($v['time'])) {
+            $date = $v['date'] ?? $current?->format('Y-m-d') ?? now()->addDay()->toDateString();
+            $time = $v['time'] ?? $current?->format('H:i') ?? '09:00';
+
+            return Carbon::parse("{$date} {$time}");
         }
 
-        $type = $validated['type'];
-        if ($type === 'session') {
-            $type = 'training';
-        }
+        return null;
+    }
 
-        $event = [
-            'id' => 'evt-' . uniqid(),
-            'trainerId' => $trainer->id,
-            'trainer_id' => $trainer->id,
-            'type' => $type,
-            'title' => $validated['title'],
-            'detail' => $detailText,
-            'notes' => $detailText,
-            'startAt' => $startAtIso,
-            'endAt' => $start->copy()->addHour()->toIso8601String(),
-            'date' => $dateStr,
-            'time' => $timeStr,
-            'studentId' => $studentId,
-            'student_id' => $studentId,
-            'studentName' => $studentName ?? 'Aluno',
-            'student_name' => $studentName ?? 'Aluno',
-            'status' => 'scheduled',
-            'statusLabel' => 'Agendado',
-            'tone' => in_array($type, ['assessment', 'reassessment']) ? 'attention' : 'default',
-            'createdAt' => now()->toIso8601String(),
-            'updatedAt' => now()->toIso8601String(),
+    private function present(AgendaEvent $e): array
+    {
+        $start = $e->start_at;
+        $name = $e->student?->full_name;
+        $tone = in_array($e->type, ['assessment', 'reassessment'], true) ? 'attention' : 'default';
+
+        return [
+            'id' => $e->id,
+            'trainerId' => $e->trainer_id,
+            'type' => $e->type,
+            'title' => $e->title,
+            'detail' => $e->notes,
+            'notes' => $e->notes,
+            'startAt' => $start->toIso8601String(),
+            'endAt' => $start->copy()->addMinutes($e->duration_minutes)->toIso8601String(),
+            'durationMinutes' => $e->duration_minutes,
+            'date' => $start->format('Y-m-d'),
+            'time' => $start->format('H:i'),
+            'studentId' => $e->student_id,
+            'student_id' => $e->student_id,
+            'studentName' => $name,
+            'student_name' => $name,
+            'studentAvatar' => $e->student?->avatar,
+            'status' => $e->status,
+            'statusLabel' => self::STATUS_LABEL[$e->status] ?? 'Agendado',
+            'tone' => $tone,
+            'createdAt' => $e->created_at?->toIso8601String(),
+            'updatedAt' => $e->updated_at?->toIso8601String(),
         ];
-
-        return response()->json([
-            'message' => 'Compromisso agendado com sucesso!',
-            'event' => $event,
-            'data' => $event,
-        ], 201);
     }
 }

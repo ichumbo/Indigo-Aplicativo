@@ -1,0 +1,66 @@
+/*
+ * DragonCorp Web — tokens da fundação (paridade com o app do personal).
+ * Carregado depois de index.css: sobrescreve superfícies para a paleta do app.
+ * Regras: sem gradiente, sem glow, sem emoji. Cor da marca sempre via --brand.
+ */
+:root {
+  /* Marca (atualizada em runtime por applyBrandTheme / GET /branding/{trainerId}) */
+  --brand: var(--brand-primary, #D90000);
+  --brand-12: color-mix(in srgb, var(--brand) 12%, transparent);
+  --brand-20: color-mix(in srgb, var(--brand) 20%, transparent);
+  --brand-40: color-mix(in srgb, var(--brand) 40%, transparent);
+  --on-brand: var(--brand-on-primary, #FFFFFF);
+
+  /* Superfícies (iguais ao app) */
+  --dc-bg: #0B0B0B;
+  --dc-card: #161616;
+  --dc-card-hover: #1B1B1B;
+  --dc-inner: #0E0E0E;
+  --dc-border: #262626;
+  --dc-border-strong: #333333;
+
+  /* Texto */
+  --dc-text: #FFFFFF;
+  --dc-text-2: #A1A1AA;
+  --dc-text-3: #8B8B94; /* AA (≥4.5:1) sobre #0B0B0B e #161616 */
+
+  /* Estados */
+  --dc-success: #22C55E;
+  --dc-warning: #F59E0B;
+  --dc-danger: #EF4444;
+  --dc-info: #3B82F6;
+
+  /* Geometria */
+  --dc-radius-card: 20px;
+  --dc-radius-inner: 14px;
+  --dc-radius-ctl: 12px;
+  --dc-radius-pill: 999px;
+  --dc-icon-square: 34px;
+  --dc-bar: 6px;
+
+  --dc-sidebar-w: 248px;
+  --dc-topbar-h: 64px;
+  --dc-bottomnav-h: 64px;
+
+  /* Escala tipográfica */
+  --dc-fs-xs: 11px;
+  --dc-fs-sm: 13px;
+  --dc-fs-md: 14px;
+  --dc-fs-lg: 17px;
+  --dc-fs-xl: 22px;
+  --dc-fs-num: 34px;
+  --dc-fs-hero: 52px;
+
+  --dc-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Alinha as páginas legadas à paleta do app */
+  --bg-app: var(--dc-bg);
+  --bg-primary: var(--dc-bg);
+  --card-bg: var(--dc-card);
+  --border-color: var(--dc-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dc-ease: linear; }
+  * { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+}

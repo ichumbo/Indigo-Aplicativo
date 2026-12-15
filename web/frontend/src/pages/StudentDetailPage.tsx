@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Dumbbell,
@@ -21,6 +21,7 @@ import {
   Trash2,
   Printer,
   Sparkles,
+  Pencil,
 } from 'lucide-react';
 import { apiClient } from '../api/client';
 import { Loader } from '../components/common/Loader';
@@ -28,10 +29,18 @@ import { EmptyState } from '../components/common/EmptyState';
 import { useAuth } from '../context/AuthContext';
 import { printAnamnesisReport } from '../utils/student-anamnesis-pdf';
 import { StudentLegacyFilesTab } from '../components/students/StudentLegacyFilesTab';
+import { StudentFinanceTab } from '../finance/StudentFinanceTab';
+import { StudentCheckinsTab } from '../checkins/StudentCheckinsTab';
+import { ExerciseThumb } from '../components/ui/ExerciseThumb';
+import { activeVersion, dayLetter, daysUntil, orderedSessions, sessionName, type RawPlan } from '../workouts/model';
+
+const TAB_IDS = ['overview', 'workouts', 'assessments', 'protocols', 'evolution', 'frequency', 'anamnesis', 'feedbacks', 'messages', 'notes', 'legacy_files', 'finance', 'checkins'] as const;
 
 export const StudentDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get('aba');
   const { user, trainerProfile } = useAuth();
 
   const [student, setStudent] = useState<any | null>(null);
@@ -48,7 +57,12 @@ export const StudentDetailPage: React.FC = () => {
     | 'messages'
     | 'notes'
     | 'legacy_files'
-  >('overview');
+    | 'finance'
+    | 'checkins'
+  >(() => {
+    const aba = initialTab;
+    return aba && TAB_IDS.includes(aba as (typeof TAB_IDS)[number]) ? (aba as 'overview') : 'overview';
+  });
 
   // Edit Modal State
   const [editModal, setEditModal] = useState<boolean>(false);
@@ -359,6 +373,8 @@ export const StudentDetailPage: React.FC = () => {
         </div>
       </div>
 
+      <div className="sd-grid">
+      <aside className="sd-aside" aria-label="Resumo do aluno">
       {/* 2. Student Hero Card (Clean Minimalist Surface, Zero Gradient) */}
       <div
         style={{
@@ -472,11 +488,11 @@ export const StudentDetailPage: React.FC = () => {
           <button
             type="button"
             onClick={handleCopyAccessLink}
-            className="btn btn-primary"
+            className="btn btn-secondary"
             style={{ width: '100%', padding: '10px 16px', fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
           >
             {copiedLink ? <CheckCircle2 size={16} /> : <Copy size={16} />}
-            <span>{copiedLink ? 'Link Copiado!' : 'Compartilhar Link de Acesso'}</span>
+            <span>{copiedLink ? 'Link copiado' : 'Copiar link de acesso do aluno'}</span>
           </button>
 
           <div style={{ display: 'flex', gap: 8 }}>
@@ -485,7 +501,7 @@ export const StudentDetailPage: React.FC = () => {
               className="btn btn-secondary"
               style={{ flex: 1, fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
             >
-              <Dumbbell size={14} style={{ color: 'var(--accent-red)' }} />
+              <Dumbbell size={14} style={{ color: 'var(--text-secondary)' }} />
               <span>+ Novo Treino</span>
             </button>
             <button
@@ -493,7 +509,7 @@ export const StudentDetailPage: React.FC = () => {
               className="btn btn-secondary"
               style={{ flex: 1, fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
             >
-              <Zap size={14} style={{ color: 'var(--accent-red)' }} />
+              <Zap size={14} style={{ color: 'var(--text-secondary)' }} />
               <span>+ Avaliar</span>
             </button>
             {getWhatsAppUrl() && (
@@ -519,7 +535,7 @@ export const StudentDetailPage: React.FC = () => {
           onClick={() => setActiveTab('protocols')}
           style={{
             backgroundColor: activeTab === 'protocols' ? '#1E1E1E' : 'var(--card-bg)',
-            border: activeTab === 'protocols' ? '1px solid var(--accent-red)' : '1px solid var(--border-color)',
+            border: activeTab === 'protocols' ? '1px solid #3A3A3A' : '1px solid var(--border-color)',
             borderRadius: 'var(--radius-lg)',
             padding: '16px',
             display: 'flex',
@@ -540,7 +556,7 @@ export const StudentDetailPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--accent-red)',
+              color: 'var(--text-secondary)',
               flexShrink: 0,
             }}
           >
@@ -559,7 +575,7 @@ export const StudentDetailPage: React.FC = () => {
           onClick={() => setActiveTab('anamnesis')}
           style={{
             backgroundColor: activeTab === 'anamnesis' ? '#1E1E1E' : 'var(--card-bg)',
-            border: activeTab === 'anamnesis' ? '1px solid var(--accent-red)' : '1px solid var(--border-color)',
+            border: activeTab === 'anamnesis' ? '1px solid #3A3A3A' : '1px solid var(--border-color)',
             borderRadius: 'var(--radius-lg)',
             padding: '16px',
             display: 'flex',
@@ -580,7 +596,7 @@ export const StudentDetailPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--accent-red)',
+              color: 'var(--text-secondary)',
               flexShrink: 0,
             }}
           >
@@ -599,7 +615,7 @@ export const StudentDetailPage: React.FC = () => {
           onClick={() => setActiveTab('assessments')}
           style={{
             backgroundColor: activeTab === 'assessments' ? '#1E1E1E' : 'var(--card-bg)',
-            border: activeTab === 'assessments' ? '1px solid var(--accent-red)' : '1px solid var(--border-color)',
+            border: activeTab === 'assessments' ? '1px solid #3A3A3A' : '1px solid var(--border-color)',
             borderRadius: 'var(--radius-lg)',
             padding: '16px',
             display: 'flex',
@@ -620,7 +636,7 @@ export const StudentDetailPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--accent-red)',
+              color: 'var(--text-secondary)',
               flexShrink: 0,
             }}
           >
@@ -639,7 +655,7 @@ export const StudentDetailPage: React.FC = () => {
           onClick={() => setActiveTab('workouts')}
           style={{
             backgroundColor: activeTab === 'workouts' ? '#1E1E1E' : 'var(--card-bg)',
-            border: activeTab === 'workouts' ? '1px solid var(--accent-red)' : '1px solid var(--border-color)',
+            border: activeTab === 'workouts' ? '1px solid #3A3A3A' : '1px solid var(--border-color)',
             borderRadius: 'var(--radius-lg)',
             padding: '16px',
             display: 'flex',
@@ -660,7 +676,7 @@ export const StudentDetailPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--accent-red)',
+              color: 'var(--text-secondary)',
               flexShrink: 0,
             }}
           >
@@ -675,6 +691,8 @@ export const StudentDetailPage: React.FC = () => {
         </button>
       </div>
 
+      </aside>
+      <section className="sd-main">
       {/* 4. Horizontal Navigation Tabs */}
       <div
         style={{
@@ -698,6 +716,8 @@ export const StudentDetailPage: React.FC = () => {
           { id: 'messages', label: 'Mensagens' },
           { id: 'notes', label: `Anotações (${notes.length})` },
           { id: 'legacy_files', label: 'Arquivos Importados' },
+          { id: 'finance', label: 'Financeiro' },
+          { id: 'checkins', label: 'Check-ins' },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -709,7 +729,7 @@ export const StudentDetailPage: React.FC = () => {
               fontSize: 13,
               fontWeight: activeTab === tab.id ? 800 : 500,
               color: activeTab === tab.id ? '#FFFFFF' : 'var(--text-muted)',
-              borderBottom: activeTab === tab.id ? '2px solid var(--accent-red)' : '2px solid transparent',
+              borderBottom: activeTab === tab.id ? '2px solid #FFFFFF' : '2px solid transparent',
               cursor: 'pointer',
               transition: 'all 0.15s ease',
             }}
@@ -726,7 +746,7 @@ export const StudentDetailPage: React.FC = () => {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 20 }}>
           <div className="card">
             <h3 style={{ fontSize: 15, fontWeight: 800, marginBottom: 16, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
-              <UserCheck size={16} style={{ color: 'var(--accent-red)' }} />
+              <UserCheck size={16} style={{ color: 'var(--text-secondary)' }} />
               <span>Dados Cadastrais & Contato</span>
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, fontSize: 13 }}>
@@ -755,7 +775,7 @@ export const StudentDetailPage: React.FC = () => {
 
           <div className="card">
             <h3 style={{ fontSize: 15, fontWeight: 800, marginBottom: 16, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Activity size={16} style={{ color: 'var(--accent-red)' }} />
+              <Activity size={16} style={{ color: 'var(--text-secondary)' }} />
               <span>Acompanhamento & Metas</span>
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, fontSize: 13 }}>
@@ -794,7 +814,7 @@ export const StudentDetailPage: React.FC = () => {
       {activeTab === 'workouts' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ fontSize: 16, fontWeight: 800, color: '#FFFFFF' }}>Prescrições e Fichas de Treino</h3>
+            <h3 className="sd-tab-title">Treinos</h3>
             <button
               onClick={() => navigate(`/treinos/novo?studentId=${student.id}`)}
               className="btn btn-primary btn-sm"
@@ -809,46 +829,66 @@ export const StudentDetailPage: React.FC = () => {
             <EmptyState
               icon={Dumbbell}
               title="Nenhum treino prescrito"
-              description="Crie o primeiro programa de treino para este aluno."
-              actionLabel="Montar Treino"
+              description="Monte o primeiro treino ou aplique um modelo pronto na página Treinos."
+              actionLabel="Montar treino"
               onAction={() => navigate(`/treinos/novo?studentId=${student.id}`)}
             />
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
-              {plans.map((p: any) => (
-                <div key={p.id} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span className={`badge ${p.status === 'ativo' ? 'badge-green' : 'badge-neutral'}`}>
-                        {p.status?.toUpperCase()}
-                      </span>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Versão v{p.version || 1}</span>
+            <div className="sd-plans">
+              {plans.map((p: RawPlan) => {
+                const left = daysUntil(p.valid_until);
+                return (
+                  <section key={p.id} className="sd-plan" aria-label={p.name}>
+                    <header className="sd-plan__head">
+                      <div style={{ minWidth: 0 }}>
+                        <h4 className="sd-plan__name">{p.name}</h4>
+                        <p className="sd-plan__meta dc-num">
+                          <span className={`sd-plan__status sd-plan__status--${p.status}`}>{p.status === 'ativo' ? 'Ativo' : p.status === 'rascunho' ? 'Rascunho' : p.status === 'arquivado' ? 'Arquivado' : p.status}</span>
+                          {p.objective ? ` · ${p.objective}` : ''}
+                          {` · ${p.frequency_per_week || 3}x/sem`}
+                          {p.valid_until ? ` · ${left !== null && left < 0 ? `venceu há ${-left}d` : `vale até ${new Date(p.valid_until).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}`}` : ''}
+                        </p>
+                      </div>
+                      <div className="sd-plan__actions">
+                        <button type="button" onClick={() => navigate(`/treinos/${p.id}/editar`)} className="btn btn-secondary btn-sm">
+                          <Pencil size={14} /> Editar
+                        </button>
+                        <button type="button" onClick={() => navigate(`/treinos/novo?duplicateFrom=${p.id}`)} className="btn btn-secondary btn-sm" title="Duplicar treino" aria-label="Duplicar treino">
+                          <Copy size={14} />
+                        </button>
+                      </div>
+                    </header>
+                    <div className="sd-days">
+                      {orderedSessions(p).map((sess, i) => {
+                        const exs = activeVersion(sess)?.exercises ?? [];
+                        return (
+                          <div key={sess.id} className="sd-day">
+                            <p className="sd-day__title">
+                              <b>{dayLetter(i)}</b> {sessionName(sess, i)}
+                              <span className="dc-faint dc-num"> · {exs.length} {exs.length === 1 ? 'exercício' : 'exercícios'}</span>
+                              {sess.status === 'bloqueado' ? <span className="sd-day__lock">bloqueado</span> : null}
+                            </p>
+                            <ul className="sd-exlist">
+                              {exs.map((e, k) => (
+                                <li key={e.id ?? k}>
+                                  <ExerciseThumb name={e.name} group={e.muscle_group} size={40} />
+                                  <span className="sd-exlist__name">
+                                    {e.name}
+                                    <small>{e.muscle_group || 'Geral'}</small>
+                                  </span>
+                                  <span className="sd-exlist__sets dc-num">
+                                    {e.planned_sets ?? e.planned_set_details?.length ?? 3}×{e.planned_reps ?? e.planned_set_details?.[0]?.reps ?? '—'}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        );
+                      })}
                     </div>
-                    <h4 style={{ fontSize: 16, fontWeight: 800, color: '#FFFFFF', marginTop: 10 }}>{p.name}</h4>
-                    <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>{p.objective}</p>
-                    <div style={{ marginTop: 12, fontSize: 12, color: 'var(--text-muted)' }}>
-                      Sessões: <strong>{p.sessions?.length || 0} divisões</strong> (Frequência: {p.frequency_per_week || 3}x/sem)
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: 8, marginTop: 16, borderTop: '1px solid var(--border-color)', paddingTop: 12 }}>
-                    <button
-                      onClick={() => navigate(`/treinos/novo?duplicateFrom=${p.id}`)}
-                      className="btn btn-secondary btn-sm"
-                      style={{ flex: 1 }}
-                    >
-                      Editar Ficha
-                    </button>
-                    <button
-                      onClick={() => navigate(`/treinos/novo?duplicateFrom=${p.id}`)}
-                      className="btn btn-secondary btn-sm"
-                      title="Duplicar treino"
-                    >
-                      <Copy size={14} />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                  </section>
+                );
+              })}
             </div>
           )}
         </div>
@@ -1450,6 +1490,11 @@ export const StudentDetailPage: React.FC = () => {
           <StudentLegacyFilesTab studentId={id!} />
         </div>
       )}
+
+      {activeTab === 'finance' && <StudentFinanceTab studentId={id!} />}
+      {activeTab === 'checkins' && <StudentCheckinsTab studentId={id!} />}
+      </section>
+      </div>
 
       {/* Modal de Edição de Aluno */}
       {editModal && (

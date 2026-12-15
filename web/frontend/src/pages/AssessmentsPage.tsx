@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   FileCheck2,
   Plus,
@@ -54,6 +54,8 @@ import { printAssessmentReport } from '../utils/assessment-report-pdf';
 
 export const AssessmentsPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const studentParam = searchParams.get('studentId');
   const { user, trainerProfile } = useAuth();
   const [assessments, setAssessments] = useState<PhysicalAssessment[]>([]);
   const [students, setStudents] = useState<StudentProfile[]>([]);
@@ -61,7 +63,7 @@ export const AssessmentsPage: React.FC = () => {
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
   const [search, setSearch] = useState<string>('');
   const [typeFilter, setTypeFilter] = useState<string>('all');
-  const [selectedStudentFilter, setSelectedStudentFilter] = useState<string>('all');
+  const [selectedStudentFilter, setSelectedStudentFilter] = useState<string>(studentParam || 'all');
 
   // Detail Modal State
   const [selectedAssessmentForDetail, setSelectedAssessmentForDetail] = useState<PhysicalAssessment | null>(null);
@@ -72,13 +74,13 @@ export const AssessmentsPage: React.FC = () => {
   const [isCompareModalOpen, setIsCompareModalOpen] = useState<boolean>(false);
 
   // --- NEW ASSESSMENT WIZARD STATE (8 STEPS) ---
-  const [isWizardOpen, setIsWizardOpen] = useState<boolean>(false);
+  const [isWizardOpen, setIsWizardOpen] = useState<boolean>(() => searchParams.get('nova') === '1');
   const [wizardStep, setWizardStep] = useState<number>(1);
   const [savingAssessment, setSavingAssessment] = useState<boolean>(false);
   const [wizardError, setWizardError] = useState<string | null>(null);
 
   // Step 1: Basic
-  const [wStudentId, setWStudentId] = useState<string>('');
+  const [wStudentId, setWStudentId] = useState<string>(studentParam || '');
   const [wDate, setWDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [wType, setWType] = useState<string>('periodica');
   const [wWeightKg, setWWeightKg] = useState<number>(75);
@@ -170,6 +172,18 @@ export const AssessmentsPage: React.FC = () => {
   useEffect(() => {
     fetchAssessments();
   }, []);
+
+  const handleDeleteAssessment = async (a: PhysicalAssessment) => {
+    if (!window.confirm(`Excluir a avaliação de ${formatDate(a.assessment_date)}? Esta ação não pode ser desfeita.`)) return;
+    try {
+      await apiClient.delete(`/assessments/${a.id}`);
+      setAssessments((cur) => cur.filter((x) => x.id !== a.id));
+      setSelectedAssessmentForDetail(null);
+    } catch (err) {
+      console.error(err);
+      window.alert('Não foi possível excluir a avaliação.');
+    }
+  };
 
   // Update gender/age when selected student changes
   const handleStudentSelect = (stdId: string) => {
@@ -607,7 +621,7 @@ export const AssessmentsPage: React.FC = () => {
               style={{
                 backgroundColor: typeFilter === tab.id ? 'var(--card-highlighted)' : 'transparent',
                 color: typeFilter === tab.id ? '#FFFFFF' : 'var(--text-muted)',
-                border: typeFilter === tab.id ? '1px solid var(--accent-red)' : '1px solid transparent',
+                border: typeFilter === tab.id ? '1px solid #3A3A3A' : '1px solid transparent',
                 borderRadius: 'var(--radius-sm)',
                 padding: '6px 14px',
                 fontSize: 12,
@@ -693,8 +707,8 @@ export const AssessmentsPage: React.FC = () => {
                             textTransform: 'uppercase',
                             padding: '2px 7px',
                             borderRadius: 'var(--radius-xs)',
-                            backgroundColor: 'var(--accent-red-subtle)',
-                            color: 'var(--accent-red)',
+                            backgroundColor: '#1F1F1F',
+                            color: 'var(--text-secondary)',
                           }}
                         >
                           {item.type || 'Periódica'}
@@ -744,7 +758,7 @@ export const AssessmentsPage: React.FC = () => {
                       <Percent size={12} color="var(--color-warning)" />
                       <span>% Gordura</span>
                     </div>
-                    <div className="metric-pill-sleek-value" style={{ color: 'var(--accent-red)' }}>
+                    <div className="metric-pill-sleek-value">
                       {comp.bodyFatPercent ? `${comp.bodyFatPercent}%` : '-'}
                     </div>
                   </div>
@@ -1590,6 +1604,14 @@ export const AssessmentsPage: React.FC = () => {
               >
                 <Printer size={15} />
                 <span>Imprimir Laudo PDF</span>
+              </button>
+
+              <button
+                type="button"
+                className="dc-btn dc-btn--danger dc-btn--sm"
+                onClick={() => void handleDeleteAssessment(selectedAssessmentForDetail)}
+              >
+                Excluir avaliação
               </button>
 
               <button

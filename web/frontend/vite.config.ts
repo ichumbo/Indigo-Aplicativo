@@ -8,8 +8,22 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8010',
+        target: process.env.VITE_API_PROXY ?? 'http://127.0.0.1:8010',
         changeOrigin: true,
+      },
+    },
+  },
+  build: {
+    rolldownOptions: {
+      output: {
+        // Vendor estável em chunks próprios: cache longo entre deploys.
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/, priority: 20 },
+            { name: 'vendor-http', test: /node_modules[\\/](axios|form-data|proxy-from-env)[\\/]/, priority: 15 },
+            { name: 'vendor-icons', test: /node_modules[\\/]lucide-react[\\/]/, priority: 10 },
+          ],
+        },
       },
     },
   },

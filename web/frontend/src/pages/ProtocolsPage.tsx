@@ -247,7 +247,7 @@ export const ProtocolsPage: React.FC = () => {
             fontSize: 13,
             fontWeight: 800,
             borderRadius: 'var(--radius-md)',
-            backgroundColor: '#D90000',
+            backgroundColor: 'var(--brand)',
             color: '#FFFFFF',
             border: '1px solid rgba(255, 255, 255, 0.15)',
             cursor: 'pointer',
@@ -255,7 +255,7 @@ export const ProtocolsPage: React.FC = () => {
             userSelect: 'none',
           }}
           onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#B30000')}
-          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#D90000')}
+          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'var(--brand)')}
         >
           <Plus size={16} strokeWidth={2.5} />
           <span>Prescrever Protocolo</span>
@@ -293,7 +293,7 @@ export const ProtocolsPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--primary)',
+              color: 'var(--text-secondary)',
             }}
           >
             <Activity size={18} />
@@ -447,7 +447,7 @@ export const ProtocolsPage: React.FC = () => {
               outline: 'none',
               transition: 'border-color 0.15s ease',
             }}
-            onFocus={(e) => (e.currentTarget.style.borderColor = '#D90000')}
+            onFocus={(e) => (e.currentTarget.style.borderColor = 'var(--brand)')}
             onBlur={(e) => (e.currentTarget.style.borderColor = '#2A2A2A')}
           />
           {search && (
@@ -569,7 +569,7 @@ export const ProtocolsPage: React.FC = () => {
                           width: 18,
                           height: 18,
                           borderRadius: 'var(--radius-xs)',
-                          backgroundColor: '#D90000',
+                          backgroundColor: 'var(--brand)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -981,7 +981,7 @@ export const ProtocolsPage: React.FC = () => {
                 fontSize: 13,
                 fontWeight: 800,
                 borderRadius: 'var(--radius-md)',
-                backgroundColor: '#D90000',
+                backgroundColor: 'var(--brand)',
                 color: '#FFFFFF',
                 border: 'none',
                 cursor: saving ? 'not-allowed' : 'pointer',

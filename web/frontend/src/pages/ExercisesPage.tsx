@@ -9,34 +9,19 @@ import {
   X,
   LayoutGrid,
   List,
-  Dumbbell,
-  Sparkles,
-  Film,
-  CheckCircle2,
-  Layers,
 } from 'lucide-react';
 import { apiClient } from '../api/client';
 import { Exercise } from '../types';
+import { ExerciseThumb } from '../components/ui/ExerciseThumb';
+import { exerciseImage } from '../workouts/exerciseMedia';
 import { Modal } from '../components/common/Modal';
 import { Loader } from '../components/common/Loader';
 import { EmptyState } from '../components/common/EmptyState';
 
 // Helper to get fallback images if exercise doesn't have thumbnail_url
 const getExerciseImage = (ex: Exercise): string => {
-  if (ex.thumbnail_url) return ex.thumbnail_url;
-
-  const name = ex.name.toLowerCase();
-  if (name.includes('supino reto')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Bench_Press_-_Medium_Grip/0.jpg';
-  if (name.includes('crucifixo')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Incline_Dumbbell_Press/0.jpg';
-  if (name.includes('puxada')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Close-Grip_Front_Lat_Pulldown/0.jpg';
-  if (name.includes('remada')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Bent_Over_Barbell_Row/0.jpg';
-  if (name.includes('agachamento')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Full_Squat/0.jpg';
-  if (name.includes('leg press')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Leg_Press/0.jpg';
-  if (name.includes('rosca direta') || name.includes('bíceps') || name.includes('biceps')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/EZ-Bar_Curl/0.jpg';
-  if (name.includes('tríceps') || name.includes('triceps') || name.includes('corda')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Triceps_Pushdown_-_Rope_Attachment/0.jpg';
-  if (name.includes('elevação lateral') || name.includes('ombro') || name.includes('desenvolvimento')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Side_Lateral_Raise/0.jpg';
-  if (name.includes('rodinha') || name.includes('abdominal') || name.includes('core') || name.includes('prancha')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Ab_Roller/0.jpg';
-  if (name.includes('terra') || name.includes('deadlift')) return 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Deadlift/0.jpg';
+  const own = exerciseImage(ex);
+  if (own) return own;
 
   // Category based Unsplash fallback
   switch (ex.category) {
@@ -138,611 +123,91 @@ export const ExercisesPage: React.FC = () => {
 
   const totalCount = exercises.length;
   const videosCount = exercises.filter((e) => Boolean(e.video_url)).length;
+  const customCount = exercises.filter((e) => !e.is_system).length;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, width: '100%', maxWidth: '100%' }}>
-      {/* 1. Header: Title + Subtitle + View Switcher + CTA */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 16,
-          paddingBottom: 4,
-        }}
-      >
+    <div className="ex-page">
+      <div className="dc-page-head">
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: -0.4 }}>
-            Biblioteca de Exercícios
-          </h1>
-          <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
-            Catálogo completo com fotos em alta definição, vídeos demonstrativos e prescrições personalizadas.
+          <h1 className="dc-page-title">Exercícios</h1>
+          <p className="dc-page-sub dc-num">
+            {totalCount} no catálogo · {videosCount} com vídeo · {customCount} seus
           </p>
         </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {/* View Mode Toggle */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              backgroundColor: '#161616',
-              border: '1px solid #282828',
-              borderRadius: 'var(--radius-md)',
-              padding: 2,
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => setViewMode('grid')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '6px 10px',
-                borderRadius: 'var(--radius-sm)',
-                backgroundColor: viewMode === 'grid' ? '#242424' : 'transparent',
-                border: 'none',
-                color: viewMode === 'grid' ? '#FFFFFF' : 'var(--text-muted)',
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-              title="Visualização em Cards"
-            >
-              <LayoutGrid size={14} />
-              <span>Cards</span>
+        <div className="ex-head__actions">
+          <div className="dc-seg" role="group" aria-label="Visualização">
+            <button type="button" aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')} title="Grade com fotos">
+              <LayoutGrid size={14} /> Grade
             </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('table')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '6px 10px',
-                borderRadius: 'var(--radius-sm)',
-                backgroundColor: viewMode === 'table' ? '#242424' : 'transparent',
-                border: 'none',
-                color: viewMode === 'table' ? '#FFFFFF' : 'var(--text-muted)',
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-              title="Visualização em Tabela"
-            >
-              <List size={14} />
-              <span>Tabela</span>
+            <button type="button" aria-pressed={viewMode === 'table'} onClick={() => setViewMode('table')} title="Lista compacta">
+              <List size={14} /> Lista
             </button>
           </div>
-
-          {/* Solid Minimalist CTA Button (No Gradient) */}
-          <button
-            onClick={() => setIsNewModalOpen(true)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '8px 18px',
-              fontSize: 13,
-              fontWeight: 800,
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: '#D90000',
-              color: '#FFFFFF',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              cursor: 'pointer',
-              transition: 'background-color 0.15s ease',
-              userSelect: 'none',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#B30000')}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#D90000')}
-          >
-            <Plus size={16} strokeWidth={2.5} />
-            <span>Novo Exercício Personalizado</span>
+          <button type="button" className="dc-btn dc-btn--primary" onClick={() => setIsNewModalOpen(true)}>
+            <Plus size={16} /> Novo exercício
           </button>
         </div>
       </div>
 
-      {/* 2. Top Metric Indicators */}
-      <div className="stats-grid-4">
-        <div
-          style={{
-            backgroundColor: '#141414',
-            border: '1px solid #222222',
-            borderRadius: 'var(--radius-md)',
-            padding: '12px 16px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <div>
-            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', letterSpacing: '0.4px' }}>
-              Total no Catálogo
-            </div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--text-primary)', marginTop: 2 }}>
-              {totalCount}
-            </div>
-          </div>
-          <div
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: '#1E1E1E',
-              border: '1px solid #2A2A2A',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--primary)',
-            }}
-          >
-            <Dumbbell size={18} />
-          </div>
-        </div>
-
-        <div
-          style={{
-            backgroundColor: '#141414',
-            border: '1px solid #222222',
-            borderRadius: 'var(--radius-md)',
-            padding: '12px 16px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <div>
-            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', letterSpacing: '0.4px' }}>
-              Com Vídeo Demonstrativo
-            </div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: '#34D399', marginTop: 2 }}>
-              {videosCount} Vídeos HD
-            </div>
-          </div>
-          <div
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: 'rgba(16, 185, 129, 0.1)',
-              border: '1px solid rgba(16, 185, 129, 0.25)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#34D399',
-            }}
-          >
-            <Film size={18} />
-          </div>
-        </div>
-
-        <div
-          style={{
-            backgroundColor: '#141414',
-            border: '1px solid #222222',
-            borderRadius: 'var(--radius-md)',
-            padding: '12px 16px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <div>
-            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', letterSpacing: '0.4px' }}>
-              Categorias Musculares
-            </div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: '#38BDF8', marginTop: 2 }}>
-              6 Grupos
-            </div>
-          </div>
-          <div
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: 'rgba(56, 189, 248, 0.1)',
-              border: '1px solid rgba(56, 189, 248, 0.25)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#38BDF8',
-            }}
-          >
-            <Layers size={18} />
-          </div>
-        </div>
-
-        <div
-          style={{
-            backgroundColor: '#141414',
-            border: '1px solid #222222',
-            borderRadius: 'var(--radius-md)',
-            padding: '12px 16px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <div>
-            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', letterSpacing: '0.4px' }}>
-              Padrão Biomecânico
-            </div>
-            <div style={{ fontSize: 14, fontWeight: 800, color: '#34D399', marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
-              <CheckCircle2 size={15} />
-              DragonCorp Oficial
-            </div>
-          </div>
-          <div
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: 'rgba(16, 185, 129, 0.1)',
-              border: '1px solid rgba(16, 185, 129, 0.25)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#34D399',
-            }}
-          >
-            <Sparkles size={18} />
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Search and Category Filter Toolbar */}
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 12,
-          backgroundColor: '#141414',
-          border: '1px solid #222222',
-          borderRadius: 'var(--radius-md)',
-          padding: '12px 16px',
-        }}
-      >
-        <div style={{ position: 'relative', width: '100%', maxWidth: 460 }}>
-          <Search
-            size={16}
-            color="var(--text-muted)"
-            style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
-          />
+      <div className="ex-toolbar">
+        <div className="dc-search ex-toolbar__search">
+          <Search size={16} aria-hidden="true" />
           <input
-            type="text"
-            placeholder="Pesquisar exercício por nome, grupo muscular ou tag..."
+            type="search"
+            aria-label="Buscar exercício"
+            placeholder="Buscar por nome, grupo ou tag…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            style={{
-              width: '100%',
-              backgroundColor: '#1A1A1A',
-              border: '1px solid #2A2A2A',
-              borderRadius: 'var(--radius-sm)',
-              padding: '8px 34px 8px 36px',
-              fontSize: 13,
-              color: 'var(--text-primary)',
-              outline: 'none',
-              transition: 'border-color 0.15s ease',
-            }}
-            onFocus={(e) => (e.currentTarget.style.borderColor = '#D90000')}
-            onBlur={(e) => (e.currentTarget.style.borderColor = '#2A2A2A')}
           />
-          {search && (
-            <button
-              onClick={() => setSearch('')}
-              style={{
-                position: 'absolute',
-                right: 10,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                background: 'none',
-                border: 'none',
-                color: 'var(--text-muted)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-              }}
-            >
+          {search ? (
+            <button type="button" className="ex-toolbar__clear" onClick={() => setSearch('')} aria-label="Limpar busca">
               <X size={14} />
             </button>
-          )}
+          ) : null}
         </div>
-
-        {/* Category Pills */}
-        <div style={{ display: 'flex', gap: 6, overflowX: 'auto', WebkitOverflowScrolling: 'touch', paddingBottom: 2 }}>
+        <div className="dc-filters" role="group" aria-label="Grupo muscular">
           {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              style={{
-                padding: '6px 14px',
-                borderRadius: 'var(--radius-sm)',
-                fontSize: 12,
-                fontWeight: 700,
-                border: selectedCategory === cat ? '1px solid #D90000' : '1px solid #282828',
-                backgroundColor: selectedCategory === cat ? '#D90000' : '#1A1A1A',
-                color: selectedCategory === cat ? '#FFFFFF' : 'var(--text-secondary)',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-                transition: 'all 0.15s ease',
-              }}
-            >
+            <button key={cat} type="button" className="dc-pill" aria-pressed={selectedCategory === cat} onClick={() => setSelectedCategory(cat)}>
               {cat}
             </button>
           ))}
         </div>
       </div>
 
-      {/* 4. Content Area: Grid with Images vs Dense Table */}
       {loading ? (
         <div style={{ padding: 60 }}>
-          <Loader text="Carregando biblioteca de exercícios..." />
+          <Loader text="Carregando exercícios…" />
         </div>
       ) : exercises.length === 0 ? (
-        <div
-          style={{
-            backgroundColor: '#141414',
-            border: '1px solid #222222',
-            borderRadius: 'var(--radius-lg)',
-            padding: '48px 24px',
-          }}
-        >
-          <EmptyState
-            icon={Library}
-            title="Nenhum exercício encontrado"
-            description="Nenhum resultado corresponde aos filtros pesquisados."
-            actionLabel="+ Cadastrar Exercício"
-            onAction={() => setIsNewModalOpen(true)}
-          />
-        </div>
+        <EmptyState
+          icon={Library}
+          title={search || selectedCategory !== 'Todos' ? 'Nada com esse filtro' : 'Catálogo vazio'}
+          description={search ? `Nenhum exercício com “${search}”. Cadastre como exercício seu para usar nos treinos.` : 'Cadastre seus exercícios com foto e vídeo para usar nos treinos.'}
+          actionLabel="Novo exercício"
+          onAction={() => setIsNewModalOpen(true)}
+        />
       ) : viewMode === 'grid' ? (
-        /* GRID VIEW WITH RICH EXERCISE PHOTOS */
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))',
-            gap: 18,
-          }}
-        >
-          {exercises.map((ex) => {
-            const imageUrl = getExerciseImage(ex);
-
-            return (
-              <div
-                key={ex.id}
-                style={{
-                  backgroundColor: '#141414',
-                  border: '1px solid #222222',
-                  borderRadius: 'var(--radius-lg)',
-                  overflow: 'hidden',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  transition: 'border-color 0.2s ease, transform 0.15s ease',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.borderColor = '#383838')}
-                onMouseLeave={(e) => (e.currentTarget.style.borderColor = '#222222')}
-              >
-                {/* Image Banner with Badges & Play Icon Overlay */}
-                <div
-                  style={{
-                    position: 'relative',
-                    width: '100%',
-                    height: 165,
-                    backgroundColor: '#1A1A1A',
-                    overflow: 'hidden',
-                  }}
-                >
-                  <img
-                    src={imageUrl}
-                    alt={ex.name}
-                    loading="lazy"
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'cover',
-                      transition: 'transform 0.3s ease',
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.04)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
-                  />
-
-                  {/* Dark subtle overlay on image (No gradient) */}
-                  <div
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      backgroundColor: 'rgba(15, 15, 15, 0.4)',
-                      pointerEvents: 'none',
-                    }}
-                  />
-
-                  {/* Top Badges */}
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: 10,
-                      left: 10,
-                      right: 10,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      zIndex: 2,
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: 10,
-                        fontWeight: 800,
-                        textTransform: 'uppercase',
-                        padding: '3px 8px',
-                        borderRadius: 'var(--radius-full)',
-                        backgroundColor: 'rgba(0, 0, 0, 0.65)',
-                        backdropFilter: 'blur(8px)',
-                        color: '#FFFFFF',
-                        border: '1px solid rgba(255, 255, 255, 0.15)',
-                      }}
-                    >
-                      {ex.category}
-                    </span>
-
-                    {!ex.is_system ? (
-                      <span
-                        style={{
-                          fontSize: 10,
-                          fontWeight: 800,
-                          textTransform: 'uppercase',
-                          padding: '3px 8px',
-                          borderRadius: 'var(--radius-full)',
-                          backgroundColor: 'rgba(217, 0, 0, 0.85)',
-                          color: '#FFFFFF',
-                        }}
-                      >
-                        Personalizado
-                      </span>
-                    ) : (
-                      <span
-                        style={{
-                          fontSize: 10,
-                          fontWeight: 800,
-                          textTransform: 'uppercase',
-                          padding: '3px 8px',
-                          borderRadius: 'var(--radius-full)',
-                          backgroundColor: 'rgba(0, 0, 0, 0.65)',
-                          backdropFilter: 'blur(8px)',
-                          color: '#34D399',
-                          border: '1px solid rgba(16, 185, 129, 0.3)',
-                        }}
-                      >
-                        Oficial
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Play Button Overlay if video available */}
-                  {ex.video_url && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveVideoExercise(ex)}
-                      style={{
-                        position: 'absolute',
-                        bottom: 10,
-                        right: 10,
-                        width: 34,
-                        height: 34,
-                        borderRadius: 'var(--radius-full)',
-                        backgroundColor: 'rgba(0, 0, 0, 0.75)',
-                        backdropFilter: 'blur(6px)',
-                        border: '1px solid rgba(255, 255, 255, 0.2)',
-                        color: 'var(--primary)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer',
-                        transition: 'transform 0.15s ease, background-color 0.15s ease',
-                        zIndex: 2,
-                      }}
-                      title="Assistir demonstração"
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundColor = '#D90000';
-                        e.currentTarget.style.color = '#FFFFFF';
-                        e.currentTarget.style.transform = 'scale(1.08)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundColor = 'rgba(0, 0, 0, 0.75)';
-                        e.currentTarget.style.color = 'var(--primary)';
-                        e.currentTarget.style.transform = 'scale(1)';
-                      }}
-                    >
-                      <Play size={15} fill="currentColor" />
-                    </button>
-                  )}
-                </div>
-
-                {/* Card Body */}
-                <div style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10, flex: 1 }}>
-                  <div>
-                    <h3 style={{ fontSize: 15, fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.3 }}>
-                      {ex.name}
-                    </h3>
-                    <p
-                      style={{
-                        fontSize: 12,
-                        color: 'var(--text-secondary)',
-                        marginTop: 4,
-                        lineHeight: 1.4,
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
-                      }}
-                    >
-                      {ex.description || ex.instructions || 'Exercício para desenvolvimento de força e hipertrofia.'}
-                    </p>
-                  </div>
-
-                  {/* Tags */}
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 'auto' }}>
-                    {(ex.tags || []).map((tag) => (
-                      <span
-                        key={tag}
-                        style={{
-                          fontSize: 10,
-                          fontWeight: 700,
-                          color: 'var(--text-muted)',
-                          backgroundColor: '#1A1A1A',
-                          border: '1px solid #262626',
-                          padding: '2px 7px',
-                          borderRadius: 'var(--radius-xs)',
-                        }}
-                      >
-                        #{tag}
-                      </span>
-                    ))}
-                  </div>
-
-                  {/* Action Button */}
-                  <div style={{ paddingTop: 6, borderTop: '1px solid #1E1E1E' }}>
-                    <button
-                      type="button"
-                      onClick={() => setActiveVideoExercise(ex)}
-                      style={{
-                        width: '100%',
-                        padding: '8px 12px',
-                        borderRadius: 'var(--radius-sm)',
-                        backgroundColor: '#1E1E1E',
-                        border: '1px solid #282828',
-                        color: 'var(--text-primary)',
-                        fontSize: 12,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 8,
-                        transition: 'all 0.15s ease',
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundColor = '#252525';
-                        e.currentTarget.style.borderColor = '#383838';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundColor = '#1E1E1E';
-                        e.currentTarget.style.borderColor = '#282828';
-                      }}
-                    >
-                      <Play size={13} color="var(--primary)" fill="currentColor" />
-                      <span>Ver Demonstração Técnica</span>
-                    </button>
-                  </div>
-                </div>
+        <ul className="ex-grid">
+          {exercises.map((ex) => (
+            <li key={ex.id} className="ex-tile">
+              <button type="button" className="ex-tile__media" onClick={() => setActiveVideoExercise(ex)} aria-label={`Ver detalhes de ${ex.name}`}>
+                <ExerciseThumb name={ex.name} group={ex.category} thumbnail_url={ex.thumbnail_url} is_system={ex.is_system} />
+                {ex.video_url ? (
+                  <span className="ex-tile__play" aria-hidden="true">
+                    <Play size={12} fill="currentColor" /> Vídeo
+                  </span>
+                ) : null}
+              </button>
+              <div className="ex-tile__body">
+                <h3 className="ex-tile__name">{ex.name}</h3>
+                <p className="ex-tile__meta">
+                  {ex.category}
+                  {!ex.is_system ? <span className="ex-tile__own"> · seu</span> : null}
+                </p>
               </div>
-            );
-          })}
-        </div>
+            </li>
+          ))}
+        </ul>
       ) : (
         /* TABLE VIEW WITH THUMBNAILS */
         <div
@@ -775,7 +240,6 @@ export const ExercisesPage: React.FC = () => {
             </thead>
             <tbody>
               {exercises.map((ex) => {
-                const imageUrl = getExerciseImage(ex);
 
                 return (
                   <tr
@@ -786,18 +250,7 @@ export const ExercisesPage: React.FC = () => {
                   >
                     <td style={{ padding: '10px 16px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <img
-                          src={imageUrl}
-                          alt={ex.name}
-                          style={{
-                            width: 44,
-                            height: 44,
-                            borderRadius: 'var(--radius-sm)',
-                            objectFit: 'cover',
-                            border: '1px solid #2A2A2A',
-                            flexShrink: 0,
-                          }}
-                        />
+                        <ExerciseThumb name={ex.name} group={ex.category} thumbnail_url={ex.thumbnail_url} is_system={ex.is_system} size={44} />
                         <div>
                           <div style={{ fontWeight: 800, color: 'var(--text-primary)' }}>{ex.name}</div>
                           <div

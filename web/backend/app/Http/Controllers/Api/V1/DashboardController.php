@@ -82,6 +82,13 @@ class DashboardController extends Controller
                 ];
             });
 
+        // 8. Adesão média real: média do adherencePercent do acompanhamento dos alunos que têm o dado.
+        $adherences = $students
+            ->map(fn ($s) => is_array($s['followUp']) ? ($s['followUp']['adherencePercent'] ?? null) : null)
+            ->filter(fn ($v) => is_numeric($v))
+            ->map(fn ($v) => max(0, min(100, (float) $v)));
+        $averageAdherence = $adherences->isEmpty() ? null : (int) round($adherences->avg());
+
         return response()->json([
             'stats' => [
                 'activeStudents' => $activeStudentsCount,
@@ -90,7 +97,8 @@ class DashboardController extends Controller
                 'recentAssessments' => $recentAssessmentsCount,
                 'painAlerts' => $painAlertsCount,
                 'unreadNotifications' => $unreadNotificationsCount,
-                'averageAdherence' => 94, // %
+                'averageAdherence' => $averageAdherence, // % (null = sem dados)
+                'adherenceSample' => $adherences->count(),
             ],
             'recentFeedbacks' => $recentFeedbacks,
             'students' => $students,

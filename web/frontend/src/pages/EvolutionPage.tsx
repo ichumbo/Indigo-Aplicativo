@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { catalogImageFor } from '../workouts/exerciseMedia';
 import {
   TrendingUp,
   Activity,
@@ -25,7 +26,7 @@ const EXERCISE_IMAGES: Record<string, string> = {
 
 const getExercisePhoto = (name?: string) => {
   if (!name) return 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=400';
-  return EXERCISE_IMAGES[name] || 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=400';
+  return catalogImageFor(name) || EXERCISE_IMAGES[name] || 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=400';
 };
 
 export const EvolutionPage: React.FC = () => {
@@ -218,7 +219,7 @@ export const EvolutionPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--primary)',
+              color: 'var(--text-secondary)',
             }}
           >
             <Trophy size={18} />
@@ -401,9 +402,9 @@ export const EvolutionPage: React.FC = () => {
                     borderRadius: 'var(--radius-sm)',
                     fontSize: 12,
                     fontWeight: 700,
-                    border: selectedExercise === ex ? '1px solid #D90000' : '1px solid #282828',
-                    backgroundColor: selectedExercise === ex ? '#D90000' : '#1A1A1A',
-                    color: selectedExercise === ex ? '#FFFFFF' : 'var(--text-secondary)',
+                    border: selectedExercise === ex ? '1px solid #F4F4F5' : '1px solid #282828',
+                    backgroundColor: selectedExercise === ex ? '#F4F4F5' : '#1A1A1A',
+                    color: selectedExercise === ex ? '#0B0B0B' : 'var(--text-secondary)',
                     cursor: 'pointer',
                     transition: 'all 0.15s ease',
                   }}
@@ -475,7 +476,7 @@ export const EvolutionPage: React.FC = () => {
                         width: '100%',
                         maxWidth: 48,
                         height: `${heightPercent}%`,
-                        backgroundColor: '#D90000',
+                        backgroundColor: isLatest ? '#E4E4E7' : '#3F3F46',
                         borderRadius: 'var(--radius-xs) var(--radius-xs) 0 0',
                         transition: 'height 0.3s ease',
                       }}
