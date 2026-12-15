@@ -1,7 +1,7 @@
 # 🚀 Relatório Executivo de Teste de Carga por Rota
 **Aplicativo:** DragonCorp Fitness & Personal Trainer Platform  
 **Ambiente:** Benchmark de Estresse & Carga Concorrente  
-**Data da Execução:** 14/12/2026, 21:53:55  
+**Data da Execução:** 15/12/2026, 16:04:56  
 **Taxa Global de Sucesso:** 100.00% (0.00% erros sob carga simultânea)
 
 ---
@@ -21,16 +21,16 @@ O teste de carga por rota avalia o comportamento, estabilidade, vazão (*through
 
 | Rota / Serviço Testado | Reqs | Throughput | Latência Mín | Latência Média | Latência p95 | Latência p99 | Latência Máx | Taxa Sucesso | Classificação |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `Route /login (Autenticação e Sessão)` | 100 | **33.3 req/s** | 113.62ms | **1501.63ms** | **2889.20ms** | 2889.24ms | 2889.24ms | 100.00% | 🟡 B (Aceitável) |
-| `Route /(tabs)/student (Dashboard Aluno)` | 100 | **881.1 req/s** | 35.38ms | **56.44ms** | **77.51ms** | 77.96ms | 77.96ms | 100.00% | 🟡 B (Aceitável) |
-| `Route /(tabs)/index (Matriz Treinador)` | 100 | **2183.9 req/s** | 20.02ms | **22.58ms** | **25.09ms** | 25.11ms | 25.11ms | 100.00% | 🟢 A (Excelente) |
-| `Route /(tabs)/feedbacks (Hub Feedbacks)` | 100 | **100000.0 req/s** | 0.17ms | **0.19ms** | **0.21ms** | 0.27ms | 0.27ms | 100.00% | 🟢 A+ (Ultra Rápido) |
-| `Route /(tabs)/messages (Chat & Mensageria)` | 100 | **29811.1 req/s** | 1.35ms | **1.51ms** | **1.64ms** | 1.79ms | 1.79ms | 100.00% | 🟢 A+ (Ultra Rápido) |
-| `Route /admin-dashboard (Master Admin)` | 100 | **27760.1 req/s** | 1.11ms | **1.51ms** | **1.87ms** | 2.27ms | 2.27ms | 100.00% | 🟢 A+ (Ultra Rápido) |
-| `Route /hydration (Cálculo ACSM Água)` | 100 | **48916.7 req/s** | 0.00ms | **0.00ms** | **0.00ms** | 0.00ms | 0.00ms | 0.00% | 🟢 A+ (Ultra Rápido) |
-| `Route /weight-progress (Evolução Corporal)` | 100 | **13143.6 req/s** | 2.03ms | **3.75ms** | **5.47ms** | 5.50ms | 5.50ms | 100.00% | 🟢 A+ (Ultra Rápido) |
-| `Route /training-details (Execução de Treino)` | 100 | **2237.3 req/s** | 20.88ms | **22.28ms** | **23.67ms** | 23.67ms | 23.67ms | 100.00% | 🟢 A (Excelente) |
-| `Route /assessment-editor (Protocolos Clínicos)` | 100 | **34985.9 req/s** | 0.02ms | **0.30ms** | **0.93ms** | 2.38ms | 2.38ms | 100.00% | 🟢 A+ (Ultra Rápido) |
+| `Route /login (Autenticação e Sessão)` | 100 | **21.4 req/s** | 121.25ms | **2336.56ms** | **4551.06ms** | 4551.10ms | 4551.10ms | 100.00% | 🟡 B (Aceitável) |
+| `Route /(tabs)/student (Dashboard Aluno)` | 100 | **670.1 req/s** | 24.77ms | **73.61ms** | **121.35ms** | 122.36ms | 122.36ms | 100.00% | 🟡 B (Aceitável) |
+| `Route /(tabs)/index (Matriz Treinador)` | 100 | **1664.6 req/s** | 23.70ms | **29.50ms** | **35.36ms** | 36.17ms | 36.17ms | 100.00% | 🟢 A (Excelente) |
+| `Route /(tabs)/feedbacks (Hub Feedbacks)` | 100 | **43043.9 req/s** | 0.43ms | **1.05ms** | **1.66ms** | 1.67ms | 1.67ms | 100.00% | 🟢 A+ (Ultra Rápido) |
+| `Route /(tabs)/messages (Chat & Mensageria)` | 100 | **19469.9 req/s** | 2.17ms | **2.36ms** | **2.55ms** | 2.85ms | 2.85ms | 100.00% | 🟢 A+ (Ultra Rápido) |
+| `Route /admin-dashboard (Master Admin)` | 100 | **20862.9 req/s** | 1.94ms | **2.13ms** | **2.29ms** | 2.38ms | 2.38ms | 100.00% | 🟢 A+ (Ultra Rápido) |
+| `Route /hydration (Cálculo ACSM Água)` | 100 | **25047.2 req/s** | 0.00ms | **0.00ms** | **0.00ms** | 0.00ms | 0.00ms | 0.00% | 🟢 A+ (Ultra Rápido) |
+| `Route /weight-progress (Evolução Corporal)` | 100 | **15028.3 req/s** | 3.00ms | **3.22ms** | **3.43ms** | 3.51ms | 3.51ms | 100.00% | 🟢 A+ (Ultra Rápido) |
+| `Route /training-details (Execução de Treino)` | 100 | **2845.8 req/s** | 16.88ms | **17.42ms** | **17.93ms** | 17.95ms | 17.95ms | 100.00% | 🟢 A (Excelente) |
+| `Route /assessment-editor (Protocolos Clínicos)` | 100 | **21503.1 req/s** | 0.05ms | **0.51ms** | **1.53ms** | 3.73ms | 3.73ms | 100.00% | 🟢 A+ (Ultra Rápido) |
 
 ---
 

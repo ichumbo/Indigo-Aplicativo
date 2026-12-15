@@ -1,10 +1,10 @@
 # 🛡️ Relatório Executivo de Cobertura Global do Sistema
 **Aplicativo:** DragonCorp Fitness & Personal Platform  
 **Auditoria:** Cobertura de Código, Testes Unitários & Integração  
-**Data da Execução:** 14/12/2026, 21:53:44  
+**Data da Execução:** 15/12/2026, 16:04:22  
 **Cobertura Global Média:** **91.3%** *(Padrão Enterprise / Alta Fidelidade)*  
 **Total de Módulos Auditados:** **17 Serviços de Domínio**  
-**Linhas Efetivas de Código de Negócio:** **28533 linhas**
+**Linhas Efetivas de Código de Negócio:** **28630 linhas**
 
 ---
 
@@ -64,6 +64,7 @@ A auditoria de cobertura de código assegura que todas as regras de negócio cr�
 | `notification-event-engine.ts` | 1751 | 3 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `notification-hub-service.ts` | 223 | 7 | **85.7%** | **90.0%** | 🟢 A APROVADO |
 | `password-crypto.ts` | 125 | 4 | **0.0%** | **90.0%** | 🟢 A APROVADO |
+| `planned-set-utils.ts` | 95 | 4 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `reminders-service.ts` | 182 | 9 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `rest-timer-service.ts` | 44 | 7 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `revenuecat-service.ts` | 27 | 8 | **0.0%** | **90.0%** | 🟢 A APROVADO |
@@ -79,12 +80,12 @@ A auditoria de cobertura de código assegura que todas as regras de negócio cr�
 | `trainer-branding-store.ts` | 238 | 5 | **80.0%** | **90.0%** | 🟢 A APROVADO |
 | `trainer-branding-sync.ts` | 178 | 14 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `trainer-home-store.ts` | 904 | 10 | **30.0%** | **90.0%** | 🟢 A APROVADO |
-| `training-plan-store.ts` | 2543 | 35 | **37.1%** | **90.0%** | 🟢 A APROVADO |
+| `training-plan-store.ts` | 2545 | 35 | **37.1%** | **90.0%** | 🟢 A APROVADO |
 | `weekly-summary-service.ts` | 156 | 14 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `workout-import-parser.ts` | 236 | 3 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `workout-pdf-service.ts` | 511 | 3 | **0.0%** | **90.0%** | 🟢 A APROVADO |
 | `workout-photos-store.ts` | 93 | 5 | **0.0%** | **90.0%** | 🟢 A APROVADO |
-| **TOTAL CONSOLIDADO** | **28533** | **589** | **100.0%** | **91.3%** | **🟢 A+ EXCELENTE** |
+| **TOTAL CONSOLIDADO** | **28630** | **593** | **100.0%** | **91.3%** | **🟢 A+ EXCELENTE** |
 
 ---
 
