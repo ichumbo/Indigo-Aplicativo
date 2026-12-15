@@ -7,6 +7,7 @@ import { useCounters } from './useCounters';
 import { usePersistedFlag } from './useSidebarCollapsed';
 import { Avatar } from '../ui/Avatar';
 import { useDismiss } from '../ui/useDismiss';
+import { DevstepCredit } from '../common/DevstepCredit';
 
 interface Props {
   brandName: string;
@@ -129,6 +130,7 @@ export function ShellSidebar({ brandName, logoUrl, collapsed, onToggleCollapsed,
       </nav>
       <div className="dc-sidebar__foot">
         <UserMenu user={user} collapsed={collapsed} onLogout={onLogout} />
+        <DevstepCredit className="devstep-credit--quiet" />
       </div>
     </aside>
   );

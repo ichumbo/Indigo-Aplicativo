@@ -277,7 +277,7 @@ export default function ExercisePerformanceScreen() {
   const { theme, isDark } = useAppTheme();
   const { primaryColor } = useTrainerBranding();
   const accent = primaryColor || theme.primary;
-  const studentName = params.studentName || "Charles Nóbrega";
+  const studentName = params.studentName || (session?.user.role === "STUDENT" ? session.user.name : "") || "Aluno";
   const studentAvatar =
     params.studentAvatar ||
     session?.user.avatar ||

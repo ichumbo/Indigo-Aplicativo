@@ -8,6 +8,7 @@ interface PanelProps {
   title: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
+  className?: string;
 }
 
 function usePanel(open: boolean, onClose: () => void) {
@@ -34,7 +35,7 @@ function usePanel(open: boolean, onClose: () => void) {
   return ref;
 }
 
-function Panel({ kind, open, onClose, title, children, footer, className }: PanelProps & { kind: 'drawer' | 'modal'; className?: string }) {
+function Panel({ kind, open, onClose, title, children, footer, className }: PanelProps & { kind: 'drawer' | 'modal' }) {
   const ref = usePanel(open, onClose);
   if (!open) return null;
   return createPortal(

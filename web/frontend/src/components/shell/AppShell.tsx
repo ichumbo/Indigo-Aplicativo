@@ -6,7 +6,6 @@ import { applyBrandTheme, isValidHex } from '../../utils/color-contrast-utils';
 import { WorkspaceProvider } from '../../workspace/WorkspaceContext';
 import { ToastProvider } from '../ui/Toast';
 import { ErrorBoundary } from '../common/ErrorBoundary';
-import { DevstepCredit } from '../common/DevstepCredit';
 import { RouteFallback } from '../ui/Skeleton';
 import { useSidebarCollapsed } from './useSidebarCollapsed';
 import { ShellSidebar } from './Sidebar';
@@ -111,9 +110,6 @@ export function AppShell() {
                 </Suspense>
               </ErrorBoundary>
             </main>
-            <footer className="devstep-credit-wrap" style={{ padding: '0 16px 24px' }}>
-              <DevstepCredit />
-            </footer>
           </div>
           <BottomNav user={account} onLogout={handleLogout} />
           {palette.open ? <CommandPalette initialQuery={palette.query} onClose={closePalette} /> : null}

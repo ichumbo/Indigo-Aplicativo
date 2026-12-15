@@ -36,10 +36,10 @@ export function ChatHeader({ name, avatar, role, status = "Online", brand, onBac
         <View style={[styles.dot, { borderColor: theme.background }]} />
       </View>
 
-      <Text style={styles.textCol} numberOfLines={1} accessibilityLabel={`${name}, ${role}, ${status}`}>
-        <Text style={[styles.name, { color: theme.text }]}>{name}</Text>
-        <Text style={[styles.meta, { color: theme.textMuted }]}>{`  ${role}`}</Text>
-      </Text>
+      <View style={styles.textCol} accessible accessibilityLabel={`${name}, ${role}, ${status}`}>
+        <Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>{name}</Text>
+        <Text style={[styles.meta, { color: theme.textMuted }]} numberOfLines={1}>{role}</Text>
+      </View>
 
       {onWhatsApp ? (
         <TouchableOpacity
@@ -86,5 +86,5 @@ const styles = StyleSheet.create({
   },
   textCol: { flex: 1, minWidth: 0 },
   name: { fontSize: 15, fontWeight: "800" },
-  meta: { fontSize: 12.5, fontWeight: "500" },
+  meta: { fontSize: 12, fontWeight: "500", marginTop: 1 },
 });

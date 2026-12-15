@@ -1,0 +1,10 @@
+/*
+ * DragonCorp Web — telas refeitas (avaliações, protocolos, evolução, configurações, feedbacks, ficha).
+ * Mesmas regras de refine.css. Carregado depois dele.
+ */
+/* ---------- Crédito Devstep discreto (rodapé da sidebar) ---------- */
+:root .devstep-credit.devstep-credit--quiet { display: flex; justify-content: flex-start; gap: 6px; min-height: 0; margin-top: 10px; padding: 4px 8px; border-radius: 6px; background: transparent; box-shadow: none; color: var(--dc-text-3) !important; opacity: 0.7; }
+:root .devstep-credit.devstep-credit--quiet:hover { transform: none; background: transparent; box-shadow: none; filter: none; opacity: 1; }
+:root .devstep-credit--quiet .devstep-credit__text { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; }
+:root .devstep-credit--quiet .devstep-credit__logo { height: 11px; width: auto; filter: grayscale(1) brightness(1.6); }
+.dc-shell[data-collapsed='true'] .devstep-credit--quiet { display: none; }

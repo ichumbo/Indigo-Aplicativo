@@ -1151,7 +1151,12 @@ function FeedbackStat({
         </View>
         <Text style={[styles.feedbackStatValue, { color: theme.text }]}>{value}</Text>
       </View>
-      <Text style={[styles.feedbackStatLabel, { color: theme.textSecondary }]} numberOfLines={1}>
+      <Text
+        style={[styles.feedbackStatLabel, { color: theme.textSecondary }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+      >
         {label}
       </Text>
     </TouchableOpacity>

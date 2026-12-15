@@ -19,6 +19,9 @@ class SubscriptionApiTest extends TestCase
     {
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
+        // Fluxo legado StoreKit direto: isola do .env local (REVENUECAT_ENABLED).
+        // O fluxo RevenueCat (fonte da verdade da Apple) é coberto abaixo e em RevenueCatSubscriptionTest.
+        config(['services.revenuecat.enabled' => false]);
         $this->mock(AppleStoreVerifier::class, function ($mock) {
             $mock->shouldReceive('verify')->andReturnUsing(fn ($id, $product) => [
                 'transactionId' => $id, 'productId' => $product, 'environment' => 'Sandbox',
@@ -278,5 +281,85 @@ class SubscriptionApiTest extends TestCase
         $freshSub = Subscription::where('user_id', $trainer->id)->first();
         $this->assertEquals('expired', $freshSub->status);
         $this->assertFalse($freshSub->auto_renew);
+    }
+
+    public function test_apple_verify_is_blocked_when_revenuecat_is_enabled(): void
+    {
+        config(['services.revenuecat.enabled' => true]);
+        $trainer = User::find('trainer-secondary');
+
+        $this->actingAs($trainer, 'sanctum')->postJson('/api/v1/subscription/verify', [
+            'provider' => 'apple', 'productId' => 'com.dragoncorp.pro.monthly', 'transactionId' => 'txn-apple-rc-1',
+        ])->assertStatus(422)->assertJsonFragment(['message' => 'Sincronize a assinatura Apple pelo RevenueCat.']);
+
+        $this->assertDatabaseMissing('subscriptions', ['user_id' => $trainer->id, 'plan_id' => 'pro']);
+        $this->assertDatabaseMissing('subscription_transactions', ['transaction_id' => 'txn-apple-rc-1']);
+    }
+
+    public function test_apple_verify_is_blocked_for_subscription_managed_by_revenuecat(): void
+    {
+        $trainer = User::find('trainer-main');
+        $trainer->subscription()->update(['billing_manager' => 'revenuecat']);
+
+        $this->actingAs($trainer, 'sanctum')->postJson('/api/v1/subscription/verify', [
+            'provider' => 'apple', 'productId' => 'com.dragoncorp.pro.monthly', 'transactionId' => 'txn-apple-rc-2',
+        ])->assertStatus(422)->assertJsonFragment(['message' => 'Sincronize a assinatura Apple pelo RevenueCat.']);
+
+        $this->assertDatabaseMissing('subscription_transactions', ['transaction_id' => 'txn-apple-rc-2']);
+    }
+
+    public function test_apple_webhook_is_ignored_when_revenuecat_is_enabled(): void
+    {
+        config(['services.revenuecat.enabled' => true]);
+        $trainer = User::find('trainer-main');
+        $trainer->subscription()->update([
+            'provider' => 'apple', 'original_transaction_id' => 'webhook-orig-rc-1', 'status' => 'active',
+        ]);
+
+        $this->postJson('/api/v1/webhooks/apple-iap', [
+            'signedPayload' => json_encode(['notificationType' => 'EXPIRED', 'data' => [
+                'bundleId' => 'com.dragoncorp.app', 'environment' => 'Sandbox',
+                'signedTransactionInfo' => json_encode([
+                    'bundleId' => 'com.dragoncorp.app', 'environment' => 'Sandbox',
+                    'productId' => 'com.dragoncorp.pro.monthly',
+                    'originalTransactionId' => 'webhook-orig-rc-1',
+                    'expiresDate' => now()->addDays(3)->getTimestampMs(),
+                ]),
+            ]]),
+        ])->assertOk()->assertJsonPath('status', 'managed_by_revenuecat');
+
+        $this->assertSame('active', Subscription::where('user_id', $trainer->id)->first()->status);
+    }
+
+    public function test_google_verify_is_not_blocked_by_revenuecat_and_rejects_unlisted_product(): void
+    {
+        config(['services.revenuecat.enabled' => true]);
+        $trainer = User::find('trainer-secondary');
+
+        $this->actingAs($trainer, 'sanctum')->postJson('/api/v1/subscription/verify', [
+            'provider' => 'google', 'productId' => 'com.dragoncorp.pro.monthly', 'purchaseToken' => 'tok-google-1',
+        ])->assertStatus(422)->assertJsonFragment(['message' => 'Produto não cadastrado no catálogo oficial: com.dragoncorp.pro.monthly']);
+
+        $this->assertDatabaseMissing('subscriptions', ['user_id' => $trainer->id, 'plan_id' => 'pro']);
+    }
+
+    public function test_google_transaction_cannot_be_reused_by_another_account(): void
+    {
+        config(['services.revenuecat.enabled' => true]);
+        $payload = [
+            'provider' => 'google', 'productId' => 'dragoncorp_pro_monthly',
+            'transactionId' => 'GPA.1111-2222', 'purchaseToken' => 'tok-google-shared',
+        ];
+
+        $this->actingAs(User::find('trainer-secondary'), 'sanctum')
+            ->postJson('/api/v1/subscription/verify', $payload)
+            ->assertOk()->assertJsonPath('subscription.provider', 'google');
+
+        $this->actingAs(User::find('trainer-main'), 'sanctum')
+            ->postJson('/api/v1/subscription/verify', $payload)
+            ->assertStatus(422)
+            ->assertJsonFragment(['message' => 'Esta transação já foi vinculada e confirmada em outra conta DragonCorp.']);
+
+        $this->assertSame(1, SubscriptionTransaction::where('transaction_id', 'GPA.1111-2222')->count());
     }
 }

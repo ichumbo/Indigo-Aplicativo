@@ -327,12 +327,12 @@ export default function ExercisePerformanceDetailScreen() {
 
   const exerciseKey = params.exerciseKey ? decodeURIComponent(params.exerciseKey) : "";
   const period = params.period ?? "3m";
-  const studentName = params.studentName || "Charles Nóbrega";
+  const { session, loadingSession } = useCurrentSession();
+  const studentName = params.studentName || (session?.user.role === "STUDENT" ? session.user.name : "") || "Aluno";
   const studentAvatar =
     params.studentAvatar ||
+    session?.user.avatar ||
     "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150";
-
-  const { session, loadingSession } = useCurrentSession();
   const { theme, isDark } = useAppTheme();
   const { primaryColor } = useTrainerBranding();
   const accent = primaryColor || theme.primary;
