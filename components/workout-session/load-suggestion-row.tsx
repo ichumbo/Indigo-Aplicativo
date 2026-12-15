@@ -43,7 +43,7 @@ export function LoadSuggestionRow({ suggestion, brandColor, textColor, mutedColo
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" },
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginTop: 10, marginBottom: 12 },
   last: { fontSize: 12, flexShrink: 1 },
   pill: {
     flexDirection: "row",

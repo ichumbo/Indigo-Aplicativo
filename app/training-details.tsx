@@ -1833,7 +1833,7 @@ const styles = createThemedStyleSheet(StyleSheet.create({
     backgroundColor: "rgba(0, 0, 0, 0.54)",
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.13)",
-    paddingHorizontal: 10,
+    paddingHorizontal: 6,
     paddingVertical: 7,
   },
   exerciseMiniLabel: {

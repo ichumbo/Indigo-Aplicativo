@@ -1,10 +1,11 @@
 /**
  * Sincronização da identidade visual do personal com o backend central.
  *
- * Contrato esperado (Laravel, /api/v1):
- *   GET  /trainers/{trainerId}/branding  -> 200 { data: RemoteBranding } | 404 (sem identidade)
- *   PUT  /trainers/{trainerId}/branding  body RemoteBranding (Bearer do personal) -> 200 { data: RemoteBranding }
- * O aluno lê o branding do personal vinculado (GET); o personal grava (PUT).
+ * Contrato real (Laravel web/backend, /api/v1, auth:sanctum):
+ *   GET  /branding/{trainerId} -> 200 { branding: RemoteBranding } (personal dono ou aluno com vínculo ACTIVE; senão 403)
+ *   PUT  /branding             body { primaryColor, logoUrl(https|null), brandName, slogan, motivationalPhrase } -> 200 { branding }
+ *   POST /branding/logo        multipart "logo" (png/jpg/webp, <=2MB, <=2048px) -> 200 { branding } (logoUrl pública)
+ * Só chama o backend com token de servidor (Sanctum). Sessão local do app usa token "access-..." e não sincroniza.
  * Sem backend/sem rede: tudo cai no cache local (AsyncStorage) e no padrão DragonCorp.
  *
  * Este módulo não importa nada nativo para poder ser testado em Node.
@@ -12,14 +13,34 @@
 
 export const DEFAULT_BRAND_HEX = "#D90000";
 
+/** Shape de `branding` retornado pelo BrandingController. */
 export type RemoteBranding = {
   trainerId: string;
-  businessName?: string;
+  primaryColor: string | null;
+  logoUrl?: string | null;
+  brandName?: string | null;
+  slogan?: string | null;
+  motivationalPhrase?: string | null;
+  updatedAt: string | null;
+};
+
+/** Body do PUT /branding (logoUrl ausente = não altera a logo no servidor). */
+export type RemoteBrandingPayload = {
   primaryColor: string;
   logoUrl?: string | null;
-  tagline?: string;
-  updatedAt: string;
+  brandName?: string | null;
+  slogan?: string | null;
 };
+
+/** Token emitido pelo backend; sessões locais do app usam o prefixo "access-". */
+export function isServerAuthToken(token: string | null | undefined): token is string {
+  return typeof token === "string" && token.length > 0 && !token.startsWith("access-");
+}
+
+/** Logo que só existe no aparelho (precisa de upload antes de valer para alunos). */
+export function isLocalLogoUri(uri: string | null | undefined): uri is string {
+  return typeof uri === "string" && /^(file|content|ph|assets-library):/i.test(uri);
+}
 
 export type BrandingLike = {
   trainerId: string;
@@ -108,86 +129,117 @@ export function mergeBranding<T extends BrandingLike>(
     branding: {
       ...base,
       trainerId: remote.trainerId || base.trainerId,
-      businessName: remote.businessName?.trim() || base.businessName,
+      businessName: remote.brandName?.trim() || base.businessName,
       primaryColor: remoteHex,
       customLogoUrl: logo,
-      tagline: remote.tagline ?? base.tagline,
+      tagline: remote.slogan ?? base.tagline,
       updatedAt: remote.updatedAt || base.updatedAt,
     },
     source: "remote",
   };
 }
 
-/** Converte o branding local para o payload do PUT (só envia logo se for URL pública). */
-export function toRemotePayload(b: BrandingLike): RemoteBranding {
-  const logo = b.customLogoUrl && /^https?:\/\//i.test(b.customLogoUrl) ? b.customLogoUrl : null;
-  return {
-    trainerId: b.trainerId,
-    businessName: b.businessName,
+/**
+ * Converte o branding local para o body do PUT /branding.
+ * Logo https -> envia; null -> limpa; logo local/http -> omitida (upload via POST /branding/logo).
+ */
+export function toRemotePayload(b: BrandingLike): RemoteBrandingPayload {
+  const payload: RemoteBrandingPayload = {
     primaryColor: normalizeBrandHex(b.primaryColor) ?? DEFAULT_BRAND_HEX,
-    logoUrl: logo,
-    tagline: b.tagline,
-    updatedAt: b.updatedAt,
+    brandName: b.businessName?.trim() ? b.businessName.trim().slice(0, 80) : null,
+    slogan: b.tagline?.trim() ? b.tagline.trim().slice(0, 120) : null,
   };
+  if (!b.customLogoUrl) payload.logoUrl = null;
+  else if (/^https:\/\//i.test(b.customLogoUrl)) payload.logoUrl = b.customLogoUrl;
+  return payload;
 }
 
 declare const process: { env: Record<string, string | undefined> };
 
+/** Mesma base dos outros serviços (subscription-service): EXPO_PUBLIC_API_URL ou produção. */
 export function getBrandingApiBase(): string {
   const env = typeof process !== "undefined" ? process.env.EXPO_PUBLIC_API_URL : undefined;
   return (env || "https://api.dragoncorp.com.br/api/v1").replace(/\/$/, "");
 }
 
-async function request(url: string, init: RequestInit, timeoutMs = 5000): Promise<Response | null> {
+type RemoteOpts = { accessToken?: string; baseUrl?: string };
+
+async function request(url: string, init: RequestInit, timeoutMs = 8000): Promise<Response | null> {
   const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   try {
     return await fetch(url, { ...init, signal: controller?.signal });
-  } catch {
+  } catch (error) {
+    console.warn("[branding] falha de rede:", init.method, url, error instanceof Error ? error.message : error);
     return null;
   } finally {
     if (timer) clearTimeout(timer);
   }
 }
 
-/** GET do branding do personal. null = offline, 404, erro ou payload inválido. */
-export async function fetchRemoteBranding(
-  trainerId: string,
-  opts: { accessToken?: string; baseUrl?: string } = {}
-): Promise<RemoteBranding | null> {
-  if (!trainerId) return null;
-  const res = await request(`${opts.baseUrl || getBrandingApiBase()}/trainers/${encodeURIComponent(trainerId)}/branding`, {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-      ...(opts.accessToken ? { Authorization: `Bearer ${opts.accessToken}` } : {}),
-    },
-  });
-  if (!res || !res.ok) return null;
+async function readBranding(res: Response | null, label: string): Promise<RemoteBranding | null> {
+  if (!res) return null;
+  if (!res.ok) {
+    if (res.status !== 404) console.warn(`[branding] ${label} HTTP ${res.status}`);
+    return null;
+  }
   try {
     const json = await res.json();
-    const data = (json && (json.data ?? json)) as RemoteBranding;
-    if (!data || !isValidBrandHex(data.primaryColor)) return null;
-    return { ...data, trainerId: data.trainerId || trainerId };
-  } catch {
+    const data = json?.branding as RemoteBranding | undefined;
+    return data && typeof data === "object" ? data : null;
+  } catch (error) {
+    console.warn(`[branding] ${label} resposta inválida:`, error instanceof Error ? error.message : error);
     return null;
   }
 }
 
-/** PUT do branding do personal. Retorna true se o backend aceitou. */
-export async function pushRemoteBranding(
-  payload: RemoteBranding,
-  opts: { accessToken?: string; baseUrl?: string } = {}
-): Promise<boolean> {
-  if (!payload.trainerId || !opts.accessToken) return false;
-  const res = await request(`${opts.baseUrl || getBrandingApiBase()}/trainers/${encodeURIComponent(payload.trainerId)}/branding`, {
+/** GET /branding/{trainerId}. null = sem sessão de servidor, offline, 403/404, erro ou sem cor definida. */
+export async function fetchRemoteBranding(trainerId: string, opts: RemoteOpts = {}): Promise<RemoteBranding | null> {
+  if (!trainerId || !isServerAuthToken(opts.accessToken)) return null;
+  const res = await request(`${opts.baseUrl || getBrandingApiBase()}/branding/${encodeURIComponent(trainerId)}`, {
+    method: "GET",
+    headers: { Accept: "application/json", Authorization: `Bearer ${opts.accessToken}` },
+  });
+  const data = await readBranding(res, "GET");
+  if (!data || !isValidBrandHex(data.primaryColor)) return null;
+  return { ...data, trainerId: data.trainerId || trainerId };
+}
+
+/** PUT /branding (personal autenticado). Retorna o branding salvo ou null. */
+export async function pushRemoteBranding(payload: RemoteBrandingPayload, opts: RemoteOpts = {}): Promise<RemoteBranding | null> {
+  if (!isServerAuthToken(opts.accessToken)) return null;
+  const res = await request(`${opts.baseUrl || getBrandingApiBase()}/branding`, {
     method: "PUT",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${opts.accessToken}`,
-    },
+    headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${opts.accessToken}` },
     body: JSON.stringify(payload),
   });
-  return Boolean(res && res.ok);
+  return readBranding(res, "PUT");
+}
+
+/** POST /branding/logo com arquivo local (RN FormData {uri,name,type}). Retorna branding com logoUrl pública. */
+export async function uploadRemoteLogo(localUri: string, opts: RemoteOpts = {}): Promise<RemoteBranding | null> {
+  if (!isServerAuthToken(opts.accessToken) || !isLocalLogoUri(localUri)) return null;
+  const ext = (localUri.split("?")[0].match(/\.(png|jpe?g|webp)$/i)?.[1] || "jpg").toLowerCase();
+  const type = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+  const form = new FormData();
+  form.append("logo", { uri: localUri, name: `logo.${ext}`, type } as unknown as Blob);
+  const res = await request(`${opts.baseUrl || getBrandingApiBase()}/branding/logo`, {
+    method: "POST",
+    headers: { Accept: "application/json", Authorization: `Bearer ${opts.accessToken}` },
+    body: form,
+  }, 20000);
+  return readBranding(res, "POST logo");
+}
+
+/**
+ * Envia o branding do personal: sobe a logo local (se houver) e grava cor/nome/slogan.
+ * Retorna o branding final do servidor (com logoUrl pública) ou null se nada foi aceito.
+ */
+export async function pushBrandingWithLogo(b: BrandingLike, opts: RemoteOpts = {}): Promise<RemoteBranding | null> {
+  if (!isServerAuthToken(opts.accessToken)) return null;
+  if (isLocalLogoUri(b.customLogoUrl)) {
+    const uploaded = await uploadRemoteLogo(b.customLogoUrl, opts);
+    if (!uploaded) console.warn("[branding] upload da logo falhou; cor/nome seguem sem a logo.");
+  }
+  return pushRemoteBranding(toRemotePayload(b), opts);
 }

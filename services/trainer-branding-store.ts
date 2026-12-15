@@ -9,8 +9,7 @@ import { resetBrandPrimary, setBrandPrimary } from "./theme-store";
 import {
   fetchRemoteBranding,
   mergeBranding,
-  pushRemoteBranding,
-  toRemotePayload,
+  pushBrandingWithLogo,
 } from "./trainer-branding-sync";
 
 export type ColorPreset = {
@@ -159,7 +158,14 @@ export async function saveTrainerBranding(
 
   // Envia ao backend para chegar no celular dos alunos (sem bloquear o salvar local)
   if (options.accessToken) {
-    void pushRemoteBranding(toRemotePayload(next), { accessToken: options.accessToken });
+    void pushBrandingWithLogo(next, { accessToken: options.accessToken }).then(async (remote) => {
+      // Troca a logo local pela URL pública devolvida pelo servidor (vale em outros aparelhos)
+      if (remote?.logoUrl && remote.logoUrl !== next.customLogoUrl && /^https:\/\//i.test(remote.logoUrl)) {
+        const synced = { ...next, customLogoUrl: remote.logoUrl };
+        await AsyncStorage.setItem(`${BRANDING_STORAGE_KEY_PREFIX}${effectiveId}`, JSON.stringify(synced));
+        notifyBrandingListeners(effectiveId, synced);
+      }
+    }).catch((error) => console.warn("[branding] sync falhou:", error));
   }
 
   return next;
@@ -199,7 +205,8 @@ export async function resetTrainerBranding(
   }
 
   if (options.accessToken) {
-    void pushRemoteBranding(toRemotePayload(resetData), { accessToken: options.accessToken });
+    void pushBrandingWithLogo(resetData, { accessToken: options.accessToken })
+      .catch((error) => console.warn("[branding] sync falhou:", error));
   }
 
   return resetData;
