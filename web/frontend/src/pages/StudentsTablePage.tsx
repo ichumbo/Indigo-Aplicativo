@@ -168,7 +168,7 @@ export function StudentsTablePage() {
 
   return (
     <>
-      <div className="dc-page-head">
+      <div className="dc-page-head" data-tour="students.head">
         <div>
           <h1 className="dc-page-title">Alunos</h1>
           <p className="dc-page-sub">
@@ -185,6 +185,7 @@ export function StudentsTablePage() {
           placeholder="Buscar por nome, objetivo ou treino…"
           shortcut="/"
           data-page-search=""
+          data-tour="students.search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {

@@ -30,6 +30,7 @@ const EvolutionPage = lazyPage(() => import('./pages/EvolutionPage'), 'Evolution
 const ExercisesPage = lazyPage(() => import('./pages/ExercisesPage'), 'ExercisesPage');
 const MessagesPage = lazyPage(() => import('./pages/MessagesPage'), 'MessagesPage');
 const NotificationsPage = lazyPage(() => import('./pages/NotificationsPage'), 'NotificationsPage');
+const TutorialsPage = lazyPage(() => import('./pages/TutorialsPage'), 'TutorialsPage');
 const SettingsPage = lazyPage(() => import('./pages/SettingsPage'), 'SettingsPage');
 const FinancePage = lazyPage(() => import('./pages/FinancePage'), 'FinancePage');
 const CheckinsPage = lazyPage(() => import('./pages/CheckinsPage'), 'CheckinsPage');
@@ -146,6 +147,7 @@ export const App: React.FC = () => {
                 <Route path="notificacoes" element={<NotificationsPage />} />
                 <Route path="migracao" element={<MigrationPage />} />
                 <Route path="configuracoes" element={<SettingsPage />} />
+                <Route path="tutoriais" element={<TutorialsPage />} />
                 <Route path="financeiro" element={<FinancePage />} />
                 <Route path="checkins" element={<CheckinsPage />} />
                 <Route path="rankings" element={<RankingsPage />} />

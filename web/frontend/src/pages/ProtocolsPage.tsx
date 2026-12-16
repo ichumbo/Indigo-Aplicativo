@@ -181,7 +181,7 @@ export const ProtocolsPage: React.FC = () => {
           <h1 className="dc-page-title">Protocolos aeróbios</h1>
           <p className="dc-page-sub">Teste de Conconi, zonas de frequência cardíaca e prescrição semanal. O aluno vê no app.</p>
         </div>
-        <Button variant="primary" icon={<Plus size={16} />} onClick={() => { setFormError(null); setModalOpen(true); }}>
+        <Button variant="primary" icon={<Plus size={16} />} data-tour="protocols.new" onClick={() => { setFormError(null); setModalOpen(true); }}>
           Novo protocolo
         </Button>
       </div>

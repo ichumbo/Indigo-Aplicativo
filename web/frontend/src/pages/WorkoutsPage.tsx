@@ -254,7 +254,7 @@ export function WorkoutsPage() {
 
   return (
     <>
-      <div className="dc-page-head">
+      <div className="dc-page-head" data-tour="workouts.head">
         <div>
           <h1 className="dc-page-title">Treinos</h1>
           <p className="dc-page-sub">
@@ -262,7 +262,7 @@ export function WorkoutsPage() {
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <Button icon={<Users size={16} />} onClick={() => setApplyOverride({ source: null, students: [] })}>
+          <Button icon={<Users size={16} />} data-tour="workouts.apply" onClick={() => setApplyOverride({ source: null, students: [] })}>
             Aplicar modelo
           </Button>
           <Link to="/treinos/modelos/novo" className={buttonClass('secondary')}>

@@ -12,6 +12,7 @@ import { ShellSidebar } from './Sidebar';
 import { ShellTopbar } from './Topbar';
 import { BottomNav } from './BottomNav';
 import { CommandPalette } from './CommandPalette';
+import { OnboardingProvider } from '../../onboarding/OnboardingProvider';
 
 function isTypingTarget(el: EventTarget | null) {
   if (!(el instanceof HTMLElement)) return false;
@@ -91,6 +92,7 @@ export function AppShell() {
   return (
     <WorkspaceProvider>
       <ToastProvider>
+      <OnboardingProvider user={user ? { id: String(user.id), role: user.role } : null}>
         <a className="dc-skip" href="#conteudo">Pular para o conteúdo</a>
         <div className="dc-shell" data-collapsed={collapsed}>
           <ShellSidebar
@@ -114,6 +116,7 @@ export function AppShell() {
           <BottomNav user={account} onLogout={handleLogout} />
           {palette.open ? <CommandPalette initialQuery={palette.query} onClose={closePalette} /> : null}
         </div>
+      </OnboardingProvider>
       </ToastProvider>
     </WorkspaceProvider>
   );

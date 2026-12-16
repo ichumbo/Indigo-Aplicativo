@@ -1,0 +1,95 @@
+/* Tutorial guiado: spotlight no elemento real + balão minimalista (escuro, vermelho da marca). */
+.dc-tour { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; }
+.dc-tour__scrim {
+  position: fixed;
+  background: rgba(4, 4, 6, 0.74);
+  pointer-events: auto;
+  transition: all 280ms var(--dc-ease, ease);
+}
+.dc-tour__ring {
+  position: fixed;
+  border: 1.5px solid var(--brand-primary, #D90000);
+  border-radius: 14px;
+  box-shadow: 0 0 0 4px var(--brand-primary-muted, rgba(217, 0, 0, 0.14));
+  pointer-events: none;
+  transition: all 280ms var(--dc-ease, ease);
+}
+.dc-tour__card {
+  position: fixed;
+  pointer-events: auto;
+  background: #0E0E10;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
+  animation: dc-tour-in 260ms var(--dc-ease, ease) both;
+}
+@keyframes dc-tour-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.dc-tour__head { display: flex; align-items: center; justify-content: space-between; }
+.dc-tour__count { color: var(--brand-primary, #D90000); font-size: 11px; font-weight: 800; letter-spacing: 0.14em; font-variant-numeric: tabular-nums; }
+.dc-tour__icon {
+  width: 28px; height: 28px; border-radius: 999px; border: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, 0.06); color: rgba(255, 255, 255, 0.7);
+}
+.dc-tour__progress { display: flex; gap: 4px; margin: 10px 0 14px; }
+.dc-tour__progress span { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.14); transition: background 200ms; }
+.dc-tour__progress span[data-on] { background: var(--brand-primary, #D90000); }
+.dc-tour__title { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; margin: 0; }
+.dc-tour__body { color: rgba(255, 255, 255, 0.72); font-size: 14px; line-height: 1.45; margin: 6px 0 0; }
+.dc-tour__hint { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 13px; font-weight: 700; }
+.dc-tour__hint svg { color: var(--brand-primary, #D90000); }
+.dc-tour__actions { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; }
+.dc-tour__right { display: flex; gap: 8px; }
+.dc-tour__skip { background: none; border: 0; color: rgba(255, 255, 255, 0.55); font-weight: 700; font-size: 13px; cursor: pointer; padding: 8px 0; }
+.dc-tour__back {
+  width: 40px; height: 40px; border-radius: 12px; border: 0; cursor: pointer;
+  background: rgba(255, 255, 255, 0.08); color: #fff; display: inline-flex; align-items: center; justify-content: center;
+}
+.dc-tour__next {
+  height: 40px; padding: 0 18px; border-radius: 12px; border: 1px solid transparent; cursor: pointer;
+  background: var(--brand-primary, #D90000); color: #fff; font-weight: 800; font-size: 14px;
+}
+.dc-tour__next--ghost { background: transparent; border-color: rgba(255, 255, 255, 0.22); }
+.dc-tour button:focus-visible { outline: 2px solid var(--brand-focus-ring, rgba(217, 0, 0, 0.5)); outline-offset: 2px; }
+.dc-tour-toast {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 2147483000;
+  display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px;
+  background: #0E0E10; color: #fff; border: 1px solid rgba(255, 255, 255, 0.1); font-size: 13px; font-weight: 700;
+  animation: dc-tour-in 260ms var(--dc-ease, ease) both;
+}
+.dc-tour-toast svg { color: var(--brand-primary, #D90000); }
+
+/* Central de tutoriais */
+.dc-help { max-width: 760px; }
+.dc-help__hero {
+  display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; cursor: pointer;
+  background: #0E0E10; color: #fff; border: 1px solid var(--brand-primary, #D90000); border-radius: 16px; padding: 16px;
+}
+.dc-help__hero-icon { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--brand-primary, #D90000); }
+.dc-help__section { margin-top: 24px; }
+.dc-help__label { font-size: 11px; font-weight: 800; letter-spacing: 0.14em; color: var(--dc-text-3, #8B8B94); text-transform: uppercase; margin: 0 0 8px; }
+.dc-help__group { background: var(--dc-card, #161616); border: 1px solid var(--dc-border, #262626); border-radius: 16px; overflow: hidden; }
+.dc-help__row {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer;
+  background: none; border: 0; border-bottom: 1px solid var(--dc-border, #262626); color: inherit; padding: 14px 16px;
+}
+.dc-help__row:last-child { border-bottom: 0; }
+.dc-help__row:hover { background: var(--dc-card-hover, #1B1B1B); }
+.dc-help__row-title { font-weight: 700; font-size: 15px; }
+.dc-help__row-hint { color: var(--dc-text-2, #A1A1AA); font-size: 13px; margin-top: 2px; }
+.dc-help__chip { margin-left: auto; flex-shrink: 0; border: 1px solid var(--brand-primary, #D90000); color: var(--brand-primary-light, #FF4444); border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 800; }
+.dc-help__chip[data-done] { border-color: transparent; background: rgba(255, 255, 255, 0.1); color: #fff; }
+.dc-help__settings { margin-top: 28px; display: grid; gap: 14px; }
+.dc-help__toggle { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.dc-help__toggle input { width: 18px; height: 18px; accent-color: var(--brand-primary, #D90000); }
+.dc-help__reset { justify-self: start; background: none; border: 0; color: var(--brand-primary-light, #FF4444); font-weight: 800; cursor: pointer; padding: 4px 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-tour__scrim, .dc-tour__ring, .dc-tour__progress span { transition: none; }
+  .dc-tour__card, .dc-tour-toast { animation: none; }
+}

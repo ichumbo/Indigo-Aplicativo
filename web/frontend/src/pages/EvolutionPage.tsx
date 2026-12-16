@@ -104,7 +104,7 @@ export const EvolutionPage: React.FC = () => {
 
   return (
     <div className="sc-page" aria-busy={loadingStudent}>
-      <div className="dc-page-head">
+      <div className="dc-page-head" data-tour="evolution.head">
         <div>
           <h1 className="dc-page-title">Evolução</h1>
           <p className="dc-page-sub">Carga por exercício registrada no app e composição corporal das avaliações.</p>
