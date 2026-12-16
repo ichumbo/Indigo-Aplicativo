@@ -115,9 +115,14 @@ export function TourOverlay({ accent }: { accent: string }) {
       if (!alive) return;
       // Alvo fora (ou escondido atrás da barra de abas): rola uma vez até ele e espera assentar.
       const bottomLimit = isTab ? height : height - 96;
-      const fully = next && next.y >= 0 && next.y + Math.min(next.height, height * 0.6) <= bottomLimit;
+      const fully =
+        next &&
+        next.y >= 0 &&
+        next.y + Math.min(next.height, height * 0.6) <= bottomLimit &&
+        next.x >= 0 &&
+        next.x + Math.min(next.width, width * 0.8) <= width;
       if (next && !fully && !scrolled) {
-        scrolled = scrollTourTargetIntoView(step.target!, snap.screen, height, !reduceMotion);
+        scrolled = scrollTourTargetIntoView(step.target!, snap.screen, height, !reduceMotion, width);
         if (scrolled) {
           started = Date.now();
           return;

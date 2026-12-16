@@ -76,6 +76,7 @@ export function TrainerHomeHeader({
         <TouchableOpacity
           style={[styles.pill, { borderColor: isPro ? brandColor : theme.cardBorder, backgroundColor: theme.cardSecondary }]}
           onPress={onPlan}
+          hitSlop={{ top: 8, bottom: 8 }}
           activeOpacity={0.75}
           accessibilityRole="button"
           accessibilityLabel={`Plano ${planLabel}`}
@@ -86,6 +87,7 @@ export function TrainerHomeHeader({
         <TouchableOpacity
           style={[styles.pill, { borderColor: theme.cardBorder, backgroundColor: theme.cardSecondary }]}
           onPress={onAgenda}
+          hitSlop={{ top: 8, bottom: 8 }}
           activeOpacity={0.75}
           accessibilityRole="button"
           accessibilityLabel="Agenda"
@@ -96,6 +98,7 @@ export function TrainerHomeHeader({
         <TouchableOpacity
           style={[styles.pill, { borderColor: theme.cardBorder, backgroundColor: theme.cardSecondary }]}
           onPress={() => setSearchVisible(true)}
+          hitSlop={{ top: 8, bottom: 8 }}
           activeOpacity={0.75}
           accessibilityRole="button"
           accessibilityLabel="Buscar funções ou alunos"

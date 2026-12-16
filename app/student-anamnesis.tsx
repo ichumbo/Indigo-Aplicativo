@@ -223,6 +223,8 @@ export default function StudentAnamnesisScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: 110 + insets.bottom }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
       >
         {/* HERO */}
         <HomeReveal index={0}>

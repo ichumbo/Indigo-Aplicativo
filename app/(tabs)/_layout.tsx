@@ -449,7 +449,7 @@ function AppTabBar({
 function getTabItems(role: AppRole, feedbackBadge: number, messageBadge: number): TabItem[] {
   if (role === "STUDENT") {
     return [
-      { name: "student", label: "Home", activeIcon: "home", inactiveIcon: "home-outline" },
+      { name: "student", label: "Início", activeIcon: "home", inactiveIcon: "home-outline" },
       { name: "training", label: "Treinos", activeIcon: "fitness", inactiveIcon: "fitness-outline" },
       { name: "evolution", label: "Evolução", activeIcon: "analytics", inactiveIcon: "analytics-outline" },
       { name: "messages", label: "Mensagens", activeIcon: "chatbubbles", inactiveIcon: "chatbubbles-outline", badge: messageBadge },

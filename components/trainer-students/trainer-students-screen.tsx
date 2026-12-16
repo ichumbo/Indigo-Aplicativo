@@ -51,6 +51,7 @@ import {
   formatCpfInput,
 } from "./student-forms";
 import { TourTarget } from "@/components/onboarding/tour-target";
+import { useTourScroller } from "@/components/onboarding/onboarding-store";
 
 const SORT_OPTIONS: { key: TrainerHomeSort; label: string }[] = [
   { key: "priority", label: "Prioridade" },
@@ -93,6 +94,7 @@ function matchesCustom(student: TrainerHomeStudentSummary, filter: CustomFilter)
  * "Novo aluno" e link de cadastro. Antes vivia dentro do Perfil do personal.
  */
 export function TrainerStudentsScreen({ trainerId, name, email }: { trainerId: string; name: string; email: string }) {
+  const tourScrollRef = useTourScroller("students");
   const router = useRouter();
   const layout = useResponsiveLayout();
   const { theme, isDark } = useAppTheme();
@@ -329,6 +331,7 @@ export function TrainerStudentsScreen({ trainerId, name, email }: { trainerId: s
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
       <ScrollView
+        ref={tourScrollRef as never}
         contentContainerStyle={[
           styles.content,
           {

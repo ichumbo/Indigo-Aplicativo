@@ -46,11 +46,13 @@ import {
 import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 import { TourTarget } from "@/components/onboarding/tour-target";
 import { OnboardingHost } from "@/components/onboarding/onboarding-host";
-import { notifyOnboarding } from "@/components/onboarding/onboarding-store";
+import { notifyOnboarding, useTourScroller } from "@/components/onboarding/onboarding-store";
 
 type AdminTab = "metrics" | "users" | "subscriptions" | "settings" | "audit";
 
 export default function AdminDashboardScreen() {
+  const tourScrollRef = useTourScroller("admin-dashboard");
+  const tourTabRailRef = useTourScroller("admin-dashboard", { horizontal: true });
   const router = useRouter();
   const layout = useResponsiveLayout();
   const { session } = useCurrentSession();
@@ -368,6 +370,7 @@ export default function AdminDashboardScreen() {
 
         {/* TABS SEGMENTADAS EXECUTIVAS EM CARROSSEL ESPAÇOSO */}
         <ScrollView
+          ref={tourTabRailRef as never}
           horizontal
           showsHorizontalScrollIndicator={false}
           style={styles.tabRailScrollView}
@@ -486,6 +489,7 @@ export default function AdminDashboardScreen() {
       </View>
 
       <ScrollView
+        ref={tourScrollRef as never}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
@@ -636,6 +640,7 @@ export default function AdminDashboardScreen() {
                   </View>
                   <TouchableOpacity
                     style={styles.alertResolveBtn}
+                    hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
                     onPress={() => setActiveTab("users")}
                     activeOpacity={0.8}
                   >
@@ -653,6 +658,7 @@ export default function AdminDashboardScreen() {
                   </View>
                   <TouchableOpacity
                     style={styles.alertResolveBtn}
+                    hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
                     onPress={() => setBroadcastModalVisible(true)}
                     activeOpacity={0.8}
                   >
@@ -670,6 +676,7 @@ export default function AdminDashboardScreen() {
                   </View>
                   <TouchableOpacity
                     style={styles.alertResolveBtn}
+                    hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
                     onPress={() => {
                       setUserFilter("blocked");
                       setActiveTab("users");

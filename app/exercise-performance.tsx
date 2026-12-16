@@ -30,6 +30,7 @@ import { EvolutionSummary } from "@/components/evolution/EvolutionSummary";
 import { ExerciseEvolutionRow } from "@/components/evolution/ExerciseEvolutionRow";
 import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 import { TourTarget } from "@/components/onboarding/tour-target";
+import { useTourScroller } from "@/components/onboarding/onboarding-store";
 
 // Design Tokens - DragonCorp Crimson Red Visual Identity
 const BG_DARK = "#0f0f0f";
@@ -267,6 +268,7 @@ const DEFAULT_EXERCISES_PERFORMANCE: PerformanceCardItem[] = [
 ];
 
 export default function ExercisePerformanceScreen() {
+  const tourScrollRef = useTourScroller("evolution");
   const layout = useResponsiveLayout();
   const params = useLocalSearchParams<{
     studentId?: string;
@@ -446,6 +448,7 @@ export default function ExercisePerformanceScreen() {
       />
 
       <FlatList
+        ref={tourScrollRef as never}
         data={filteredExercises}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}

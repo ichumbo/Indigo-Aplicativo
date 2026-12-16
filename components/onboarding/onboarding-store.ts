@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
-import { useSyncExternalStore, type ComponentRef } from "react";
+import { useSyncExternalStore, type ComponentRef, useEffect, useRef } from "react";
 import type { View } from "react-native";
 
 import { MOBILE_TOURS } from "@/constants/onboarding-tours";
@@ -111,53 +111,100 @@ export function useOnboardingBlocked(): boolean {
   return useSyncExternalStore(subscribeBlockers, getBlocked, getBlocked);
 }
 
-// ---------- rolagem até o alvo (ScrollView da tela registrado por chave de tela) ----------
+// ---------- rolagem até o alvo (ScrollView/FlatList da tela registrado por chave de tela) ----------
 type ScrollerLike = {
   scrollTo?: (opts: { x?: number; y?: number; animated?: boolean }) => void;
+  scrollToOffset?: (opts: { offset: number; animated?: boolean }) => void;
+  getNativeScrollRef?: () => unknown;
+  getScrollResponder?: () => unknown;
   getInnerViewRef?: () => unknown;
   getInnerViewNode?: () => unknown;
 };
-const scrollers = new Map<string, { current: unknown }>();
+type ScrollerEntry = { ref: { current: unknown }; horizontal: boolean };
+const scrollers = new Map<string, ScrollerEntry[]>();
 
-/** Registra o ScrollView de uma tela para o tutorial poder rolar até alvos fora da tela. */
-export function registerTourScroller(screen: string, ref: { current: unknown }) {
-  scrollers.set(screen, ref);
+/**
+ * Registra um ScrollView ou FlatList de uma tela para o tutorial poder rolar até
+ * alvos fora da tela. Uma tela pode registrar vários (ex.: lista vertical +
+ * carrossel horizontal de abas); tenta-se cada um até o alvo ser medido.
+ */
+export function registerTourScroller(screen: string, ref: { current: unknown }, options: { horizontal?: boolean } = {}) {
+  const entry: ScrollerEntry = { ref, horizontal: Boolean(options.horizontal) };
+  scrollers.set(screen, [...(scrollers.get(screen) ?? []), entry]);
   return () => {
-    if (scrollers.get(screen) === ref) scrollers.delete(screen);
+    const rest = (scrollers.get(screen) ?? []).filter((item) => item !== entry);
+    if (rest.length) scrollers.set(screen, rest);
+    else scrollers.delete(screen);
+  };
+}
+
+/** Exposto para testes: quantos roladores a tela tem registrados. */
+export function countTourScrollers(screen: string): number {
+  return scrollers.get(screen)?.length ?? 0;
+}
+
+function resolveScroller(raw: unknown): { scroll: (pos: number, horizontal: boolean, animated: boolean) => void; inner: unknown } | null {
+  const scroller = raw as ScrollerLike | null | undefined;
+  if (!scroller) return null;
+  // FlatList/SectionList: rolagem por offset; o conteúdo interno vem do ScrollView nativo.
+  if (typeof scroller.scrollToOffset === "function") {
+    const native = (scroller.getNativeScrollRef?.() ?? scroller.getScrollResponder?.()) as ScrollerLike | null | undefined;
+    const inner = native?.getInnerViewRef?.() ?? native?.getInnerViewNode?.();
+    if (!inner) return null;
+    return { inner, scroll: (pos, _h, animated) => scroller.scrollToOffset?.({ offset: pos, animated }) };
+  }
+  if (typeof scroller.scrollTo !== "function") return null;
+  const inner = scroller.getInnerViewRef?.() ?? scroller.getInnerViewNode?.();
+  if (!inner) return null;
+  return {
+    inner,
+    scroll: (pos, horizontal, animated) => scroller.scrollTo?.(horizontal ? { x: pos, animated } : { y: pos, animated }),
   };
 }
 
 /**
  * Leva o alvo para a área visível. Web: scrollIntoView do nó DOM.
- * Nativo: mede o alvo relativo ao conteúdo do ScrollView da tela e rola.
+ * Nativo: mede o alvo relativo ao conteúdo de cada rolador registrado da tela e rola.
  */
-export function scrollTourTargetIntoView(id: string, screen: string | null, viewportHeight: number, animated: boolean): boolean {
+export function scrollTourTargetIntoView(
+  id: string,
+  screen: string | null,
+  viewportHeight: number,
+  animated: boolean,
+  viewportWidth = 390
+): boolean {
   const target = targets.get(id) as unknown as {
     scrollIntoView?: (o: ScrollIntoViewOptions) => void;
     measureLayout?: (rel: unknown, ok: (x: number, y: number, w: number, h: number) => void, fail?: () => void) => void;
   } | undefined;
   if (!target) return false;
   if (typeof target.scrollIntoView === "function") {
-    target.scrollIntoView({ block: "center", behavior: animated ? "smooth" : "auto" });
+    target.scrollIntoView({ block: "center", inline: "center", behavior: animated ? "smooth" : "auto" });
     return true;
   }
-  const scroller = (screen ? scrollers.get(screen)?.current : null) as ScrollerLike | null | undefined;
-  if (!scroller?.scrollTo || typeof target.measureLayout !== "function") return false;
-  const inner = scroller.getInnerViewRef?.() ?? scroller.getInnerViewNode?.();
-  if (!inner) return false;
-  try {
-    target.measureLayout(
-      inner,
-      (_x, y, _w, h) => {
-        const offset = Math.max(0, y - Math.max(80, (viewportHeight - h) / 3));
-        scroller.scrollTo?.({ y: offset, animated });
-      },
-      () => undefined
-    );
-    return true;
-  } catch {
-    return false;
+  if (typeof target.measureLayout !== "function" || !screen) return false;
+  let any = false;
+  for (const entry of scrollers.get(screen) ?? []) {
+    const resolved = resolveScroller(entry.ref.current);
+    if (!resolved) continue;
+    try {
+      target.measureLayout(
+        resolved.inner,
+        (x, y, w, h) => {
+          const offset = entry.horizontal
+            ? Math.max(0, x - Math.max(16, (viewportWidth - w) / 2))
+            : Math.max(0, y - Math.max(80, (viewportHeight - h) / 3));
+          resolved.scroll(offset, entry.horizontal, animated);
+        },
+        // Alvo fora deste rolador: o measureLayout falha e tentamos o próximo.
+        () => undefined
+      );
+      any = true;
+    } catch {
+      // segue para o próximo rolador
+    }
   }
+  return any;
 }
 
 // ---------- sessão compartilhada entre hosts (abas e telas fora das abas) ----------
@@ -179,4 +226,12 @@ export function attachOnboardingUser(user: { id: string; role: string; permissio
       void onboarding.unload();
     }
   };
+}
+
+/** Cria a ref do ScrollView/FlatList e registra para o tutorial rolar até alvos fora da tela. */
+export function useTourScroller<T = unknown>(screen: string, options: { horizontal?: boolean } = {}) {
+  const ref = useRef<T | null>(null);
+  const horizontal = Boolean(options.horizontal);
+  useEffect(() => registerTourScroller(screen, ref, { horizontal }), [screen, horizontal]);
+  return ref;
 }

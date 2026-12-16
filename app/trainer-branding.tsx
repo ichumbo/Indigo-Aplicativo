@@ -147,6 +147,8 @@ export default function TrainerBrandingScreen() {
         <ScrollView
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 120 }]}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets
         >
           <HomeReveal index={0}>
             <Text style={[styles.label, { color: theme.textSecondary }]}>PRÉVIA DO APP DO ALUNO</Text>

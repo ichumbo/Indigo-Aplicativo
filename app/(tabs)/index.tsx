@@ -73,11 +73,13 @@ import {
 import { createThemedStyleSheet, brandRgba } from "@/services/theme-store";
 import { OnboardingModal } from "@/components/OnboardingModal";
 import { TourTarget } from "@/components/onboarding/tour-target";
+import { useTourScroller } from "@/components/onboarding/onboarding-store";
 
 const PAGE_SIZE = 12;
 const QUICK_ACTION_SHORTCUT_IDS = new Set<TrainerHomeShortcutId>(["agenda", "workout-models", "reassessments", "assessments", "expirations", "frequency", "evolution"]);
 
 export default function HomeScreen() {
+  const tourScrollRef = useTourScroller("index");
   const layout = useResponsiveLayout();
   const { session, loadingSession } = useCurrentSession();
   const { theme, isDark } = useAppTheme();
@@ -420,6 +422,7 @@ export default function HomeScreen() {
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
       <FlatList
+        ref={tourScrollRef as never}
         style={[styles.list, { backgroundColor: theme.background }]}
         data={[] as TrainerHomeStudentSummary[]}
         keyExtractor={(item) => item.id}

@@ -41,6 +41,7 @@ import { StudentConconiProtocolModal } from "@/components/student-conconi-protoc
 import { createThemedStyleSheet, brandRgba } from "@/services/theme-store";
 import { OnboardingModal } from "@/components/OnboardingModal";
 import { TourTarget } from "@/components/onboarding/tour-target";
+import { useTourScroller } from "@/components/onboarding/onboarding-store";
 
 function formatBrDate(dateStr?: string): string {
   if (!dateStr) return "-";
@@ -63,6 +64,7 @@ function formatBrDate(dateStr?: string): string {
 const WATER_GOAL_ML = 2000;
 
 export default function StudentHomeScreen() {
+  const tourScrollRef = useTourScroller("student");
   const { session, loadingSession } = useCurrentSession();
   const { logoSource, primaryColor } = useTrainerBranding();
   const { theme, isDark } = useAppTheme();
@@ -330,6 +332,7 @@ export default function StudentHomeScreen() {
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
       <ScrollView
+        ref={tourScrollRef as never}
         contentContainerStyle={[
           styles.scrollContent,
           {
