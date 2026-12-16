@@ -18,10 +18,12 @@ export function filterToursForUser(
   platform: TourPlatform
 ): TourDefinition[] {
   const perms = new Set(user.permissions ?? []);
+  const allows = (required?: string[]) => perms.has("*") || (required ?? []).every((p) => perms.has(p));
   return registry
     .filter((tour) => tour.platforms.includes(platform))
     .filter((tour) => tour.roles.length === 0 || tour.roles.includes(user.role))
-    .filter((tour) => (tour.permissions ?? []).every((p) => perms.has(p)))
+    .filter((tour) => allows(tour.permissions))
+    .map((tour) => (tour.steps.every((s) => allows(s.permissions)) ? tour : { ...tour, steps: tour.steps.filter((s) => allows(s.permissions)) }))
     .filter((tour) => tour.steps.length > 0)
     .slice()
     .sort((a, b) => (a.order ?? 100) - (b.order ?? 100));

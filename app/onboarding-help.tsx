@@ -10,7 +10,7 @@ import { useResponsiveLayout } from "@/constants/responsive";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useCurrentSession } from "@/hooks/use-current-session";
 import { summarize, type TourSummaryItem } from "@/onboarding-engine";
-import { getHomeRouteForRole } from "@/services/auth-store";
+import { getHomeRouteForRole, getRolePermissions } from "@/services/auth-store";
 
 const STATUS_LABEL: Record<string, string> = {
   not_started: "Novo",
@@ -31,7 +31,7 @@ export default function OnboardingHelpScreen() {
 
   useEffect(() => {
     if (session && (!snap.ready || snap.user?.id !== session.user.id)) {
-      void onboarding.load({ id: session.user.id, role: session.user.role });
+      void onboarding.load({ id: session.user.id, role: session.user.role, permissions: getRolePermissions(session.user.role) });
     }
   }, [session, snap.ready, snap.user?.id]);
 

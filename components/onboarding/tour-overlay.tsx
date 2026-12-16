@@ -18,6 +18,7 @@ import {
   measureTourTarget,
   onTourCompleted,
   onTourTargetsChanged,
+  scrollTourTargetIntoView,
   onboarding,
   useOnboarding,
   useOnboardingBlocked,
@@ -70,6 +71,7 @@ export function TourOverlay({ accent }: { accent: string }) {
     resolved: false,
   });
   const [origin, setOrigin] = useState({ x: 0, y: 0 });
+  const [cardH, setCardH] = useState(200);
   const [done, setDone] = useState<string | null>(null);
   const layerRef = useRef<TourTargetNode>(null);
   const cardRef = useRef<TourTargetNode>(null);
@@ -88,11 +90,23 @@ export function TourOverlay({ accent }: { accent: string }) {
   useEffect(() => {
     if (!step || !step.target || !stepKey) return;
     let alive = true;
-    const started = Date.now();
+    let started = Date.now();
+    let scrolled = false;
+    const isTab = step.target.startsWith("tab.");
     const measure = async () => {
       layerRef.current?.measureInWindow((x: number, y: number) => alive && setOrigin({ x: x || 0, y: y || 0 }));
       const next = await measureTourTarget(step.target!);
       if (!alive) return;
+      // Alvo fora (ou escondido atrás da barra de abas): rola uma vez até ele e espera assentar.
+      const bottomLimit = isTab ? height : height - 96;
+      const fully = next && next.y >= 0 && next.y + Math.min(next.height, height * 0.6) <= bottomLimit;
+      if (next && !fully && !scrolled) {
+        scrolled = scrollTourTargetIntoView(step.target!, snap.screen, height, !reduceMotion);
+        if (scrolled) {
+          started = Date.now();
+          return;
+        }
+      }
       const visible = next && next.y + next.height > 0 && next.y < height && next.x < width;
       if (visible) {
         setMeasured((prev) =>
@@ -117,6 +131,7 @@ export function TourOverlay({ accent }: { accent: string }) {
       clearInterval(timer);
       off();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stepKey, step, width, height]);
 
   // Entrada suave do balão (respeita "reduzir movimento"), háptico e leitor de tela.
@@ -164,22 +179,29 @@ export function TourOverlay({ accent }: { accent: string }) {
   const total = tour.steps.length;
   const isLast = stepIndex >= total - 1;
   const waitsAction = step.advanceOn === "action";
+  // Recorte limitado à janela (alvo colado na borda não "vaza").
   const hole = rect
-    ? {
-        x: Math.max(0, rect.x - origin.x - PAD),
-        y: Math.max(0, rect.y - origin.y - PAD),
-        w: rect.width + PAD * 2,
-        h: rect.height + PAD * 2,
-      }
+    ? (() => {
+        const x = Math.max(2, rect.x - origin.x - PAD);
+        const y = Math.max(2, rect.y - origin.y - PAD);
+        const right = Math.min(width - 2, rect.x - origin.x + rect.width + PAD);
+        const bottom = Math.min(height - 2, rect.y - origin.y + rect.height + PAD);
+        return { x, y, w: Math.max(0, right - x), h: Math.max(0, bottom - y) };
+      })()
     : null;
 
+  // Balão do lado com espaço (abaixo/acima); se nenhum couber, vai para o maior e fica dentro da tela.
   const cardWidth = Math.min(CARD_MAX, width - 32);
   let cardTop: number | undefined;
   let cardBottom: number | undefined;
   if (hole) {
-    const below = hole.y + hole.h / 2 < height / 2;
-    if (below) cardTop = Math.min(hole.y + hole.h + GAP, height - 220);
-    else cardBottom = Math.max(height - hole.y + GAP, 16);
+    const spaceBelow = height - (hole.y + hole.h) - GAP - 12;
+    const spaceAbove = hole.y - GAP - 12;
+    if (spaceBelow >= cardH || (spaceBelow >= spaceAbove && spaceAbove < cardH)) {
+      cardTop = Math.min(hole.y + hole.h + GAP, Math.max(12, height - cardH - 12));
+    } else {
+      cardBottom = Math.min(height - hole.y + GAP, Math.max(12, height - cardH - 12));
+    }
   }
   const cardLeft = hole
     ? Math.min(Math.max(16, hole.x + hole.w / 2 - cardWidth / 2), width - cardWidth - 16)
@@ -194,6 +216,7 @@ export function TourOverlay({ accent }: { accent: string }) {
           <View style={[styles.scrim, { top: hole.y, left: 0, width: hole.x, height: hole.h }]} />
           <View style={[styles.scrim, { top: hole.y, left: hole.x + hole.w, right: 0, height: hole.h }]} />
           <View
+            testID="tour-ring"
             style={[styles.ring, { top: hole.y, left: hole.x, width: hole.w, height: hole.h, borderColor: accent }]}
           />
         </>
@@ -204,6 +227,10 @@ export function TourOverlay({ accent }: { accent: string }) {
       <Animated.View
         ref={cardRef}
         testID="tour-card"
+        onLayout={(e) => {
+          const h = Math.round(e.nativeEvent.layout.height);
+          if (Math.abs(h - cardH) > 2) setCardH(h);
+        }}
         accessible={false}
         accessibilityViewIsModal
         accessibilityLiveRegion="polite"
@@ -215,7 +242,7 @@ export function TourOverlay({ accent }: { accent: string }) {
             opacity: fade,
             transform: [{ translateY: lift }],
           },
-          hole ? { top: cardTop, bottom: cardBottom } : { top: Math.max(80, height / 2 - 140) },
+          hole ? { top: cardTop, bottom: cardBottom } : { top: Math.max(12, (height - cardH) / 2) },
         ]}
       >
         <View style={styles.cardHeader}>

@@ -20,7 +20,9 @@ export function findTourElement(target: string): HTMLElement | null {
     const nodes = document.querySelectorAll<HTMLElement>(`[data-tour="${CSS.escape(key.trim())}"]`);
     for (const node of nodes) {
       const r = node.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0 && getComputedStyle(node).visibility !== 'hidden') return node;
+      // fora da tela na horizontal (gaveta fechada) não conta
+      const onScreen = r.right > 0 && r.left < window.innerWidth;
+      if (r.width > 0 && r.height > 0 && onScreen && getComputedStyle(node).visibility !== 'hidden') return node;
     }
   }
   return null;

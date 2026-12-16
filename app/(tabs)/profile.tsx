@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -104,6 +104,7 @@ import {
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
 import { TourTarget } from "@/components/onboarding/tour-target";
+import { registerTourScroller } from "@/components/onboarding/onboarding-store";
 
 type LoadMetric = "volume" | "load" | "effort";
 
@@ -168,6 +169,7 @@ export default function ProfileScreen() {
     string | null
   >(null);
   const scrollViewRef = useRef<any>(null);
+  useEffect(() => registerTourScroller("profile", scrollViewRef), []);
   const [selectedAlert, setSelectedAlert] = useState<ReturnType<typeof buildStudentAlerts>[number] | null>(null);
   const [showAllAlerts, setShowAllAlerts] = useState(false);
   const requestedStudentId =
@@ -1497,11 +1499,14 @@ function TrainerAccountProfile({
   const trainerProfessionalId = branding.professionalId || professionalId || "CREF 123456-G/SP";
   const isPro = subscription?.plan === "PRO";
   const go = (route: string) => () => router.push(route as never);
+  const trainerScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => registerTourScroller("profile", trainerScrollRef), []);
 
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" />
       <ScrollView
+        ref={trainerScrollRef}
         contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[
           styles.trainerProfileScrollContent,

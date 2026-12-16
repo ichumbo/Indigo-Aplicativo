@@ -24,6 +24,8 @@ export interface TourStep {
   actionEvent?: string;
   /** Texto curto do que fazer quando advanceOn = "action". */
   actionHint?: string;
+  /** Permissões exigidas só para este passo (o passo some para quem não tem). */
+  permissions?: string[];
 }
 
 export interface TourDefinition {
@@ -38,7 +40,7 @@ export interface TourDefinition {
   route?: string;
   /** Perfis que acessam a tela. Vazio = todos. */
   roles: string[];
-  /** Permissões extras exigidas (todas). */
+  /** Permissões extras exigidas (todas). "*" no usuário libera tudo. */
   permissions?: string[];
   platforms: TourPlatform[];
   /** Versão do conteúdo. Subir a versão reabre o tour como "novidade". */

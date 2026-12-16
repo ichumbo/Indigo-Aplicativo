@@ -153,7 +153,7 @@ export const AdminUsersPage: React.FC = () => {
 
   return (
     <div>
-      <div className="admin-page-header">
+      <div className="admin-page-header" data-tour="admin.users.head">
         <div>
           <h1 className="admin-page-title">Gestão Central de Usuários</h1>
           <p className="admin-page-subtitle">

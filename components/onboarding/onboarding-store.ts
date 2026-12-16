@@ -108,3 +108,73 @@ const getBlocked = () => blockers.size > 0;
 export function useOnboardingBlocked(): boolean {
   return useSyncExternalStore(subscribeBlockers, getBlocked, getBlocked);
 }
+
+// ---------- rolagem até o alvo (ScrollView da tela registrado por chave de tela) ----------
+type ScrollerLike = {
+  scrollTo?: (opts: { x?: number; y?: number; animated?: boolean }) => void;
+  getInnerViewRef?: () => unknown;
+  getInnerViewNode?: () => unknown;
+};
+const scrollers = new Map<string, { current: unknown }>();
+
+/** Registra o ScrollView de uma tela para o tutorial poder rolar até alvos fora da tela. */
+export function registerTourScroller(screen: string, ref: { current: unknown }) {
+  scrollers.set(screen, ref);
+  return () => {
+    if (scrollers.get(screen) === ref) scrollers.delete(screen);
+  };
+}
+
+/**
+ * Leva o alvo para a área visível. Web: scrollIntoView do nó DOM.
+ * Nativo: mede o alvo relativo ao conteúdo do ScrollView da tela e rola.
+ */
+export function scrollTourTargetIntoView(id: string, screen: string | null, viewportHeight: number, animated: boolean): boolean {
+  const target = targets.get(id) as unknown as {
+    scrollIntoView?: (o: ScrollIntoViewOptions) => void;
+    measureLayout?: (rel: unknown, ok: (x: number, y: number, w: number, h: number) => void, fail?: () => void) => void;
+  } | undefined;
+  if (!target) return false;
+  if (typeof target.scrollIntoView === "function") {
+    target.scrollIntoView({ block: "center", behavior: animated ? "smooth" : "auto" });
+    return true;
+  }
+  const scroller = (screen ? scrollers.get(screen)?.current : null) as ScrollerLike | null | undefined;
+  if (!scroller?.scrollTo || typeof target.measureLayout !== "function") return false;
+  const inner = scroller.getInnerViewRef?.() ?? scroller.getInnerViewNode?.();
+  if (!inner) return false;
+  try {
+    target.measureLayout(
+      inner,
+      (_x, y, _w, h) => {
+        const offset = Math.max(0, y - Math.max(80, (viewportHeight - h) / 3));
+        scroller.scrollTo?.({ y: offset, animated });
+      },
+      () => undefined
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ---------- sessão compartilhada entre hosts (abas e telas fora das abas) ----------
+let attached: { key: string; count: number } | null = null;
+
+/** Carrega o usuário uma vez e só descarrega quando o último host desmonta. */
+export function attachOnboardingUser(user: { id: string; role: string; permissions?: string[] }) {
+  const key = `${user.id}:${user.role}:${(user.permissions ?? []).join(",")}`;
+  if (attached?.key === key) attached.count += 1;
+  else {
+    attached = { key, count: 1 };
+    void onboarding.load(user);
+  }
+  return () => {
+    if (!attached || attached.key !== key) return;
+    attached.count -= 1;
+    if (attached.count <= 0) {
+      attached = null;
+      void onboarding.unload();
+    }
+  };
+}

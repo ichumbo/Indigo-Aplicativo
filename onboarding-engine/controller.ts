@@ -328,7 +328,9 @@ export class OnboardingController {
       return;
     }
     if (!state || options.autoStart === false) return;
-    const intro = this.snapshot.tours.find((t) => t.isIntro && t.autoStart);
+    const intro = this.snapshot.tours.find(
+      (t) => t.isIntro && t.autoStart && (t.screen === ANY_SCREEN || t.screen === screen)
+    );
     if (intro && !state.autoStartDisabled && ["not_started", "in_progress"].includes(getProgress(state, intro).status)) {
       this.start(intro.id);
       return;

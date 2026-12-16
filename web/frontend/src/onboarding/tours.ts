@@ -175,3 +175,69 @@ export const WEB_TOURS: TourDefinition[] = [
     steps: [{ id: 'head', target: 'settings.head', title: 'Configurações', body: 'Perfil, identidade visual da consultoria, convite de alunos, plano e conta.' }],
   }),
 ];
+
+const ADMIN_ROLES = ['SUPER_ADMIN', 'SUPPORT_ADMIN', 'FINANCIAL_ADMIN', 'READONLY_ADMIN'];
+const admin = (t: Omit<TourDefinition, 'roles' | 'platforms'>): TourDefinition => ({ ...t, roles: ADMIN_ROLES, platforms: ['web'] });
+
+/** Tours do painel /admin. Passos e módulos somem para quem não tem a permissão. */
+export const ADMIN_WEB_TOURS: TourDefinition[] = [
+  admin({
+    id: 'web.admin.intro',
+    module: 'admin',
+    title: 'Painel administrativo',
+    description: 'As áreas que o seu perfil de admin acessa.',
+    screen: '*',
+    route: '/admin',
+    version: 1,
+    autoStart: true,
+    isIntro: true,
+    order: 0,
+    steps: [
+      { id: 'overview', target: 'admin.nav.overview|admin.menu', title: 'Visão geral', body: 'Indicadores da plataforma e alertas operacionais.' },
+      { id: 'users', target: 'admin.nav.users|admin.menu', title: 'Usuários', body: 'Consulte contas, redefina acesso e encerre sessões. Ações pedem confirmação.', permissions: ['users:read'] },
+      { id: 'links', target: 'admin.nav.links|admin.menu', title: 'Vínculos e trocas', body: 'Vínculo entre personal e aluno e pedidos de troca.', permissions: ['links:read'] },
+      { id: 'subscriptions', target: 'admin.nav.subscriptions|admin.menu', title: 'Assinaturas', body: 'Planos, lojas e sincronização de compras.', permissions: ['subscriptions:read'] },
+      { id: 'audit', target: 'admin.nav.audit|admin.menu', title: 'Auditoria', body: 'Registro imutável de quem fez o quê.', permissions: ['audit:read'] },
+      { id: 'security', target: 'admin.nav.security|admin.menu', title: 'Segurança', body: 'Administradores e sessões ativas.', permissions: ['security:manage'] },
+    ],
+  }),
+  admin({
+    id: 'web.admin.users',
+    module: 'admin-usuarios',
+    title: 'Gestão de usuários',
+    description: 'Busca e ações sobre contas.',
+    screen: '/admin/users',
+    route: '/admin/users',
+    permissions: ['users:read'],
+    version: 1,
+    autoStart: true,
+    order: 10,
+    steps: [{ id: 'head', target: 'admin.users.head', title: 'Usuários', body: 'Filtre por perfil e status. Abra um usuário para ver detalhes e ações.' }],
+  }),
+  admin({
+    id: 'web.admin.subscriptions',
+    module: 'admin-assinaturas',
+    title: 'Assinaturas e lojas',
+    description: 'Status dos planos nas lojas.',
+    screen: '/admin/subscriptions',
+    route: '/admin/subscriptions',
+    permissions: ['subscriptions:read'],
+    version: 1,
+    autoStart: true,
+    order: 20,
+    steps: [{ id: 'head', target: 'admin.subscriptions.head', title: 'Assinaturas', body: 'Planos ativos, testes e status Apple/Google de cada conta.' }],
+  }),
+  admin({
+    id: 'web.admin.audit',
+    module: 'admin-auditoria',
+    title: 'Auditoria',
+    description: 'Trilha imutável de ações.',
+    screen: '/admin/audit',
+    route: '/admin/audit',
+    permissions: ['audit:read'],
+    version: 1,
+    autoStart: true,
+    order: 30,
+    steps: [{ id: 'head', target: 'admin.audit.head', title: 'Auditoria', body: 'Filtre por pessoa, ação e data. Nada aqui pode ser apagado.' }],
+  }),
+];

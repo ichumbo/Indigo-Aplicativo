@@ -33,7 +33,7 @@ import {
   toggleAdminUserStatus,
   updateAdminAppSettings,
 } from "@/services/admin-dashboard-store";
-import { AppRole, signOut } from "@/services/auth-store";
+import { AppRole, getRolePermissions, signOut } from "@/services/auth-store";
 import { getWhatsAppUrl } from "@/services/student-profile-store";
 import {
   listAllSubscriptions,
@@ -44,6 +44,9 @@ import {
   SubscriptionSystemConfig,
 } from "@/services/subscription-service";
 import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
+import { TourTarget } from "@/components/onboarding/tour-target";
+import { OnboardingHost } from "@/components/onboarding/onboarding-host";
+import { notifyOnboarding } from "@/components/onboarding/onboarding-store";
 
 type AdminTab = "metrics" | "users" | "subscriptions" | "settings" | "audit";
 
@@ -370,9 +373,13 @@ export default function AdminDashboardScreen() {
           style={styles.tabRailScrollView}
           contentContainerStyle={styles.tabRailScrollContent}
         >
+          <TourTarget id="admin.tab.metrics">
           <TouchableOpacity
             style={[styles.tabPill, activeTab === "metrics" && styles.tabPillActive]}
-            onPress={() => setActiveTab("metrics")}
+            onPress={() => {
+              notifyOnboarding("admin:tab:metrics");
+              setActiveTab("metrics");
+            }}
             activeOpacity={0.8}
           >
             <Ionicons
@@ -384,10 +391,15 @@ export default function AdminDashboardScreen() {
               Visão Geral
             </Text>
           </TouchableOpacity>
+          </TourTarget>
 
+          <TourTarget id="admin.tab.users">
           <TouchableOpacity
             style={[styles.tabPill, activeTab === "users" && styles.tabPillActive]}
-            onPress={() => setActiveTab("users")}
+            onPress={() => {
+              notifyOnboarding("admin:tab:users");
+              setActiveTab("users");
+            }}
             activeOpacity={0.8}
           >
             <Ionicons
@@ -404,10 +416,15 @@ export default function AdminDashboardScreen() {
               </Text>
             </View>
           </TouchableOpacity>
+          </TourTarget>
 
+          <TourTarget id="admin.tab.subscriptions">
           <TouchableOpacity
             style={[styles.tabPill, activeTab === "subscriptions" && styles.tabPillActive]}
-            onPress={() => setActiveTab("subscriptions")}
+            onPress={() => {
+              notifyOnboarding("admin:tab:subscriptions");
+              setActiveTab("subscriptions");
+            }}
             activeOpacity={0.8}
           >
             <Ionicons
@@ -424,10 +441,15 @@ export default function AdminDashboardScreen() {
               </Text>
             </View>
           </TouchableOpacity>
+          </TourTarget>
 
+          <TourTarget id="admin.tab.settings">
           <TouchableOpacity
             style={[styles.tabPill, activeTab === "settings" && styles.tabPillActive]}
-            onPress={() => setActiveTab("settings")}
+            onPress={() => {
+              notifyOnboarding("admin:tab:settings");
+              setActiveTab("settings");
+            }}
             activeOpacity={0.8}
           >
             <Ionicons
@@ -439,10 +461,15 @@ export default function AdminDashboardScreen() {
               Sistema
             </Text>
           </TouchableOpacity>
+          </TourTarget>
 
+          <TourTarget id="admin.tab.audit">
           <TouchableOpacity
             style={[styles.tabPill, activeTab === "audit" && styles.tabPillActive]}
-            onPress={() => setActiveTab("audit")}
+            onPress={() => {
+              notifyOnboarding("admin:tab:audit");
+              setActiveTab("audit");
+            }}
             activeOpacity={0.8}
           >
             <Ionicons
@@ -454,6 +481,7 @@ export default function AdminDashboardScreen() {
               Auditoria
             </Text>
           </TouchableOpacity>
+          </TourTarget>
         </ScrollView>
       </View>
 
@@ -1368,6 +1396,17 @@ export default function AdminDashboardScreen() {
           </View>
         </View>
       </Modal>
+
+      {session ? (
+        <OnboardingHost
+          userId={session.user.id}
+          role={session.user.role}
+          permissions={getRolePermissions(session.user.role)}
+          accessToken={session.accessToken}
+          screen="admin-dashboard"
+          accent="#D90000"
+        />
+      ) : null}
     </View>
   );
 }

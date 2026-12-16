@@ -66,7 +66,7 @@ export const AdminAuditPage: React.FC = () => {
 
   return (
     <div>
-      <div className="admin-page-header">
+      <div className="admin-page-header" data-tour="admin.audit.head">
         <div>
           <h1 className="admin-page-title">Trilha Imutável de Auditoria</h1>
           <p className="admin-page-subtitle">

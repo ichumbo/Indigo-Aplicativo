@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { OnboardingController, type OnboardingState, type RemoteSync } from '../../../../onboarding-engine';
 import { OnboardingContext } from './context';
 import { apiClient } from '../api/client';
-import { WEB_TOURS } from './tours';
+import { ADMIN_WEB_TOURS, WEB_TOURS } from './tours';
 import { TourOverlay } from './TourOverlay';
 import './onboarding.css';
 
@@ -28,9 +28,9 @@ const remote: RemoteSync = {
   },
 };
 
-function createController() {
+function createController(variant: 'portal' | 'admin') {
   return new OnboardingController({
-    registry: WEB_TOURS,
+    registry: variant === 'admin' ? ADMIN_WEB_TOURS : WEB_TOURS,
     platform: 'web',
     namespace: 'dragoncorp_onboarding_v1',
     appVersion: APP_VERSION,
@@ -38,25 +38,35 @@ function createController() {
       getItem: async (key) => window.localStorage.getItem(key),
       setItem: async (key, value) => window.localStorage.setItem(key, value),
     },
-    remote,
+    // admin usa outro token (painel /admin): progresso só local
+    remote: variant === 'admin' ? null : remote,
   });
 }
 
 /** Liga o motor à sessão e às rotas do portal. Montado dentro do AppShell. */
-export function OnboardingProvider({ user, children }: { user: { id: string; role: string } | null; children: ReactNode }) {
-  const [controller] = useState(createController);
+export function OnboardingProvider({
+  user,
+  variant = 'portal',
+  children,
+}: {
+  user: { id: string; role: string; permissions?: string[] } | null;
+  variant?: 'portal' | 'admin';
+  children: ReactNode;
+}) {
+  const [controller] = useState(() => createController(variant));
   const { pathname } = useLocation();
   const snap = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   const userId = user?.id;
   const role = user?.role;
+  const permissionsKey = (user?.permissions ?? []).join(',');
 
   useEffect(() => {
     if (!userId || !role) return;
-    void controller.load({ id: userId, role });
+    void controller.load({ id: userId, role, permissions: permissionsKey ? permissionsKey.split(',') : [] });
     return () => {
       void controller.unload();
     };
-  }, [controller, userId, role]);
+  }, [controller, userId, role, permissionsKey]);
 
   // Rota nova: conta como ação real ("route:/alunos") e abre/retoma o tour da tela.
   useEffect(() => {

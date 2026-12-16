@@ -106,7 +106,7 @@ export const AdminSubscriptionsPage: React.FC = () => {
 
   return (
     <div>
-      <div className="admin-page-header">
+      <div className="admin-page-header" data-tour="admin.subscriptions.head">
         <div>
           <h1 className="admin-page-title">Assinaturas & Lojas de Aplicativos</h1>
           <p className="admin-page-subtitle">

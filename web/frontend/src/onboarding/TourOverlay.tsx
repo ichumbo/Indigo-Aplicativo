@@ -24,6 +24,7 @@ export function TourOverlay() {
   const [measured, setMeasured] = useState<{ key: string | null; rect: Rect | null; resolved: boolean }>({ key: null, rect: null, resolved: false });
   const [viewport, setViewport] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
   const [done, setDone] = useState(false);
+  const [cardH, setCardH] = useState(220);
   const cardRef = useRef<HTMLDivElement>(null);
   const primaryRef = useRef<HTMLButtonElement>(null);
   const prevFocus = useRef<HTMLElement | null>(null);
@@ -76,6 +77,15 @@ export function TourOverlay() {
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
+
+  // Altura real do balão (texto quebra diferente em cada largura) para posicionar sem cortar.
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setCardH(el.offsetHeight || 220));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [stepKey, resolved]);
 
   // Foco no balão a cada passo (leitor de tela e teclado); devolve o foco ao sair.
   useLayoutEffect(() => {
@@ -155,8 +165,15 @@ export function TourOverlay() {
   const isLast = stepIndex >= total - 1;
   const waitsAction = step.advanceOn === 'action';
   const { w: vw, h: vh } = viewport;
+  // Recorte limitado à janela (alvo colado na borda não vaza).
   const hole = rect
-    ? { top: Math.max(0, rect.top - PAD), left: Math.max(0, rect.left - PAD), width: rect.width + PAD * 2, height: rect.height + PAD * 2 }
+    ? (() => {
+        const top = Math.max(2, rect.top - PAD);
+        const left = Math.max(2, rect.left - PAD);
+        const right = Math.min(vw - 2, rect.left + rect.width + PAD);
+        const bottom = Math.min(vh - 2, rect.top + rect.height + PAD);
+        return { top, left, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+      })()
     : null;
 
   const cardW = Math.min(360, vw - 32);
@@ -166,15 +183,17 @@ export function TourOverlay() {
     const besideRight = hole.height > vh * 0.5 || (hole.left < 300 && spaceRight > cardW + GAP * 2 && vw >= 900);
     if (besideRight && spaceRight > cardW + GAP * 2) {
       cardStyle.left = hole.left + hole.width + GAP;
-      cardStyle.top = Math.min(Math.max(16, hole.top), vh - 260);
+      cardStyle.top = Math.min(Math.max(16, hole.top), Math.max(12, vh - cardH - 12));
     } else {
       cardStyle.left = Math.min(Math.max(16, hole.left + hole.width / 2 - cardW / 2), vw - cardW - 16);
-      if (hole.top + hole.height / 2 < vh / 2) cardStyle.top = Math.min(hole.top + hole.height + GAP, vh - 260);
-      else cardStyle.bottom = Math.max(vh - hole.top + GAP, 16);
+      const spaceBelow = vh - (hole.top + hole.height) - GAP - 12;
+      const spaceAbove = hole.top - GAP - 12;
+      if (spaceBelow >= cardH || (spaceBelow >= spaceAbove && spaceAbove < cardH)) cardStyle.top = Math.min(hole.top + hole.height + GAP, Math.max(12, vh - cardH - 12));
+      else cardStyle.bottom = Math.min(vh - hole.top + GAP, Math.max(12, vh - cardH - 12));
     }
   } else {
     cardStyle.left = (vw - cardW) / 2;
-    cardStyle.top = Math.max(80, vh / 2 - 140);
+    cardStyle.top = Math.max(12, (vh - cardH) / 2);
   }
 
   const titleId = `dc-tour-title-${step.id}`;

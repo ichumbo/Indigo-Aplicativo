@@ -850,6 +850,12 @@ export function isSessionActive(session: UserSession) {
   return new Date(session.expiresAt).getTime() > Date.now();
 }
 
+/** Lista das permissões ativas do perfil (usada para filtrar tutoriais). */
+export function getRolePermissions(role: AppRole): PermissionKey[] {
+  const matrix = PERMISSION_MATRIX[role] ?? {};
+  return (Object.keys(matrix) as PermissionKey[]).filter((key) => matrix[key] === true);
+}
+
 export function hasRolePermission(role: AppRole, permission: PermissionKey) {
   return PERMISSION_MATRIX[role]?.[permission] === true;
 }

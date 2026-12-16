@@ -9,6 +9,7 @@ import {
   canAccessRoute,
   getDefaultPathForRole,
   getHomeRouteForRole,
+  getRolePermissions,
   logDeniedRoute,
 } from '@/services/auth-store';
 import { useResponsiveLayout } from '@/constants/responsive';
@@ -307,6 +308,7 @@ export default function TabsContainer() {
       <OnboardingHost
         userId={session.user.id}
         role={session.user.role}
+        permissions={getRolePermissions(session.user.role)}
         accessToken={session.accessToken}
         screen={insideTabs ? String((segments as string[])[1] ?? 'index') : 'outside'}
         accent={appTheme.primary}

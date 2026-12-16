@@ -282,3 +282,16 @@ test("progresso local não enviado é reenviado ao carregar", async () => {
   assert.equal(pushed.length, 1);
   assert.equal(pushed[0].tours.intro.status, "skipped");
 });
+
+test("permissão por passo e curinga '*' (admin)", () => {
+  const reg = [{ id: "adm", module: "admin", title: "", description: "", screen: "*", roles: ["SUPPORT_ADMIN", "SUPER_ADMIN"], platforms: ["web"], version: 1,
+    steps: [step("geral"), step("assin", { permissions: ["subscriptions:read"] }), step("usuarios", { permissions: ["users:read"] })] },
+    { id: "fin", module: "assinaturas", title: "", description: "", screen: "/admin/subscriptions", roles: ["SUPPORT_ADMIN", "SUPER_ADMIN"], permissions: ["subscriptions:read"], platforms: ["web"], version: 1, steps: [step("s")] }];
+  const support = engine.filterToursForUser(reg, { id: "a", role: "SUPPORT_ADMIN", permissions: ["users:read"] }, "web");
+  assert.deepEqual(support.map((t) => t.id), ["adm"]);
+  assert.deepEqual(support[0].steps.map((s) => s.id), ["geral", "usuarios"]);
+  const sup = engine.filterToursForUser(reg, { id: "b", role: "SUPER_ADMIN", permissions: ["*"] }, "web");
+  assert.deepEqual(sup.map((t) => t.id), ["adm", "fin"]);
+  assert.equal(sup[0].steps.length, 3);
+  assert.deepEqual(engine.filterToursForUser(reg, { id: "c", role: "TRAINER", permissions: ["*"] }, "web"), []);
+});
