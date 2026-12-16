@@ -24,7 +24,11 @@
   padding: 18px;
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
   animation: dc-tour-in 260ms var(--dc-ease, ease) both;
+  /* troca de passo: desliza do alvo anterior até o novo */
+  transition: top 280ms var(--dc-ease, ease), left 280ms var(--dc-ease, ease);
 }
+.dc-tour__card .dc-tour__title, .dc-tour__card .dc-tour__body { animation: dc-tour-text 220ms var(--dc-ease, ease) both; }
+@keyframes dc-tour-text { from { opacity: 0.35; } to { opacity: 1; } }
 @keyframes dc-tour-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
@@ -91,5 +95,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dc-tour__scrim, .dc-tour__ring, .dc-tour__progress span { transition: none; }
-  .dc-tour__card, .dc-tour-toast { animation: none; }
+  .dc-tour__card, .dc-tour-toast, .dc-tour__card .dc-tour__title, .dc-tour__card .dc-tour__body { animation: none; transition: none; }
 }

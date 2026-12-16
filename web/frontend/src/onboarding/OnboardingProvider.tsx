@@ -1,8 +1,9 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
-import { OnboardingController, type OnboardingState, type RemoteSync } from '../../../../onboarding-engine';
+import { OnboardingController, toTourMetric, type OnboardingState, type RemoteSync } from '../../../../onboarding-engine';
 import { OnboardingContext } from './context';
 import { apiClient } from '../api/client';
+import { adminClient } from '../api/adminClient';
 import { ADMIN_WEB_TOURS, WEB_TOURS } from './tours';
 import { TourOverlay } from './TourOverlay';
 import './onboarding.css';
@@ -29,8 +30,9 @@ const remote: RemoteSync = {
 };
 
 function createController(variant: 'portal' | 'admin') {
+  const registry = variant === 'admin' ? ADMIN_WEB_TOURS : WEB_TOURS;
   return new OnboardingController({
-    registry: variant === 'admin' ? ADMIN_WEB_TOURS : WEB_TOURS,
+    registry,
     platform: 'web',
     namespace: 'dragoncorp_onboarding_v1',
     appVersion: APP_VERSION,
@@ -40,6 +42,14 @@ function createController(variant: 'portal' | 'admin') {
     },
     // admin usa outro token (painel /admin): progresso só local
     remote: variant === 'admin' ? null : remote,
+    // métrica anônima: só concluído/pulado + id do módulo (endpoint próprio)
+    onEvent: (event) => {
+      const metric = toTourMetric(event, registry);
+      if (!metric) return;
+      // admin: mesma rota dentro de /admin (token do painel)
+      const client = variant === 'admin' ? adminClient : apiClient;
+      client.post('/onboarding/events', metric).catch(() => undefined);
+    },
   });
 }
 

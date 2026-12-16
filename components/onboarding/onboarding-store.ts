@@ -4,8 +4,8 @@ import { useSyncExternalStore, type ComponentRef } from "react";
 import type { View } from "react-native";
 
 import { MOBILE_TOURS } from "@/constants/onboarding-tours";
-import { OnboardingController, type OnboardingSnapshot } from "@/onboarding-engine";
-import { createMobileOnboardingRemote } from "@/services/onboarding-remote";
+import { OnboardingController, toTourMetric, type OnboardingSnapshot } from "@/onboarding-engine";
+import { createMobileOnboardingRemote, sendOnboardingMetric } from "@/services/onboarding-remote";
 
 export type TourTargetNode = ComponentRef<typeof View>;
 
@@ -30,6 +30,8 @@ export const onboarding = new OnboardingController({
   remote: createMobileOnboardingRemote(() => currentAccessToken),
   onEvent: (event) => {
     if (event.name === "tour_completed") completionListeners.forEach((l) => l(event.tourId));
+    const metric = toTourMetric(event, MOBILE_TOURS);
+    if (metric) void sendOnboardingMetric(currentAccessToken, metric);
   },
 });
 

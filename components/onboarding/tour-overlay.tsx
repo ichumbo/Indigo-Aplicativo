@@ -31,6 +31,7 @@ const CARD_MAX = 360;
 const GAP = 12;
 const SCRIM = "rgba(4,4,6,0.74)";
 const TARGET_WAIT_MS = 1500;
+const STEP_MOVE_MS = 280;
 
 function useReduceMotion() {
   const [reduce, setReduce] = useState(false);
@@ -83,8 +84,23 @@ export function TourOverlay({ accent }: { accent: string }) {
   const stepIndex = snap.active?.stepIndex ?? 0;
   const stepKey = tour && step ? `${tour.id}:${step.id}` : null;
   const current = measured.key === stepKey ? measured : null;
-  const rect = step?.target ? current?.rect ?? null : null;
-  const resolved = step ? (!step.target || Boolean(current?.resolved)) : false;
+  // Enquanto o alvo do passo novo é localizado, o balão fica na posição anterior
+  // (mesmo tour) e depois desliza até o novo alvo — sem sumir entre passos.
+  const previous = !current && tour && measured.key?.startsWith(`${tour.id}:`) && measured.resolved ? measured : null;
+  const rect = step?.target ? current?.rect ?? previous?.rect ?? null : null;
+  const resolved = step ? (!step.target || Boolean(current?.resolved) || Boolean(previous)) : false;
+
+  const geo = computeGeometry(rect, origin, width, height, cardH);
+  const [anim] = useState(() => ({
+    top: new Animated.Value(0),
+    left: new Animated.Value(0),
+    hx: new Animated.Value(0),
+    hy: new Animated.Value(0),
+    hw: new Animated.Value(0),
+    hh: new Animated.Value(0),
+  }));
+  const placedFor = useRef<string | null>(null);
+  const fadedFor = useRef<string | null>(null);
 
   // Mede o alvo: espera ele montar (até 1,5 s) e acompanha mudanças de layout.
   useEffect(() => {
@@ -134,16 +150,53 @@ export function TourOverlay({ accent }: { accent: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stepKey, step, width, height]);
 
-  // Entrada suave do balão (respeita "reduzir movimento"), háptico e leitor de tela.
+  // Posição do balão e do recorte: salta na 1ª exibição do tour; nas trocas de passo
+  // desliza em ~280 ms (0 ms com "reduzir movimento").
+  const tourId = tour?.id ?? null;
+  const visibleNow = Boolean(tourId && resolved && !blocked);
   useEffect(() => {
-    if (!stepKey || !resolved || !step || blocked) return;
-    const duration = reduceMotion ? 0 : 260;
-    fade.setValue(reduceMotion ? 1 : 0);
-    lift.setValue(reduceMotion ? 0 : 8);
-    Animated.parallel([
-      Animated.timing(fade, { toValue: 1, duration, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== "web" }),
-      Animated.timing(lift, { toValue: 0, duration, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== "web" }),
-    ]).start();
+    if (!visibleNow) {
+      placedFor.current = null;
+      return;
+    }
+    const targets: [Animated.Value, number][] = [
+      [anim.top, geo.cardTop],
+      [anim.left, geo.cardLeft],
+      [anim.hx, geo.hole?.x ?? 0],
+      [anim.hy, geo.hole?.y ?? 0],
+      [anim.hw, geo.hole?.w ?? 0],
+      [anim.hh, geo.hole?.h ?? 0],
+    ];
+    if (placedFor.current !== tourId || reduceMotion) {
+      targets.forEach(([v, to]) => v.setValue(to));
+      placedFor.current = tourId;
+      return;
+    }
+    Animated.parallel(
+      targets.map(([v, to]) =>
+        Animated.timing(v, { toValue: to, duration: STEP_MOVE_MS, easing: Easing.out(Easing.cubic), useNativeDriver: false })
+      )
+    ).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visibleNow, tourId, geo.cardTop, geo.cardLeft, geo.hole?.x, geo.hole?.y, geo.hole?.w, geo.hole?.h, reduceMotion]);
+
+  // Entrada suave só quando o tour aparece; nas trocas de passo o balão continua na tela.
+  // Háptico e leitor de tela a cada passo.
+  useEffect(() => {
+    if (!stepKey || !resolved || !step || blocked || !tour) {
+      fadedFor.current = null;
+      return;
+    }
+    if (fadedFor.current !== tour.id) {
+      fadedFor.current = tour.id;
+      const duration = reduceMotion ? 0 : 260;
+      fade.setValue(reduceMotion ? 1 : 0);
+      lift.setValue(reduceMotion ? 0 : 8);
+      Animated.parallel([
+        Animated.timing(fade, { toValue: 1, duration, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== "web" }),
+        Animated.timing(lift, { toValue: 0, duration, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== "web" }),
+      ]).start();
+    }
     haptic("step");
     AccessibilityInfo.announceForAccessibility(`${step.title}. ${step.body}`);
     if (Platform.OS === "web") {
@@ -179,45 +232,20 @@ export function TourOverlay({ accent }: { accent: string }) {
   const total = tour.steps.length;
   const isLast = stepIndex >= total - 1;
   const waitsAction = step.advanceOn === "action";
-  // Recorte limitado à janela (alvo colado na borda não "vaza").
-  const hole = rect
-    ? (() => {
-        const x = Math.max(2, rect.x - origin.x - PAD);
-        const y = Math.max(2, rect.y - origin.y - PAD);
-        const right = Math.min(width - 2, rect.x - origin.x + rect.width + PAD);
-        const bottom = Math.min(height - 2, rect.y - origin.y + rect.height + PAD);
-        return { x, y, w: Math.max(0, right - x), h: Math.max(0, bottom - y) };
-      })()
-    : null;
-
-  // Balão do lado com espaço (abaixo/acima); se nenhum couber, vai para o maior e fica dentro da tela.
-  const cardWidth = Math.min(CARD_MAX, width - 32);
-  let cardTop: number | undefined;
-  let cardBottom: number | undefined;
-  if (hole) {
-    const spaceBelow = height - (hole.y + hole.h) - GAP - 12;
-    const spaceAbove = hole.y - GAP - 12;
-    if (spaceBelow >= cardH || (spaceBelow >= spaceAbove && spaceAbove < cardH)) {
-      cardTop = Math.min(hole.y + hole.h + GAP, Math.max(12, height - cardH - 12));
-    } else {
-      cardBottom = Math.min(height - hole.y + GAP, Math.max(12, height - cardH - 12));
-    }
-  }
-  const cardLeft = hole
-    ? Math.min(Math.max(16, hole.x + hole.w / 2 - cardWidth / 2), width - cardWidth - 16)
-    : (width - cardWidth) / 2;
+  const hole = geo.hole;
+  const cardWidth = geo.cardWidth;
 
   return (
     <View ref={layerRef} style={styles.layer} collapsable={false}>
       {hole ? (
         <>
-          <View style={[styles.scrim, { top: 0, left: 0, right: 0, height: hole.y }]} />
-          <View style={[styles.scrim, { top: hole.y + hole.h, left: 0, right: 0, bottom: 0 }]} />
-          <View style={[styles.scrim, { top: hole.y, left: 0, width: hole.x, height: hole.h }]} />
-          <View style={[styles.scrim, { top: hole.y, left: hole.x + hole.w, right: 0, height: hole.h }]} />
-          <View
+          <Animated.View style={[styles.scrim, { top: 0, left: 0, right: 0, height: anim.hy }]} />
+          <Animated.View style={[styles.scrim, { top: Animated.add(anim.hy, anim.hh), left: 0, right: 0, bottom: 0 }]} />
+          <Animated.View style={[styles.scrim, { top: anim.hy, left: 0, width: anim.hx, height: anim.hh }]} />
+          <Animated.View style={[styles.scrim, { top: anim.hy, left: Animated.add(anim.hx, anim.hw), right: 0, height: anim.hh }]} />
+          <Animated.View
             testID="tour-ring"
-            style={[styles.ring, { top: hole.y, left: hole.x, width: hole.w, height: hole.h, borderColor: accent }]}
+            style={[styles.ring, { top: anim.hy, left: anim.hx, width: anim.hw, height: anim.hh, borderColor: accent }]}
           />
         </>
       ) : (
@@ -238,11 +266,11 @@ export function TourOverlay({ accent }: { accent: string }) {
           styles.card,
           {
             width: cardWidth,
-            left: cardLeft,
+            left: anim.left,
+            top: anim.top,
             opacity: fade,
             transform: [{ translateY: lift }],
           },
-          hole ? { top: cardTop, bottom: cardBottom } : { top: Math.max(12, (height - cardH) / 2) },
         ]}
       >
         <View style={styles.cardHeader}>
@@ -267,10 +295,12 @@ export function TourOverlay({ accent }: { accent: string }) {
           ))}
         </View>
 
-        <Text style={styles.title} accessibilityRole="header">
-          {step.title}
-        </Text>
-        <Text style={styles.body}>{step.body}</Text>
+        <StepText key={stepKey} reduceMotion={reduceMotion}>
+          <Text style={styles.title} accessibilityRole="header">
+            {step.title}
+          </Text>
+          <Text style={styles.body}>{step.body}</Text>
+        </StepText>
         {waitsAction && step.actionHint ? (
           <View style={styles.hintRow}>
             <Ionicons name="hand-left-outline" size={14} color={accent} />
@@ -306,6 +336,51 @@ export function TourOverlay({ accent }: { accent: string }) {
       </Animated.View>
     </View>
   );
+}
+
+/** Recorte e posição do balão (lado com espaço; nunca sai da janela). */
+function computeGeometry(
+  rect: TargetRect | null,
+  origin: { x: number; y: number },
+  width: number,
+  height: number,
+  cardH: number
+) {
+  const cardWidth = Math.min(CARD_MAX, width - 32);
+  const hole = rect
+    ? (() => {
+        const x = Math.max(2, rect.x - origin.x - PAD);
+        const y = Math.max(2, rect.y - origin.y - PAD);
+        const right = Math.min(width - 2, rect.x - origin.x + rect.width + PAD);
+        const bottom = Math.min(height - 2, rect.y - origin.y + rect.height + PAD);
+        return { x, y, w: Math.max(0, right - x), h: Math.max(0, bottom - y) };
+      })()
+    : null;
+  let cardTop = Math.max(12, (height - cardH) / 2);
+  if (hole) {
+    const spaceBelow = height - (hole.y + hole.h) - GAP - 12;
+    const spaceAbove = hole.y - GAP - 12;
+    const maxTop = Math.max(12, height - cardH - 12);
+    if (spaceBelow >= cardH || (spaceBelow >= spaceAbove && spaceAbove < cardH)) {
+      cardTop = Math.min(hole.y + hole.h + GAP, maxTop);
+    } else {
+      cardTop = Math.max(12, hole.y - GAP - cardH);
+    }
+  }
+  const cardLeft = hole
+    ? Math.min(Math.max(16, hole.x + hole.w / 2 - cardWidth / 2), width - cardWidth - 16)
+    : (width - cardWidth) / 2;
+  return { hole, cardWidth, cardTop, cardLeft };
+}
+
+/** Texto do passo: realce curto na troca (sem movimento com "reduzir movimento"). */
+function StepText({ children, reduceMotion }: { children: React.ReactNode; reduceMotion: boolean }) {
+  const [opacity] = useState(() => new Animated.Value(reduceMotion ? 1 : 0.35));
+  useEffect(() => {
+    if (reduceMotion) return;
+    Animated.timing(opacity, { toValue: 1, duration: 220, useNativeDriver: Platform.OS !== "web" }).start();
+  }, [opacity, reduceMotion]);
+  return <Animated.View style={{ opacity }}>{children}</Animated.View>;
 }
 
 function DoneToast({ label, accent }: { label: string; accent: string }) {

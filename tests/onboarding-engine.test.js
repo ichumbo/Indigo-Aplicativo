@@ -295,3 +295,27 @@ test("permissão por passo e curinga '*' (admin)", () => {
   assert.equal(sup[0].steps.length, 3);
   assert.deepEqual(engine.filterToursForUser(reg, { id: "c", role: "TRAINER", permissions: ["*"] }, "web"), []);
 });
+
+test("métrica anônima: só concluído/pulado com id do módulo", async () => {
+  const reg = [{ id: "intro", module: "inicio", title: "", description: "", screen: "*", platforms: ["mobile"], version: 1, steps: [step("a"), step("b")] }];
+  assert.deepEqual(engine.toTourMetric({ name: "tour_completed", tourId: "intro", role: "TRAINER", platform: "mobile", stepId: "b", stepIndex: 1 }, reg), { event: "tour_completed", module: "inicio" });
+  assert.deepEqual(engine.toTourMetric({ name: "tour_skipped", tourId: "intro", role: "TRAINER", platform: "mobile" }, reg), { event: "tour_skipped", module: "inicio" });
+  for (const name of ["tour_started", "step_viewed", "tour_paused", "tour_resumed", "tour_reset"]) {
+    assert.equal(engine.toTourMetric({ name, tourId: "intro", role: "TRAINER", platform: "mobile" }, reg), null);
+  }
+  assert.equal(engine.toTourMetric({ name: "tour_completed", tourId: "desconhecido", role: "TRAINER", platform: "mobile" }, reg), null);
+
+  // fluxo real do controlador: pular e concluir geram exatamente duas métricas
+  const { c, events } = makeController();
+  await c.load({ id: "t1", role: "TRAINER" });
+  const ids = c.getSnapshot().tours.map((t) => t.id);
+  c.start(ids[0]);
+  c.skip();
+  c.start(ids[1]);
+  for (let i = 0; i < 20 && c.getSnapshot().active; i += 1) c.next();
+  const sent = events.map((e) => engine.toTourMetric(e, REGISTRY)).filter(Boolean);
+  assert.equal(sent.length, 2);
+  assert.deepEqual(Object.keys(sent[0]).sort(), ["event", "module"]);
+  assert.equal(sent[0].event, "tour_skipped");
+  assert.equal(sent[1].event, "tour_completed");
+});

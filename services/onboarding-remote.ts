@@ -38,3 +38,29 @@ export function createMobileOnboardingRemote(getToken: () => string | null, time
     },
   };
 }
+
+/**
+ * Métrica anônima de tutorial (concluído/pulado + id do módulo) para o endpoint próprio.
+ * Sem sessão de servidor ou offline: descarta em silêncio.
+ */
+export async function sendOnboardingMetric(
+  token: string | null,
+  metric: { event: string; module: string },
+  timeoutMs = 6000
+): Promise<void> {
+  if (!isServerAuthToken(token)) return;
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    await fetch(`${getBrandingApiBase()}/onboarding/events`, {
+      method: "POST",
+      signal: controller?.signal,
+      headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ event: metric.event, module: metric.module }),
+    });
+  } catch {
+    /* métrica é opcional */
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}

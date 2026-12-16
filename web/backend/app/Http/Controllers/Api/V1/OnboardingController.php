@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\OnboardingTourEvent;
 use App\Models\UserOnboardingState;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -67,5 +68,46 @@ class OnboardingController extends Controller
         UserOnboardingState::updateOrCreate(['user_id' => $user->id], ['state' => $state]);
 
         return response()->json(['state' => $state]);
+    }
+
+    /**
+     * Registra "tutorial concluído/pulado" sem identificar quem: só o id do módulo.
+     * Qualquer outro campo enviado é ignorado.
+     */
+    public function storeEvent(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'event' => ['required', 'string', 'in:'.implode(',', OnboardingTourEvent::EVENTS)],
+            'module' => ['required', 'string', 'max:60', 'regex:/^[a-z0-9][a-z0-9._-]*$/'],
+        ]);
+
+        OnboardingTourEvent::create(['module' => $validated['module'], 'event' => $validated['event']]);
+
+        return response()->json(['ok' => true], 202);
+    }
+
+    /** Totais por módulo para o painel admin (concluídos, pulados e taxa de conclusão). */
+    public function metrics(): JsonResponse
+    {
+        $rows = OnboardingTourEvent::query()
+            ->selectRaw('module, event, COUNT(*) as total')
+            ->groupBy('module', 'event')
+            ->get();
+
+        $modules = [];
+        foreach ($rows as $row) {
+            $modules[$row->module] ??= ['module' => $row->module, 'completed' => 0, 'skipped' => 0];
+            $key = $row->event === 'tour_completed' ? 'completed' : 'skipped';
+            $modules[$row->module][$key] = (int) $row->total;
+        }
+        $data = array_values(array_map(function (array $m) {
+            $sum = $m['completed'] + $m['skipped'];
+            $m['completionRate'] = $sum > 0 ? round($m['completed'] / $sum, 3) : null;
+
+            return $m;
+        }, $modules));
+        usort($data, fn ($a, $b) => strcmp($a['module'], $b['module']));
+
+        return response()->json(['data' => $data]);
     }
 }

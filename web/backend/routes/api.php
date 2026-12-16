@@ -67,6 +67,7 @@ Route::prefix('v1')->group(function () {
         // Progresso dos tutoriais guiados (sincroniza app e portal)
         Route::get('/onboarding/progress', [OnboardingController::class, 'show'])->middleware('throttle:60,1');
         Route::put('/onboarding/progress', [OnboardingController::class, 'update'])->middleware('throttle:60,1');
+        Route::post('/onboarding/events', [OnboardingController::class, 'storeEvent'])->middleware('throttle:30,1');
 
         // Identidade visual do personal (somente o personal grava; alunos vinculados leem)
         Route::get('/branding/{trainerId}', [BrandingController::class, 'show'])->middleware('throttle:60,1');
@@ -228,6 +229,8 @@ Route::prefix('v1')->group(function () {
 
             // Visão Geral / Dashboard
             Route::get('/dashboard', [AdminDashboardController::class, 'index']);
+            Route::get('/onboarding/metrics', [OnboardingController::class, 'metrics'])->middleware('admin.role:audit:read');
+            Route::post('/onboarding/events', [OnboardingController::class, 'storeEvent'])->middleware('throttle:30,1');
 
             // Usuários e Ações Administrativas
             Route::get('/users', [AdminUserController::class, 'index']);

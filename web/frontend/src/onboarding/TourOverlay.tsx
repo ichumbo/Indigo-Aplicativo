@@ -34,8 +34,11 @@ export function TourOverlay() {
   const stepIndex = snap.active?.stepIndex ?? 0;
   const stepKey = tour && step ? `${tour.id}:${step.id}` : null;
   const current = measured.key === stepKey ? measured : null;
-  const rect = step?.target ? current?.rect ?? null : null;
-  const resolved = step ? !step.target || Boolean(current?.resolved) : false;
+  // Enquanto o alvo do passo novo é localizado, o balão continua visível na posição
+  // anterior (mesmo tour) e depois desliza até o novo alvo — nada de sumir/piscar.
+  const previous = !current && tour && measured.key?.startsWith(`${tour.id}:`) && measured.resolved ? measured : null;
+  const rect = step?.target ? current?.rect ?? previous?.rect ?? null : null;
+  const resolved = step ? !step.target || Boolean(current?.resolved) || Boolean(previous) : false;
 
   // Localiza o alvo, rola até ele e acompanha scroll/resize.
   useEffect(() => {
@@ -189,7 +192,7 @@ export function TourOverlay() {
       const spaceBelow = vh - (hole.top + hole.height) - GAP - 12;
       const spaceAbove = hole.top - GAP - 12;
       if (spaceBelow >= cardH || (spaceBelow >= spaceAbove && spaceAbove < cardH)) cardStyle.top = Math.min(hole.top + hole.height + GAP, Math.max(12, vh - cardH - 12));
-      else cardStyle.bottom = Math.min(vh - hole.top + GAP, Math.max(12, vh - cardH - 12));
+      else cardStyle.top = Math.max(12, vh - Math.min(vh - hole.top + GAP, Math.max(12, vh - cardH - 12)) - cardH);
     }
   } else {
     cardStyle.left = (vw - cardW) / 2;
@@ -213,7 +216,6 @@ export function TourOverlay() {
       )}
 
       <div
-        key={stepKey}
         ref={cardRef}
         className="dc-tour__card"
         style={cardStyle}
@@ -235,10 +237,10 @@ export function TourOverlay() {
             <span key={s.id} data-on={i <= stepIndex ? 'true' : undefined} />
           ))}
         </div>
-        <h2 id={titleId} className="dc-tour__title" aria-live="polite">
+        <h2 key={`t-${stepKey}`} id={titleId} className="dc-tour__title" aria-live="polite">
           {step.title}
         </h2>
-        <p id={`${titleId}-body`} className="dc-tour__body">
+        <p key={`b-${stepKey}`} id={`${titleId}-body`} className="dc-tour__body">
           {step.body}
         </p>
         {waitsAction && step.actionHint ? (

@@ -80,7 +80,7 @@ export const AdminSettingsPage: React.FC = () => {
 
   return (
     <div>
-      <div className="admin-page-header">
+      <div className="admin-page-header" data-tour="admin.settings.head">
         <div>
           <h1 className="admin-page-title">Configurações Globais da Operação</h1>
           <p className="admin-page-subtitle">

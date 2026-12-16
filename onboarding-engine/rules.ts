@@ -1,4 +1,5 @@
 import type {
+  OnboardingEvent,
   OnboardingState,
   OnboardingUser,
   TourDefinition,
@@ -148,4 +149,22 @@ export function summarize(tours: readonly TourDefinition[], state: OnboardingSta
     whatsNew: items.filter((i) => i.whatsNew),
     completionRate: items.length ? items.filter((i) => i.progress.status === "completed").length / items.length : 0,
   };
+}
+
+/** Eventos que viram métrica de produto (sem identificar o usuário). */
+export const METRIC_EVENTS = ["tour_completed", "tour_skipped"] as const;
+export type TourMetricName = (typeof METRIC_EVENTS)[number];
+
+/**
+ * Converte um evento do motor em métrica anônima: só o nome do evento e o id do
+ * módulo do tour. Demais eventos (início, passo visto, pausa) não são enviados.
+ */
+export function toTourMetric(
+  event: OnboardingEvent,
+  registry: readonly TourDefinition[]
+): { event: TourMetricName; module: string } | null {
+  if (!(METRIC_EVENTS as readonly string[]).includes(event.name)) return null;
+  const tour = registry.find((t) => t.id === event.tourId);
+  if (!tour) return null;
+  return { event: event.name as TourMetricName, module: tour.module };
 }

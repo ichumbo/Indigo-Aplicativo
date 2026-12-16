@@ -90,7 +90,7 @@ export const AdminSecurityPage: React.FC = () => {
 
   return (
     <div>
-      <div className="admin-page-header">
+      <div className="admin-page-header" data-tour="admin.security.head">
         <div>
           <h1 className="admin-page-title">Segurança, Administradores & Sessões</h1>
           <p className="admin-page-subtitle">
@@ -125,7 +125,7 @@ export const AdminSecurityPage: React.FC = () => {
       )}
 
       {/* Tabs */}
-      <div className="admin-tabs-nav">
+      <div className="admin-tabs-nav" data-tour="admin.security.tabs">
         <button
           className={`admin-tab-btn ${activeTab === 'admins' ? 'active' : ''}`}
           onClick={() => setActiveTab('admins')}
