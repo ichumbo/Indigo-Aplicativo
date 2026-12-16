@@ -183,7 +183,7 @@ class BrandingController extends Controller
             return false;
         }
 
-        return TrainerStudent::where('trainer_id', $trainerId)
+        return TrainerStudent::withAccess()->where('trainer_id', $trainerId)
             ->whereIn('student_id', $studentProfileIds)
             ->whereRaw('UPPER(status) = ?', ['ACTIVE'])
             ->exists();

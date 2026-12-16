@@ -62,7 +62,7 @@ class AssessmentController extends Controller
             'conclusion' => 'nullable|string',
         ]);
 
-        $hasAccess = TrainerStudent::where('trainer_id', $trainer->id)
+        $hasAccess = TrainerStudent::withAccess()->where('trainer_id', $trainer->id)
             ->where('student_id', $validated['studentId'])
             ->exists();
 

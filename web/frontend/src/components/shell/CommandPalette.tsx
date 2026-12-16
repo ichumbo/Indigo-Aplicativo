@@ -39,7 +39,7 @@ export function CommandPalette({ initialQuery, onClose }: { initialQuery: string
     const actions: Entry[] = [
       { id: 'a-aluno', group: 'Ações', label: 'Novo aluno', icon: <UserPlus size={16} />, haystack: 'novo aluno cadastrar', run: go('/alunos?novo=1') },
       { id: 'a-treino', group: 'Ações', label: 'Montar treino', icon: <Dumbbell size={16} />, haystack: 'novo treino montar ficha', run: go('/treinos/novo') },
-      { id: 'a-aval', group: 'Ações', label: 'Nova avaliação', icon: <ClipboardList size={16} />, haystack: 'nova avaliacao fisica', run: go('/avaliacoes') },
+      { id: 'a-aval', group: 'Ações', label: 'Nova avaliação', icon: <ClipboardList size={16} />, haystack: 'nova avaliacao fisica', run: go('/avaliacoes?nova=1') },
       { id: 'a-modelo', group: 'Ações', label: 'Novo modelo de treino', icon: <LayoutTemplate size={16} />, haystack: 'novo modelo template biblioteca treino', run: go('/treinos/modelos/novo') },
       { id: 'a-aplicar', group: 'Ações', label: 'Aplicar modelo a alunos', icon: <Send size={16} />, haystack: 'aplicar modelo treino varios alunos em massa', run: go('/treinos?aba=modelos&aplicarPara=') },
       { id: 'a-modelos', group: 'Ações', label: 'Biblioteca de modelos', icon: <LayoutTemplate size={16} />, haystack: 'modelos templates biblioteca', run: go('/treinos?aba=modelos') },

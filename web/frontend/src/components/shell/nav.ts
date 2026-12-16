@@ -60,10 +60,12 @@ const I = {
   settings: { to: '/configuracoes', label: 'Configurações', icon: Settings, keywords: 'identidade marca cores perfil assinatura' },
 } satisfies Record<string, NavItem>;
 
+// Ordem pelo uso diário do personal: o que se abre todo dia primeiro
+// (alunos, treinos, respostas), acompanhamento depois, biblioteca por último.
 export const NAV_GROUPS: NavGroup[] = [
-  { id: 'principal', label: 'Principal', items: [I.home, I.students, I.agenda, I.messages] },
-  { id: 'gestao', label: 'Gestão', items: [I.workouts, I.feedbacks, I.assessments, I.finance, I.checkins] },
-  { id: 'conteudo', label: 'Conteúdo', items: [I.exercises, I.protocols, I.evolution, I.rankings] },
+  { id: 'principal', label: 'Principal', items: [I.home, I.students, I.workouts, I.feedbacks, I.messages, I.agenda] },
+  { id: 'gestao', label: 'Acompanhamento', items: [I.assessments, I.evolution, I.checkins, I.finance] },
+  { id: 'conteudo', label: 'Biblioteca', items: [I.exercises, I.protocols, I.rankings] },
   { id: 'ferramentas', label: 'Ferramentas', items: [I.notifications, I.migration, I.tutorials, I.settings], collapsible: true },
 ];
 

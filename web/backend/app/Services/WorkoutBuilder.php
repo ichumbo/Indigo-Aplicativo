@@ -55,13 +55,13 @@ class WorkoutBuilder
 
     public static function trainerOwnsStudent(string $trainerId, string $studentId): bool
     {
-        return TrainerStudent::where('trainer_id', $trainerId)->where('student_id', $studentId)->exists();
+        return TrainerStudent::withAccess()->where('trainer_id', $trainerId)->where('student_id', $studentId)->exists();
     }
 
     /** IDs (de $studentIds) que NÃO estão vinculados ao personal. */
     public static function unlinkedStudents(string $trainerId, array $studentIds): array
     {
-        $linked = TrainerStudent::where('trainer_id', $trainerId)
+        $linked = TrainerStudent::withAccess()->where('trainer_id', $trainerId)
             ->whereIn('student_id', $studentIds)
             ->pluck('student_id')
             ->all();

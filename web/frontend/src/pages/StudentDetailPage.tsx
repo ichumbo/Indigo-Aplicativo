@@ -41,6 +41,7 @@ export const StudentDetailPage: React.FC = () => {
 
   const [student, setStudent] = useState<any | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<'forbidden' | 'network' | null>(null);
   const [activeTab, setActiveTab] = useState<
     | 'overview'
     | 'workouts'
@@ -93,6 +94,7 @@ export const StudentDetailPage: React.FC = () => {
 
   const fetchStudent = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await apiClient.get(`/students/${id}`);
       const std = res.data.student;
@@ -105,7 +107,8 @@ export const StudentDetailPage: React.FC = () => {
         administrativeNotes: std.administrative_notes || '',
       });
     } catch (err: any) {
-      console.error(err);
+      const status = err?.response?.status;
+      setLoadError(status === 403 || status === 404 ? 'forbidden' : 'network');
     } finally {
       setLoading(false);
     }
@@ -314,7 +317,23 @@ export const StudentDetailPage: React.FC = () => {
   };
 
   if (loading) return <Loader text="Carregando perfil completo do aluno..." />;
-  if (!student) return <div className="card">Aluno não encontrado ou acesso restrito.</div>;
+  if (!student) {
+    return loadError === 'network' ? (
+      <EmptyState
+        title="Não foi possível carregar o aluno"
+        description="Verifique sua conexão e tente de novo."
+        actionLabel="Tentar novamente"
+        onAction={fetchStudent}
+      />
+    ) : (
+      <EmptyState
+        title="Aluno não encontrado"
+        description="Este aluno não existe ou não está vinculado à sua conta."
+        actionLabel="Voltar para alunos"
+        onAction={() => navigate('/alunos')}
+      />
+    );
+  }
 
   const plans = student.training_plans || student.trainingPlans || [];
   const assessments = student.assessments || [];

@@ -113,7 +113,7 @@ class WorkoutController extends Controller
         ] + WorkoutBuilder::sessionRules());
 
         // Validar vínculo do treinador com o aluno (Proteção IDOR)
-        $hasStudent = TrainerStudent::where('trainer_id', $trainer->id)
+        $hasStudent = TrainerStudent::withAccess()->where('trainer_id', $trainer->id)
             ->where('student_id', $validated['studentId'])
             ->exists();
 

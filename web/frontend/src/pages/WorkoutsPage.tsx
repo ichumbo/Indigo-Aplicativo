@@ -261,7 +261,7 @@ export function WorkoutsPage() {
             {activeCount} ativos · {counts.expiring} vencendo · {counts.rascunho} rascunhos · {templates.length} {templates.length === 1 ? 'modelo' : 'modelos'}
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className="dc-page-head__actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Button icon={<Users size={16} />} data-tour="workouts.apply" onClick={() => setApplyOverride({ source: null, students: [] })}>
             Aplicar modelo
           </Button>
