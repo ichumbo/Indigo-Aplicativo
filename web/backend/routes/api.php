@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\V1\LegacyFileController;
 use App\Http\Controllers\Api\V1\MessageController;
 use App\Http\Controllers\Api\V1\MigrationController;
 use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\OnboardingController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\ProtocolController;
 use App\Http\Controllers\Api\V1\RankingController;
@@ -62,6 +63,10 @@ Route::prefix('v1')->group(function () {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/profile', [ProfileController::class, 'show']);
         Route::put('/profile', [ProfileController::class, 'update']);
+
+        // Progresso dos tutoriais guiados (sincroniza app e portal)
+        Route::get('/onboarding/progress', [OnboardingController::class, 'show'])->middleware('throttle:60,1');
+        Route::put('/onboarding/progress', [OnboardingController::class, 'update'])->middleware('throttle:60,1');
 
         // Identidade visual do personal (somente o personal grava; alunos vinculados leem)
         Route::get('/branding/{trainerId}', [BrandingController::class, 'show'])->middleware('throttle:60,1');
