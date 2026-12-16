@@ -69,6 +69,7 @@ import { TrainerStudentSessions } from "@/components/trainer-training/trainer-st
 import { TrainerTrainingHub } from "@/components/trainer-training/trainer-training-hub";
 import { formatDateInput } from "@/services/student-profile-store";
 import { createThemedStyleSheet } from "@/services/theme-store";
+import { TourTarget } from "@/components/onboarding/tour-target";
 
 type Perspective = "trainer" | "student";
 
@@ -1202,6 +1203,7 @@ export default function TrainingScreen() {
           </View>
         )}
 
+        <TourTarget id="training.week">
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -1234,6 +1236,7 @@ export default function TrainingScreen() {
             );
           })}
         </ScrollView>
+        </TourTarget>
 
         <ScrollView
           horizontal
@@ -1295,6 +1298,7 @@ export default function TrainingScreen() {
           })()
         ) : null}
 
+        <TourTarget id="training.card">
         <View style={[styles.wkCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={styles.wkTop}>
             <UserAvatar
@@ -1361,6 +1365,7 @@ export default function TrainingScreen() {
 
           {!access.canStart && <Text style={[styles.unavailableText, { color: theme.textMuted }]}>{access.reason}</Text>}
         </View>
+        </TourTarget>
 
         {sessionAlerts.map((alert) => (
           <View key={alert.id} style={[styles.alertCard, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>

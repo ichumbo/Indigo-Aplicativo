@@ -38,8 +38,9 @@ import {
   getActiveConconiProtocolForStudent,
 } from "@/services/conconi-protocol-service";
 import { StudentConconiProtocolModal } from "@/components/student-conconi-protocol-modal";
-import { OnboardingModal } from "@/components/OnboardingModal";
 import { createThemedStyleSheet, brandRgba } from "@/services/theme-store";
+import { OnboardingModal } from "@/components/OnboardingModal";
+import { TourTarget } from "@/components/onboarding/tour-target";
 
 function formatBrDate(dateStr?: string): string {
   if (!dateStr) return "-";
@@ -378,6 +379,7 @@ export default function StudentHomeScreen() {
               <Text style={[styles.name, { color: primaryColor }]}>{firstName}!</Text>
             </View>
 
+            <TourTarget id="student.quicklinks">
             <View style={styles.quickLinks}>
               <TouchableOpacity
                 style={[styles.quickLink, { borderColor: theme.cardBorder, backgroundColor: theme.cardSecondary }]}
@@ -400,12 +402,14 @@ export default function StudentHomeScreen() {
                 <Text style={[styles.quickLinkText, { color: theme.text }]}>Conquistas</Text>
               </TouchableOpacity>
             </View>
+            </TourTarget>
           </View>
         </View>
 
         {/* 1. TREINO DE HOJE (AÇÃO VISUAL PRINCIPAL) */}
         {todaySession ? (
           <HomeReveal index={1}>
+          <TourTarget id="student.today">
           <View style={[styles.heroWorkoutCard, { backgroundColor: primaryColor }]}>
             <View style={styles.heroWorkoutHeader}>
               <View style={styles.heroWorkoutBadge}>
@@ -438,6 +442,7 @@ export default function StudentHomeScreen() {
               </Text>
             </PressScale>
           </View>
+          </TourTarget>
           </HomeReveal>
         ) : (
           <View style={[styles.emptyWorkoutCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
@@ -692,6 +697,7 @@ export default function StudentHomeScreen() {
       />
 
       <OnboardingModal role="STUDENT" />
+
 
       <AchievementToast
         achievement={achievementToast}

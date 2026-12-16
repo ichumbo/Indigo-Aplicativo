@@ -126,6 +126,7 @@ export default function RootLayout() {
         <Stack.Screen name="account-profile" options={{ headerShown: false }} />
         <Stack.Screen name="generate-code" options={{ headerShown: false }} />
         <Stack.Screen name="admin-dashboard" options={{ headerShown: false }} />
+        <Stack.Screen name="onboarding-help" options={{ headerShown: false }} />
         <Stack.Screen name="+not-found" options={{ headerShown: false, animation: 'fade' }} />
       </Stack>
 

@@ -29,6 +29,7 @@ import { useTrainerBranding } from "@/hooks/use-trainer-branding";
 import { EvolutionSummary } from "@/components/evolution/EvolutionSummary";
 import { ExerciseEvolutionRow } from "@/components/evolution/ExerciseEvolutionRow";
 import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
+import { TourTarget } from "@/components/onboarding/tour-target";
 
 // Design Tokens - DragonCorp Crimson Red Visual Identity
 const BG_DARK = "#0f0f0f";
@@ -473,6 +474,7 @@ export default function ExercisePerformanceScreen() {
             />
 
             {/* CAMPO DE BUSCA */}
+            <TourTarget id="evolution.search">
             <View style={[styles.searchContainer, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
               <Ionicons name="search-outline" size={18} color={theme.textMuted} style={styles.searchIcon} />
               <TextInput
@@ -489,6 +491,7 @@ export default function ExercisePerformanceScreen() {
                 </TouchableOpacity>
               )}
             </View>
+            </TourTarget>
 
             <View style={styles.listHeadRow}>
               <Text style={[styles.listHeadTitle, { color: theme.text }]}>Exercícios</Text>

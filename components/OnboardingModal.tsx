@@ -12,6 +12,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { AppRole } from "@/services/auth-store";
 import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
+import { setOnboardingBlocked } from "@/components/onboarding/onboarding-store";
 
 interface OnboardingStep {
   title: string;
@@ -93,6 +94,12 @@ export function OnboardingModal({ role, forceVisible, onDismiss }: OnboardingMod
       mounted = false;
     };
   }, [forceVisible, role, storageKey]);
+
+  // O tutorial guiado espera este modal fechar (não sobrepõe duas camadas).
+  useEffect(() => {
+    setOnboardingBlocked("welcome-modal", visible);
+    return () => setOnboardingBlocked("welcome-modal", false);
+  }, [visible]);
 
   const handleComplete = async () => {
     try {

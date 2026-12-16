@@ -17,6 +17,8 @@ import { UserAvatar } from "@/components/user-avatar";
 import type { StudentProfile } from "@/services/student-profile-store";
 
 import { AppTheme, IconTile, SectionLabel, TrainerTrainingHeader } from "./shared";
+import { TourTarget } from "@/components/onboarding/tour-target";
+import { notifyOnboarding } from "@/components/onboarding/onboarding-store";
 
 type Props = {
   theme: AppTheme;
@@ -98,9 +100,13 @@ export function TrainerTrainingHub({
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={brandColor} />}
       >
         <HomeReveal index={0}>
+          <TourTarget id="training.new">
           <TouchableOpacity
             style={[styles.newWorkout, { backgroundColor: brandColor }]}
-            onPress={() => onTogglePickForNew(!pickingForNewWorkout)}
+            onPress={() => {
+              notifyOnboarding("training:new");
+              onTogglePickForNew(!pickingForNewWorkout);
+            }}
             activeOpacity={0.75}
             accessibilityRole="button"
             accessibilityLabel="Novo treino"
@@ -116,9 +122,11 @@ export function TrainerTrainingHub({
             </View>
             <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.85)" />
           </TouchableOpacity>
+          </TourTarget>
         </HomeReveal>
 
         <HomeReveal index={1}>
+          <TourTarget id="training.shortcuts">
           <View style={styles.grid}>
             {shortcuts.map((item) => (
               <TouchableOpacity
@@ -141,6 +149,7 @@ export function TrainerTrainingHub({
               </TouchableOpacity>
             ))}
           </View>
+          </TourTarget>
         </HomeReveal>
 
         <HomeReveal index={2}>
