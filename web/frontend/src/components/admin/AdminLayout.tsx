@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import '../../admin.css';
+import { OnboardingProvider } from '../../onboarding/OnboardingProvider';
 import { DevstepCredit } from '../common/DevstepCredit';
 
 export const AdminLayout: React.FC = () => {
@@ -55,6 +56,7 @@ export const AdminLayout: React.FC = () => {
   };
 
   return (
+    <OnboardingProvider variant="admin" user={admin ? { id: String(admin.id), role: admin.role, permissions: admin.permissions } : null}>
     <div className="admin-app">
       {/* Sidebar */}
       <aside className={`admin-sidebar ${mobileOpen ? 'open' : ''}`}>
@@ -89,6 +91,7 @@ export const AdminLayout: React.FC = () => {
           <span className="admin-nav-group-label">Monitoramento</span>
           <NavLink 
             to="/admin" 
+            data-tour="admin.nav.overview"
             end 
             className={({ isActive }) => `admin-nav-link ${isActive ? 'active' : ''}`}
             onClick={() => setMobileOpen(false)}
@@ -100,6 +103,7 @@ export const AdminLayout: React.FC = () => {
           <span className="admin-nav-group-label">Usuários & Vínculos</span>
           <NavLink 
             to="/admin/users" 
+            data-tour="admin.nav.users"
             className={({ isActive }) => `admin-nav-link ${isActive ? 'active' : ''}`}
             onClick={() => setMobileOpen(false)}
           >
@@ -108,6 +112,7 @@ export const AdminLayout: React.FC = () => {
           </NavLink>
           <NavLink 
             to="/admin/personals" 
+            data-tour="admin.nav.personals"
             className={({ isActive }) => `admin-nav-link ${isActive ? 'active' : ''}`}
             onClick={() => setMobileOpen(false)}
           >
@@ -116,6 +121,7 @@ export const AdminLayout: React.FC = () => {
           </NavLink>
           <NavLink 
             to="/admin/students" 
+            data-tour="admin.nav.students"
             className={({ isActive }) => `admin-nav-link ${isActive ? 'active' : ''}`}
             onClick={() => setMobileOpen(false)}
           >
@@ -124,6 +130,7 @@ export const AdminLayout: React.FC = () => {
           </NavLink>
           <NavLink 
             to="/admin/links" 
+            data-tour="admin.nav.links"
             className={({ isActive }) => `admin-nav-link ${isActive ? 'active' : ''}`}
             onClick={() => setMobileOpen(false)}
           >
@@ -134,6 +141,7 @@ export const AdminLayout: React.FC = () => {
           <span className="admin-nav-group-label">Faturamento & Lojas</span>
           <NavLink 
             to="/admin/subscriptions" 
+            data-tour="admin.nav.subscriptions"
             className={({ isActive }) => `admin-nav-link ${isActive ? 'active' : ''}`}
             onClick={() => setMobileOpen(false)}
           >
@@ -144,6 +152,7 @@ export const AdminLayout: React.FC = () => {
           <span className="admin-nav-group-label">Operação & Governança</span>
           <NavLink 
             to="/admin/notifications" 
+            data-tour="admin.nav.notifications"
             className={({ isActive }) => `admin-nav-link ${isActive ? 'active' : ''}`}
             onClick={() => setMobileOpen(false)}
           >
@@ -152,6 +161,7 @@ export const AdminLayout: React.FC = () => {
           </NavLink>
           <NavLink 
             to="/admin/audit" 
+            data-tour="admin.nav.audit"
             className={({ isActive }) => `admin-nav-link ${isActive ? 'active' : ''}`}
             onClick={() => setMobileOpen(false)}
           >
@@ -160,6 +170,7 @@ export const AdminLayout: React.FC = () => {
           </NavLink>
           <NavLink 
             to="/admin/security" 
+            data-tour="admin.nav.security"
             className={({ isActive }) => `admin-nav-link ${isActive ? 'active' : ''}`}
             onClick={() => setMobileOpen(false)}
           >
@@ -168,6 +179,7 @@ export const AdminLayout: React.FC = () => {
           </NavLink>
           <NavLink 
             to="/admin/settings" 
+            data-tour="admin.nav.settings"
             className={({ isActive }) => `admin-nav-link ${isActive ? 'active' : ''}`}
             onClick={() => setMobileOpen(false)}
           >
@@ -203,6 +215,7 @@ export const AdminLayout: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <button 
               className="admin-mobile-toggle" 
+              data-tour="admin.menu"
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-label="Abrir menu"
             >
@@ -231,5 +244,6 @@ export const AdminLayout: React.FC = () => {
         </footer>
       </div>
     </div>
+    </OnboardingProvider>
   );
 };

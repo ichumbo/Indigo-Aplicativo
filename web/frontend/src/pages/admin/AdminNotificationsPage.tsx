@@ -71,7 +71,7 @@ export const AdminNotificationsPage: React.FC = () => {
 
   return (
     <div>
-      <div className="admin-page-header">
+      <div className="admin-page-header" data-tour="admin.notifications.head">
         <div>
           <h1 className="admin-page-title">Notificações & Avisos Operacionais</h1>
           <p className="admin-page-subtitle">
@@ -106,7 +106,7 @@ export const AdminNotificationsPage: React.FC = () => {
       )}
 
       {/* Table */}
-      <div className="admin-table-container">
+      <div className="admin-table-container" data-tour="admin.notifications.history">
         <table className="admin-table">
           <thead>
             <tr>

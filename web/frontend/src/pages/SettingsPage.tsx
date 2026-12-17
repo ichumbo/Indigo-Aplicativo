@@ -43,7 +43,7 @@ export function SettingsPage() {
 
   return (
     <>
-      <div className="dc-page-head">
+      <div className="dc-page-head" data-tour="settings.head">
         <div>
           <h1 className="dc-page-title">Configurações</h1>
           <p className="dc-page-sub">Perfil, identidade visual, convite de alunos e conta.</p>

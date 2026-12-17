@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\StudentProfile;
 use App\Models\TrainerStudent;
 use App\Models\User;
 use App\Services\AuditService;
@@ -21,7 +22,8 @@ class AdminLinkController extends Controller
         $query = TrainerStudent::query();
 
         if ($status && $status !== 'all') {
-            $query->where('status', $status);
+            // Base tem 'ACTIVE' e 'active': filtro sem diferenciar caixa.
+            $query->whereRaw('LOWER(status) = ?', [strtolower((string) $status)]);
         }
 
         $paginator = $query->orderBy('created_at', 'desc')->paginate($perPage);
@@ -32,10 +34,13 @@ class AdminLinkController extends Controller
 
         $trainers = User::whereIn('id', $trainerIds)->select('id', 'name', 'email', 'avatar', 'professional_id')->get()->keyBy('id');
         $students = User::whereIn('id', $studentIds)->select('id', 'name', 'email', 'avatar', 'status')->get()->keyBy('id');
+        // Aluno cadastrado pelo personal (sem conta no app ainda): nome vem do perfil.
+        $profiles = StudentProfile::whereIn('id', $studentIds)->select('id', 'full_name', 'user_id')->get()->keyBy('id');
 
-        $data = collect($paginator->items())->map(function ($link) use ($trainers, $students) {
+        $data = collect($paginator->items())->map(function ($link) use ($trainers, $students, $profiles) {
             $trainer = $trainers->get($link->trainer_id);
-            $student = $students->get($link->student_id);
+            $profile = $profiles->get($link->student_id);
+            $student = $students->get($link->student_id) ?? ($profile?->user_id ? User::select('id', 'name', 'email')->find($profile->user_id) : null);
 
             return [
                 'id' => $link->id,
@@ -43,7 +48,7 @@ class AdminLinkController extends Controller
                 'trainer_name' => $trainer ? $trainer->name : 'Treinador não encontrado',
                 'trainer_email' => $trainer ? $trainer->email : '-',
                 'student_id' => $link->student_id,
-                'student_name' => $student ? $student->name : 'Aluno não encontrado',
+                'student_name' => $student ? $student->name : ($profile ? $profile->full_name : 'Aluno não encontrado'),
                 'student_email' => $student ? $student->email : '-',
                 'status' => $link->status,
                 'created_at' => $link->created_at ? $link->created_at->toIso8601String() : null,
@@ -93,7 +98,7 @@ class AdminLinkController extends Controller
         // Verifica se vínculo já existe ativo
         $existing = TrainerStudent::where('trainer_id', $trainer->id)
             ->where('student_id', $student->id)
-            ->where('status', 'active')
+            ->whereRaw('LOWER(status) = ?', ['active'])
             ->first();
 
         if ($existing) {
@@ -148,7 +153,7 @@ class AdminLinkController extends Controller
             // Desvincula do treinador anterior
             TrainerStudent::where('student_id', $student->id)
                 ->where('trainer_id', $fromTrainer->id)
-                ->where('status', 'active')
+                ->whereRaw('LOWER(status) = ?', ['active'])
                 ->update(['status' => 'transferred', 'updated_at' => now()]);
 
             // Cria novo vínculo com o novo treinador

@@ -17,6 +17,8 @@ import { UserAvatar } from "@/components/user-avatar";
 import type { StudentProfile } from "@/services/student-profile-store";
 
 import { AppTheme, IconTile, SectionLabel, TrainerTrainingHeader } from "./shared";
+import { TourTarget } from "@/components/onboarding/tour-target";
+import { notifyOnboarding, useTourScroller } from "@/components/onboarding/onboarding-store";
 
 type Props = {
   theme: AppTheme;
@@ -61,6 +63,7 @@ export function TrainerTrainingHub({
   onOpenMyExercises,
   onSelectStudent,
 }: Props) {
+  const tourScrollRef = useTourScroller("training");
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return students;
@@ -92,15 +95,20 @@ export function TrainerTrainingHub({
       />
 
       <ScrollView
+        ref={tourScrollRef as never}
         contentContainerStyle={{ paddingHorizontal: horizontalPadding, paddingBottom: bottomPadding, paddingTop: 4 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={brandColor} />}
       >
         <HomeReveal index={0}>
+          <TourTarget id="training.new">
           <TouchableOpacity
             style={[styles.newWorkout, { backgroundColor: brandColor }]}
-            onPress={() => onTogglePickForNew(!pickingForNewWorkout)}
+            onPress={() => {
+              notifyOnboarding("training:new");
+              onTogglePickForNew(!pickingForNewWorkout);
+            }}
             activeOpacity={0.75}
             accessibilityRole="button"
             accessibilityLabel="Novo treino"
@@ -116,9 +124,11 @@ export function TrainerTrainingHub({
             </View>
             <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.85)" />
           </TouchableOpacity>
+          </TourTarget>
         </HomeReveal>
 
         <HomeReveal index={1}>
+          <TourTarget id="training.shortcuts">
           <View style={styles.grid}>
             {shortcuts.map((item) => (
               <TouchableOpacity
@@ -141,6 +151,7 @@ export function TrainerTrainingHub({
               </TouchableOpacity>
             ))}
           </View>
+          </TourTarget>
         </HomeReveal>
 
         <HomeReveal index={2}>
@@ -188,6 +199,15 @@ export function TrainerTrainingHub({
           ) : filtered.length === 0 ? (
             <View style={styles.state}>
               <Text style={styles.stateText}>Nenhum aluno encontrado para “{search}”.</Text>
+              <TouchableOpacity
+                onPress={() => onSearch("")}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="Limpar busca"
+                style={{ marginTop: 10, minHeight: 44, justifyContent: "center", paddingHorizontal: 16 }}
+              >
+                <Text style={{ color: brandColor, fontWeight: "700" }}>Limpar busca</Text>
+              </TouchableOpacity>
             </View>
           ) : (
             <View style={[styles.list, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>

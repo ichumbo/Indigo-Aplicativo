@@ -84,7 +84,7 @@ class SyncOwnership
             return true;
         }
 
-        return TrainerStudent::where('trainer_id', $user->id)
+        return TrainerStudent::withAccess()->where('trainer_id', $user->id)
             ->where('student_id', $studentId)
             ->exists();
     }

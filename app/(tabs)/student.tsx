@@ -38,8 +38,10 @@ import {
   getActiveConconiProtocolForStudent,
 } from "@/services/conconi-protocol-service";
 import { StudentConconiProtocolModal } from "@/components/student-conconi-protocol-modal";
-import { OnboardingModal } from "@/components/OnboardingModal";
 import { createThemedStyleSheet, brandRgba } from "@/services/theme-store";
+import { OnboardingModal } from "@/components/OnboardingModal";
+import { TourTarget } from "@/components/onboarding/tour-target";
+import { useTourScroller } from "@/components/onboarding/onboarding-store";
 
 function formatBrDate(dateStr?: string): string {
   if (!dateStr) return "-";
@@ -62,6 +64,7 @@ function formatBrDate(dateStr?: string): string {
 const WATER_GOAL_ML = 2000;
 
 export default function StudentHomeScreen() {
+  const tourScrollRef = useTourScroller("student");
   const { session, loadingSession } = useCurrentSession();
   const { logoSource, primaryColor } = useTrainerBranding();
   const { theme, isDark } = useAppTheme();
@@ -329,6 +332,7 @@ export default function StudentHomeScreen() {
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
       <ScrollView
+        ref={tourScrollRef as never}
         contentContainerStyle={[
           styles.scrollContent,
           {
@@ -378,6 +382,7 @@ export default function StudentHomeScreen() {
               <Text style={[styles.name, { color: primaryColor }]}>{firstName}!</Text>
             </View>
 
+            <TourTarget id="student.quicklinks">
             <View style={styles.quickLinks}>
               <TouchableOpacity
                 style={[styles.quickLink, { borderColor: theme.cardBorder, backgroundColor: theme.cardSecondary }]}
@@ -400,12 +405,14 @@ export default function StudentHomeScreen() {
                 <Text style={[styles.quickLinkText, { color: theme.text }]}>Conquistas</Text>
               </TouchableOpacity>
             </View>
+            </TourTarget>
           </View>
         </View>
 
         {/* 1. TREINO DE HOJE (AÇÃO VISUAL PRINCIPAL) */}
         {todaySession ? (
           <HomeReveal index={1}>
+          <TourTarget id="student.today">
           <View style={[styles.heroWorkoutCard, { backgroundColor: primaryColor }]}>
             <View style={styles.heroWorkoutHeader}>
               <View style={styles.heroWorkoutBadge}>
@@ -438,6 +445,7 @@ export default function StudentHomeScreen() {
               </Text>
             </PressScale>
           </View>
+          </TourTarget>
           </HomeReveal>
         ) : (
           <View style={[styles.emptyWorkoutCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
@@ -692,6 +700,7 @@ export default function StudentHomeScreen() {
       />
 
       <OnboardingModal role="STUDENT" />
+
 
       <AchievementToast
         achievement={achievementToast}

@@ -38,7 +38,6 @@ import { PaywallModal } from "@/components/PaywallModal";
 import { AIAssistantModal } from "@/components/AIAssistantModal";
 import { AppMiniMenu } from "@/components/AppMiniMenu";
 import { TrainerConconiProtocolModal } from "@/components/trainer-conconi-protocol-modal";
-import { OnboardingModal } from "@/components/OnboardingModal";
 import { HomeReveal } from "@/components/home-motion";
 import { TrainerHomeHeader } from "@/components/trainer-home/trainer-home-header";
 import { TrainerTodayHero, TrainerTodayHeroItem } from "@/components/trainer-home/trainer-today-hero";
@@ -72,11 +71,15 @@ import {
   studentMatchesHomeFilter,
 } from "@/services/trainer-home-store";
 import { createThemedStyleSheet, brandRgba } from "@/services/theme-store";
+import { OnboardingModal } from "@/components/OnboardingModal";
+import { TourTarget } from "@/components/onboarding/tour-target";
+import { useTourScroller } from "@/components/onboarding/onboarding-store";
 
 const PAGE_SIZE = 12;
 const QUICK_ACTION_SHORTCUT_IDS = new Set<TrainerHomeShortcutId>(["agenda", "workout-models", "reassessments", "assessments", "expirations", "frequency", "evolution"]);
 
 export default function HomeScreen() {
+  const tourScrollRef = useTourScroller("index");
   const layout = useResponsiveLayout();
   const { session, loadingSession } = useCurrentSession();
   const { theme, isDark } = useAppTheme();
@@ -419,6 +422,7 @@ export default function HomeScreen() {
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
       <FlatList
+        ref={tourScrollRef as never}
         style={[styles.list, { backgroundColor: theme.background }]}
         data={[] as TrainerHomeStudentSummary[]}
         keyExtractor={(item) => item.id}
@@ -439,6 +443,7 @@ export default function HomeScreen() {
         ListHeaderComponent={
           <View>
             <HomeReveal index={0}>
+              <TourTarget id="home.header">
               <TrainerHomeHeader
                 logoSource={logoSource}
                 brandColor={brandColor}
@@ -454,6 +459,7 @@ export default function HomeScreen() {
                 onAgenda={() => router.push("/trainer-agenda" as never)}
                 searchStudents={dashboard.students}
               />
+              </TourTarget>
             </HomeReveal>
 
             {dashboard.partialErrors.length ? (
@@ -464,6 +470,7 @@ export default function HomeScreen() {
             ) : undefined}
 
             <HomeReveal index={1}>
+              <TourTarget id="home.today">
               <TrainerTodayHero
                 brandColor={brandColor}
                 dateLabel={todayLabel}
@@ -473,6 +480,7 @@ export default function HomeScreen() {
                 items={heroItems}
                 onReview={() => router.push("/trainer-attention" as never)}
               />
+              </TourTarget>
             </HomeReveal>
 
             {appointmentsToday > 0 ? (
@@ -678,6 +686,7 @@ export default function HomeScreen() {
       />
 
       <OnboardingModal role="TRAINER" />
+
     </View>
   );
 }

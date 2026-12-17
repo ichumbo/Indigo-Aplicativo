@@ -60,6 +60,7 @@ import {
   markNotificationRead,
 } from "@/services/feedback-store";
 import { getWhatsAppUrl } from "@/services/student-profile-store";
+import { TourTarget } from "@/components/onboarding/tour-target";
 
 type MainTab = "chat" | "notifications";
 
@@ -551,6 +552,7 @@ export default function MessagesScreen() {
           },
         ]}
       >
+        <TourTarget id="messages.header">
         <View style={styles.headerTitleRow}>
           <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
             Mensagens
@@ -558,6 +560,7 @@ export default function MessagesScreen() {
 
           <View style={styles.headerRight}>
             {isTrainer && (
+              <TourTarget id="messages.announce">
               <TouchableOpacity
                 style={[styles.headerIconBtn, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
                 onPress={() => setAnnouncementModalVisible(true)}
@@ -566,6 +569,7 @@ export default function MessagesScreen() {
               >
                 <Ionicons name="megaphone-outline" size={16} color={theme.text} />
               </TouchableOpacity>
+              </TourTarget>
             )}
 
             <View style={[styles.tabBarWrap, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
@@ -599,6 +603,7 @@ export default function MessagesScreen() {
             </View>
           </View>
         </View>
+        </TourTarget>
       </View>
 
       {/* CONTEÚDO PRINCIPAL */}

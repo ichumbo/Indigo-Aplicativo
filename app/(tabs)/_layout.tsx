@@ -9,6 +9,7 @@ import {
   canAccessRoute,
   getDefaultPathForRole,
   getHomeRouteForRole,
+  getRolePermissions,
   logDeniedRoute,
 } from '@/services/auth-store';
 import { useResponsiveLayout } from '@/constants/responsive';
@@ -18,6 +19,9 @@ import { useCurrentSession } from '@/hooks/use-current-session';
 import { useTrainerBranding } from '@/hooks/use-trainer-branding';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { useStudentReminders } from '@/hooks/use-student-reminders';
+import { OnboardingHost } from '@/components/onboarding/onboarding-host';
+import { notifyOnboarding } from '@/components/onboarding/onboarding-store';
+import { TourTarget } from '@/components/onboarding/tour-target';
 
 // 🎨 Dimensões da TabBar
 const TAB_SIZES = {
@@ -301,6 +305,14 @@ export default function TabsContainer() {
           }}
         />
       </Tabs>
+      <OnboardingHost
+        userId={session.user.id}
+        role={session.user.role}
+        permissions={getRolePermissions(session.user.role)}
+        accessToken={session.accessToken}
+        screen={insideTabs ? String((segments as string[])[1] ?? 'index') : 'outside'}
+        accent={appTheme.primary}
+      />
     </View>
   );
 }
@@ -372,6 +384,7 @@ function AppTabBar({
           if (!route) return null;
 
           const navigateToTab = () => {
+            notifyOnboarding(`nav:${item.name}`);
             const emitFn =
               typeof emitter?.emit === "function"
                 ? emitter.emit.bind(emitter)
@@ -404,8 +417,8 @@ function AppTabBar({
           };
 
           return (
+            <TourTarget key={item.name} id={`tab.${item.name}`} style={styles.tourTabTarget}>
             <Pressable
-              key={item.name}
               accessibilityRole="button"
               accessibilityState={focused ? { selected: true } : {}}
               accessibilityLabel={item.label}
@@ -425,6 +438,7 @@ function AppTabBar({
                 {item.label}
               </Text>
             </Pressable>
+            </TourTarget>
           );
         })}
       </View>
@@ -435,7 +449,7 @@ function AppTabBar({
 function getTabItems(role: AppRole, feedbackBadge: number, messageBadge: number): TabItem[] {
   if (role === "STUDENT") {
     return [
-      { name: "student", label: "Home", activeIcon: "home", inactiveIcon: "home-outline" },
+      { name: "student", label: "Início", activeIcon: "home", inactiveIcon: "home-outline" },
       { name: "training", label: "Treinos", activeIcon: "fitness", inactiveIcon: "fitness-outline" },
       { name: "evolution", label: "Evolução", activeIcon: "analytics", inactiveIcon: "analytics-outline" },
       { name: "messages", label: "Mensagens", activeIcon: "chatbubbles", inactiveIcon: "chatbubbles-outline", badge: messageBadge },
@@ -477,6 +491,10 @@ const styles = StyleSheet.create({
   customTabBarCompact: {
     paddingHorizontal: 4,
     borderRadius: 16,
+  },
+  tourTabTarget: {
+    flex: 1,
+    minWidth: 0,
   },
   customTabItem: {
     flex: 1,

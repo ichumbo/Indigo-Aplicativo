@@ -81,7 +81,7 @@ export function HomePage() {
 
   return (
     <>
-      <header className="hm-head">
+      <header className="hm-head" data-tour="dashboard.head">
         <div>
           <p className="hm-date">{dayFmt.format(now)}</p>
           <h1 className="dc-page-title">
@@ -90,7 +90,7 @@ export function HomePage() {
           </h1>
           <p className="dc-page-sub">{summary}</p>
         </div>
-        <Button icon={<UserPlus size={16} />} onClick={() => navigate('/alunos?novo=1')}>
+        <Button icon={<UserPlus size={16} />} data-tour="dashboard.new-student" onClick={() => navigate('/alunos?novo=1')}>
           Novo aluno
         </Button>
       </header>

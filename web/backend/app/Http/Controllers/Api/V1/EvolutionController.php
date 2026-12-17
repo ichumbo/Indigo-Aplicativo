@@ -16,7 +16,7 @@ class EvolutionController extends Controller
     {
         $trainer = $request->user();
 
-        $hasAccess = TrainerStudent::where('trainer_id', $trainer->id)
+        $hasAccess = TrainerStudent::withAccess()->where('trainer_id', $trainer->id)
             ->where('student_id', $studentId)
             ->exists();
 

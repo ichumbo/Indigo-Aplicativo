@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -103,6 +103,8 @@ import {
 } from "@/components/profile/student-profile-sections";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { createThemedStyleSheet, getActiveBrandColor } from "@/services/theme-store";
+import { TourTarget } from "@/components/onboarding/tour-target";
+import { registerTourScroller } from "@/components/onboarding/onboarding-store";
 
 type LoadMetric = "volume" | "load" | "effort";
 
@@ -167,6 +169,7 @@ export default function ProfileScreen() {
     string | null
   >(null);
   const scrollViewRef = useRef<any>(null);
+  useEffect(() => registerTourScroller("profile", scrollViewRef), []);
   const [selectedAlert, setSelectedAlert] = useState<ReturnType<typeof buildStudentAlerts>[number] | null>(null);
   const [showAllAlerts, setShowAllAlerts] = useState(false);
   const requestedStudentId =
@@ -1326,6 +1329,21 @@ export default function ProfileScreen() {
           })}
         </View>
 
+        {!canManageStudent ? (
+          <TourTarget id="profile.help">
+            <TouchableOpacity
+              style={[styles.helpCenterButton, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+              onPress={() => router.push("/onboarding-help" as never)}
+              accessibilityRole="button"
+              accessibilityLabel="Tutoriais e ajuda"
+            >
+              <Ionicons name="school-outline" size={20} color={getActiveBrandColor()} />
+              <Text style={[styles.helpCenterText, { color: theme.text }]}>Tutoriais e ajuda</Text>
+              <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+            </TouchableOpacity>
+          </TourTarget>
+        ) : null}
+
         <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
           <Ionicons name="log-out-outline" size={20} color="#ff4444" />
           <Text style={styles.logoutText}>Sair da conta</Text>
@@ -1481,11 +1499,14 @@ function TrainerAccountProfile({
   const trainerProfessionalId = branding.professionalId || professionalId || "CREF 123456-G/SP";
   const isPro = subscription?.plan === "PRO";
   const go = (route: string) => () => router.push(route as never);
+  const trainerScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => registerTourScroller("profile", trainerScrollRef), []);
 
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" />
       <ScrollView
+        ref={trainerScrollRef}
         contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[
           styles.trainerProfileScrollContent,
@@ -1516,7 +1537,7 @@ function TrainerAccountProfile({
         </HomeReveal>
 
         <HomeReveal index={1}>
-          <View style={styles.trainerBlock}>
+          <TourTarget id="profile.plan" style={styles.trainerBlock}>
             <TrainerPlanCard
               color={brandColor}
               isPro={isPro}
@@ -1527,7 +1548,7 @@ function TrainerAccountProfile({
               actionLabel={isPro ? "Gerenciar" : "Fazer upgrade"}
               onPress={go("/subscription")}
             />
-          </View>
+          </TourTarget>
         </HomeReveal>
 
         <HomeReveal index={2}>
@@ -1573,6 +1594,20 @@ function TrainerAccountProfile({
                 { key: "admin-dashboard", icon: "shield-checkmark-outline", label: "Admin Master", onPress: go("/admin-dashboard") },
               ]}
             />
+          </View>
+        </HomeReveal>
+
+        <HomeReveal index={5}>
+          <View style={styles.trainerSection}>
+            <ProfileSectionHeader title="Ajuda" />
+            <TourTarget id="profile.help">
+              <StudentMenuGroup
+                color={brandColor}
+                items={[
+                  { key: "tutorials", icon: "school-outline", label: "Tutoriais e ajuda", hint: "Rever, continuar e novidades", onPress: go("/onboarding-help") },
+                ]}
+              />
+            </TourTarget>
           </View>
         </HomeReveal>
       </ScrollView>
@@ -4988,6 +5023,21 @@ const styles = createThemedStyleSheet(StyleSheet.create({
     color: "#fff",
     fontSize: 13,
     fontWeight: "900",
+  },
+  helpCenterButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    marginTop: 16,
+  },
+  helpCenterText: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "700",
   },
   logoutButton: {
     flexDirection: "row",

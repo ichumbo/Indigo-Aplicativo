@@ -31,14 +31,14 @@ export function BottomNav({ user, onLogout }: Props) {
           const Icon = item.icon;
           const count = item.counter ? counters[item.counter] : 0;
           return (
-            <NavLink key={item.to} to={item.to} end={item.to === '/dashboard'} aria-label={count ? `${item.label} (${count})` : item.label}>
+            <NavLink key={item.to} to={item.to} end={item.to === '/dashboard'} data-tour={`nav${item.to.replace(/\//g, '.')}`} aria-label={count ? `${item.label} (${count})` : item.label}>
               <Icon size={20} aria-hidden="true" />
               <span>{item.label}</span>
               {count > 0 ? <span className={`dc-nav__count${item.alert ? ' dc-nav__count--alert' : ''}`} aria-hidden="true">{count > 99 ? '99+' : count}</span> : null}
             </NavLink>
           );
         })}
-        <button ref={btnRef} type="button" className={moreActive ? 'active' : undefined} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <button ref={btnRef} type="button" data-tour="nav.more" className={moreActive ? 'active' : undefined} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           <MoreHorizontal size={20} aria-hidden="true" />
           <span>Mais</span>
         </button>

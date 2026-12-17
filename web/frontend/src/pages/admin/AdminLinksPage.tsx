@@ -113,7 +113,7 @@ export const AdminLinksPage: React.FC = () => {
 
   return (
     <div>
-      <div className="admin-page-header">
+      <div className="admin-page-header" data-tour="admin.links.head">
         <div>
           <h1 className="admin-page-title">Vínculos & Transferências de Alunos</h1>
           <p className="admin-page-subtitle">
@@ -121,7 +121,7 @@ export const AdminLinksPage: React.FC = () => {
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: 10 }}>
+        <div style={{ display: 'flex', gap: 10 }} data-tour="admin.links.actions">
           <button 
             className="admin-btn admin-btn-primary" 
             onClick={() => setIsCreateOpen(true)}
@@ -145,7 +145,7 @@ export const AdminLinksPage: React.FC = () => {
       </div>
 
       {/* Filter */}
-      <div className="admin-card" style={{ marginBottom: 20 }}>
+      <div className="admin-card" style={{ marginBottom: 20 }} data-tour="admin.links.filters">
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
           <div style={{ position: 'relative', gridColumn: 'span 2' }}>
             <Search size={15} style={{ position: 'absolute', left: 12, top: 12, color: '#71717A' }} />

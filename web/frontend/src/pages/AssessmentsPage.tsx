@@ -361,11 +361,11 @@ export const AssessmentsPage: React.FC = () => {
           <h1 className="dc-page-title">Avaliações</h1>
           <p className="dc-page-sub">Composição corporal, dobras, perímetros e laudos dos seus alunos.</p>
         </div>
-        <div className="sc-actions">
-          <Button icon={<ArrowRightLeft size={16} />} onClick={() => { setCompareError(null); setCompareOpen(true); }} disabled={assessments.length < 2}>
+        <div className="sc-actions dc-page-head__actions">
+          <Button icon={<ArrowRightLeft size={16} />} data-tour="assessments.compare" onClick={() => { setCompareError(null); setCompareOpen(true); }} disabled={assessments.length < 2}>
             Comparar
           </Button>
-          <Button variant="primary" icon={<Plus size={16} />} onClick={openNew}>
+          <Button variant="primary" icon={<Plus size={16} />} data-tour="assessments.new" onClick={openNew}>
             Nova avaliação
           </Button>
         </div>

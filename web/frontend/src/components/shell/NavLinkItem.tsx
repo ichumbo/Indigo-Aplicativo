@@ -7,7 +7,7 @@ export function NavLinkItem({ item, count }: { item: NavItem; count?: number }) 
   const showCount = count !== undefined && count > 0;
   const label = showCount ? `${item.label} (${count})` : item.label;
   return (
-    <NavLink to={item.to} end={item.to === '/dashboard'} className="dc-nav__link" data-tip={item.label} aria-label={label}>
+    <NavLink to={item.to} end={item.to === '/dashboard'} className="dc-nav__link" data-tip={item.label} data-tour={`nav${item.to.replace(/\//g, '.')}`} aria-label={label}>
       <Icon size={18} strokeWidth={1.9} aria-hidden="true" />
       <span className="dc-nav__label">{item.label}</span>
       {showCount ? (

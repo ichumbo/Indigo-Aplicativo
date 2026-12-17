@@ -50,6 +50,8 @@ import {
   StudentCreatedCredentialsModal,
   formatCpfInput,
 } from "./student-forms";
+import { TourTarget } from "@/components/onboarding/tour-target";
+import { useTourScroller } from "@/components/onboarding/onboarding-store";
 
 const SORT_OPTIONS: { key: TrainerHomeSort; label: string }[] = [
   { key: "priority", label: "Prioridade" },
@@ -92,6 +94,7 @@ function matchesCustom(student: TrainerHomeStudentSummary, filter: CustomFilter)
  * "Novo aluno" e link de cadastro. Antes vivia dentro do Perfil do personal.
  */
 export function TrainerStudentsScreen({ trainerId, name, email }: { trainerId: string; name: string; email: string }) {
+  const tourScrollRef = useTourScroller("students");
   const router = useRouter();
   const layout = useResponsiveLayout();
   const { theme, isDark } = useAppTheme();
@@ -328,6 +331,7 @@ export function TrainerStudentsScreen({ trainerId, name, email }: { trainerId: s
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
       <ScrollView
+        ref={tourScrollRef as never}
         contentContainerStyle={[
           styles.content,
           {
@@ -351,6 +355,7 @@ export function TrainerStudentsScreen({ trainerId, name, email }: { trainerId: s
                 {dashboard ? `${filteredStudents.length} de ${totalStudents} aluno(s)` : "Sua carteira de alunos"}
               </Text>
             </View>
+            <TourTarget id="students.add">
             <TouchableOpacity
               style={[styles.addButton, { backgroundColor: brandColor }]}
               onPress={openNewStudentModal}
@@ -360,6 +365,7 @@ export function TrainerStudentsScreen({ trainerId, name, email }: { trainerId: s
               <Ionicons name="person-add-outline" size={16} color="#fff" />
               <Text style={styles.addButtonText}>Novo aluno</Text>
             </TouchableOpacity>
+            </TourTarget>
           </View>
         </HomeReveal>
 
@@ -400,6 +406,7 @@ export function TrainerStudentsScreen({ trainerId, name, email }: { trainerId: s
         ) : null}
 
         <HomeReveal index={1}>
+          <TourTarget id="students.link">
           <TouchableOpacity
             style={[styles.linkCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
             onPress={() => router.push("/trainer-registration-link" as never)}
@@ -418,9 +425,11 @@ export function TrainerStudentsScreen({ trainerId, name, email }: { trainerId: s
             </View>
             <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
           </TouchableOpacity>
+          </TourTarget>
         </HomeReveal>
 
         <HomeReveal index={2}>
+          <TourTarget id="students.search">
           <View style={[styles.search, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <Ionicons name="search" size={17} color={brandColor} />
             <TextInput
@@ -439,6 +448,7 @@ export function TrainerStudentsScreen({ trainerId, name, email }: { trainerId: s
               </TouchableOpacity>
             ) : null}
           </View>
+          </TourTarget>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail}>
             {FILTER_OPTIONS.map((filter) =>

@@ -35,7 +35,7 @@ class AdminDashboardController extends Controller
         $pendingUsers = User::whereIn('status', ['PENDING_REVIEW', 'pending_email', 'pending_review'])->count();
 
         // Alunos com e sem vínculo
-        $linkedStudentIds = TrainerStudent::where('status', 'active')->pluck('student_id')->unique();
+        $linkedStudentIds = TrainerStudent::whereRaw('LOWER(status) = ?', ['active'])->pluck('student_id')->unique();
         $linkedStudentsCount = User::whereIn('role', ['STUDENT', 'student'])
             ->whereIn('id', $linkedStudentIds)
             ->count();

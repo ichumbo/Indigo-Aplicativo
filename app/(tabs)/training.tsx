@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -69,6 +69,8 @@ import { TrainerStudentSessions } from "@/components/trainer-training/trainer-st
 import { TrainerTrainingHub } from "@/components/trainer-training/trainer-training-hub";
 import { formatDateInput } from "@/services/student-profile-store";
 import { createThemedStyleSheet } from "@/services/theme-store";
+import { TourTarget } from "@/components/onboarding/tour-target";
+import { useTourScroller } from "@/components/onboarding/onboarding-store";
 
 type Perspective = "trainer" | "student";
 
@@ -103,10 +105,23 @@ const DEFAULT_FORM: SessionDraftForm = {
 
 const SESSIONS_PAGE_LIMIT = 15;
 
+const WEEK_DAYS_TOTAL = 21;
+const WEEK_TODAY_INDEX = 14;
+const WEEK_DAY_COLUMN_WIDTH = 44;
+const WEEK_DAY_COLUMN_GAP = 4;
 const dayNames = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"];
 const monthLabels = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
 
 export default function TrainingScreen() {
+  const tourScrollRef = useTourScroller("training");
+  // Faixa de dias: começa centralizada em hoje (contentOffset fixo não funciona no web
+  // e erra em telas largas, deixando "hoje" fora da vista).
+  const weekStripRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const centerWeekOnToday = useCallback((viewportWidth: number) => {
+    const column = WEEK_DAY_COLUMN_WIDTH + WEEK_DAY_COLUMN_GAP;
+    const x = Math.max(0, WEEK_TODAY_INDEX * column - (viewportWidth - WEEK_DAY_COLUMN_WIDTH) / 2);
+    weekStripRef.current?.scrollTo({ x, animated: false });
+  }, []);
   const layout = useResponsiveLayout();
   const { session, loadingSession } = useCurrentSession();
   const { theme, isDark } = useAppTheme();
@@ -521,6 +536,7 @@ export default function TrainingScreen() {
   };
 
   const toggleExercise = (exerciseId: string) => {
+    void Haptics.selectionAsync().catch(() => undefined);
     setCompletedExercises((current) => ({
       ...current,
       [exerciseId]: !current[exerciseId],
@@ -1082,6 +1098,7 @@ export default function TrainingScreen() {
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
       <ScrollView
+        ref={tourScrollRef as never}
         contentContainerStyle={[
           styles.scrollContent,
           {
@@ -1202,15 +1219,17 @@ export default function TrainingScreen() {
           </View>
         )}
 
+        <TourTarget id="training.week">
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          ref={weekStripRef}
           style={styles.weekScroll}
-          contentOffset={{ x: 50 * 9, y: 0 }}
+          onLayout={(event) => centerWeekOnToday(event.nativeEvent.layout.width)}
         >
-          {Array.from({ length: 21 }, (_, index) => {
+          {Array.from({ length: WEEK_DAYS_TOTAL }, (_, index) => {
             const date = new Date();
-            date.setDate(date.getDate() + index - 14);
+            date.setDate(date.getDate() + index - WEEK_TODAY_INDEX);
             const dateString = localDateKey(date);
             const isSelected = dateString === selectedDate;
             const isToday = dateString === localDateKey(new Date());
@@ -1234,6 +1253,7 @@ export default function TrainingScreen() {
             );
           })}
         </ScrollView>
+        </TourTarget>
 
         <ScrollView
           horizontal
@@ -1295,6 +1315,7 @@ export default function TrainingScreen() {
           })()
         ) : null}
 
+        <TourTarget id="training.card">
         <View style={[styles.wkCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={styles.wkTop}>
             <UserAvatar
@@ -1361,6 +1382,7 @@ export default function TrainingScreen() {
 
           {!access.canStart && <Text style={[styles.unavailableText, { color: theme.textMuted }]}>{access.reason}</Text>}
         </View>
+        </TourTarget>
 
         {sessionAlerts.map((alert) => (
           <View key={alert.id} style={[styles.alertCard, { backgroundColor: theme.cardSecondary, borderColor: theme.cardBorder }]}>
@@ -1402,6 +1424,10 @@ export default function TrainingScreen() {
                   completedExercises[exercise.id] && styles.exerciseCheckboxActive,
                 ]}
                 onPress={() => toggleExercise(exercise.id)}
+                hitSlop={14}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: Boolean(completedExercises[exercise.id]) }}
+                accessibilityLabel={`Marcar ${exercise.name} como feito`}
               >
                 {completedExercises[exercise.id] && <Ionicons name="checkmark" size={14} color={theme.brand?.onPrimary || "#FFFFFF"} />}
               </TouchableOpacity>
@@ -2044,7 +2070,7 @@ const styles = createThemedStyleSheet({
   weekScroll: {
     marginBottom: 20,
   },
-  dayColumn: { alignItems: "center", width: 44, marginRight: 4, gap: 6, paddingVertical: 4 },
+  dayColumn: { alignItems: "center", width: WEEK_DAY_COLUMN_WIDTH, marginRight: WEEK_DAY_COLUMN_GAP, gap: 6, paddingVertical: 4 },
   dayLabel: { fontSize: 11, fontWeight: "600" },
   dayNumber: { fontSize: 15, fontWeight: "700" },
   daySelectedText: {

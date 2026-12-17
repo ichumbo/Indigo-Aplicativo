@@ -127,7 +127,7 @@ export const ExercisesPage: React.FC = () => {
 
   return (
     <div className="ex-page">
-      <div className="dc-page-head">
+      <div className="dc-page-head" data-tour="exercises.head">
         <div>
           <h1 className="dc-page-title">Exercícios</h1>
           <p className="dc-page-sub dc-num">

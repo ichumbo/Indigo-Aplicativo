@@ -14,6 +14,7 @@ import {
   TrendingUp,
   Library,
   Bell,
+  GraduationCap,
   UploadCloud,
   type LucideIcon,
 } from 'lucide-react';
@@ -55,14 +56,17 @@ const I = {
   rankings: { to: '/rankings', label: 'Rankings', icon: Trophy, keywords: 'ranking gamificacao' },
   notifications: { to: '/notificacoes', label: 'Notificações', icon: Bell, keywords: 'avisos' },
   migration: { to: '/migracao', label: 'Importar dados', icon: UploadCloud, keywords: 'migracao planilha' },
+  tutorials: { to: '/tutoriais', label: 'Tutoriais', icon: GraduationCap, keywords: 'ajuda tutorial guia onboarding novidades' },
   settings: { to: '/configuracoes', label: 'Configurações', icon: Settings, keywords: 'identidade marca cores perfil assinatura' },
 } satisfies Record<string, NavItem>;
 
+// Ordem pelo uso diário do personal: o que se abre todo dia primeiro
+// (alunos, treinos, respostas), acompanhamento depois, biblioteca por último.
 export const NAV_GROUPS: NavGroup[] = [
-  { id: 'principal', label: 'Principal', items: [I.home, I.students, I.agenda, I.messages] },
-  { id: 'gestao', label: 'Gestão', items: [I.workouts, I.feedbacks, I.assessments, I.finance, I.checkins] },
-  { id: 'conteudo', label: 'Conteúdo', items: [I.exercises, I.protocols, I.evolution, I.rankings] },
-  { id: 'ferramentas', label: 'Ferramentas', items: [I.notifications, I.migration, I.settings], collapsible: true },
+  { id: 'principal', label: 'Principal', items: [I.home, I.students, I.workouts, I.feedbacks, I.messages, I.agenda] },
+  { id: 'gestao', label: 'Acompanhamento', items: [I.assessments, I.evolution, I.checkins, I.finance] },
+  { id: 'conteudo', label: 'Biblioteca', items: [I.exercises, I.protocols, I.rankings] },
+  { id: 'ferramentas', label: 'Ferramentas', items: [I.notifications, I.migration, I.tutorials, I.settings], collapsible: true },
 ];
 
 export const ALL_NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);

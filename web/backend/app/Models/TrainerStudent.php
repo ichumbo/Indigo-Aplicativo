@@ -26,6 +26,21 @@ class TrainerStudent extends Model
         'ended_at' => 'datetime',
     ];
 
+    /** Status que encerram o vínculo: o personal perde o acesso aos dados do aluno. */
+    public const CLOSED_STATUSES = ['ended', 'transferred', 'revoked'];
+
+    /**
+     * Vínculos que ainda dão acesso (exclui desvinculados e transferidos).
+     * Comparação sem caixa: há registros 'ACTIVE' e 'active' na base.
+     */
+    public function scopeWithAccess($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNull('status')
+                ->orWhereRaw('LOWER(status) NOT IN (?, ?, ?)', self::CLOSED_STATUSES);
+        });
+    }
+
     public function trainer()
     {
         return $this->belongsTo(User::class, 'trainer_id', 'id');

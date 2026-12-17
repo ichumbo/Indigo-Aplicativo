@@ -1,0 +1,40 @@
+/*
+ * Alvos de toque ≥ 44px no celular/tablet (WCAG 2.5.5 / Apple HIG).
+ * Desktop com mouse mantém a densidade compacta do portal.
+ */
+@media (max-width: 899px), (pointer: coarse) {
+  .dc-btn,
+  .dc-btn--sm,
+  button.dc-pill,
+  .dc-tab,
+  .dc-input,
+  .dc-search input,
+  .dc-iconbtn,
+  .dc-menu__item,
+  .dc-nav__link,
+  .admin-btn,
+  .admin-tab-btn,
+  .admin-select,
+  .admin-search-input,
+  .admin-nav-link,
+  .admin-mobile-toggle {
+    min-height: 44px;
+  }
+  .dc-btn, .dc-btn--sm, button.dc-pill, .dc-tab, .dc-search input, .dc-input:not(textarea),
+  .admin-btn, .admin-select, .admin-search-input { height: auto; }
+  .dc-iconbtn, .dc-btn--icon { min-width: 44px; }
+  /* Inputs com 16px evitam o zoom automático do iOS ao focar. */
+  .dc-input, .dc-search input, .admin-search-input, .admin-select, select, input, textarea { font-size: max(16px, 1em); }
+}
+
+/* Celular: ação principal da página primeiro e em largura total. */
+@media (max-width: 899px) {
+  .dc-page-head__actions { width: 100%; }
+  .dc-page-head__actions > .dc-btn--primary { order: -1; flex: 1 1 100%; justify-content: center; }
+  .dc-page-head__actions > :not(.dc-btn--primary) { flex: 1 1 0; justify-content: center; }
+}
+
+/* Admin no celular: o selo de ambiente disputa espaço com o título. */
+@media (max-width: 640px) {
+  .admin-header-actions .admin-system-health-pill { display: none; }
+}

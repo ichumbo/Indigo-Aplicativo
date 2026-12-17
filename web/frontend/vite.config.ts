@@ -6,6 +6,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
+    // motor de tutoriais compartilhado com o app (../../onboarding-engine)
+    fs: { allow: ['.', '../../onboarding-engine'] },
     proxy: {
       '/api': {
         target: process.env.VITE_API_PROXY ?? 'http://127.0.0.1:8010',

@@ -16,7 +16,7 @@ class ProtocolController extends Controller
 {
     private function ensureTrainerHasAccess(string $trainerId, string $studentId): bool
     {
-        return TrainerStudent::where('trainer_id', $trainerId)
+        return TrainerStudent::withAccess()->where('trainer_id', $trainerId)
             ->where('student_id', $studentId)
             ->exists();
     }

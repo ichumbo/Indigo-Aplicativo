@@ -14,7 +14,7 @@ class StudentController extends Controller
 {
     private function ensureTrainerHasAccess(string $trainerId, string $studentId): bool
     {
-        return TrainerStudent::where('trainer_id', $trainerId)
+        return TrainerStudent::withAccess()->where('trainer_id', $trainerId)
             ->where('student_id', $studentId)
             ->exists();
     }
@@ -23,7 +23,7 @@ class StudentController extends Controller
     {
         $trainer = $request->user();
 
-        $relationships = TrainerStudent::where('trainer_id', $trainer->id)
+        $relationships = TrainerStudent::withAccess()->where('trainer_id', $trainer->id)
             ->get();
         $studentIds = $relationships->pluck('student_id')->toArray();
 
@@ -234,7 +234,7 @@ class StudentController extends Controller
             ], 403);
         }
 
-        TrainerStudent::where('trainer_id', $trainer->id)
+        TrainerStudent::withAccess()->where('trainer_id', $trainer->id)
             ->where('student_id', $id)
             ->update(['status' => 'ENDED', 'ended_at' => now()]);
 
@@ -270,7 +270,7 @@ class StudentController extends Controller
             return response()->json(['duplicate' => false]);
         }
 
-        $isLinked = TrainerStudent::where('trainer_id', $trainer->id)
+        $isLinked = TrainerStudent::withAccess()->where('trainer_id', $trainer->id)
             ->where('student_id', $existing->id)
             ->where('status', 'ACTIVE')
             ->exists();

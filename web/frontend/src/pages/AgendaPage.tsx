@@ -277,7 +277,7 @@ export function AgendaPage() {
           <h1 className="dc-page-title">Agenda</h1>
           <p className="dc-page-sub">Treinos acompanhados, avaliações e consultas. Arraste um compromisso para remarcar.</p>
         </div>
-        <Button variant="primary" icon={<Plus size={15} />} onClick={() => setDraft(emptyDraft(view === 'week' && anchor !== today ? range.days[0] : today))}>
+        <Button variant="primary" icon={<Plus size={15} />} data-tour="agenda.new" onClick={() => setDraft(emptyDraft(view === 'week' && anchor !== today ? range.days[0] : today))}>
           Novo compromisso
         </Button>
       </div>
